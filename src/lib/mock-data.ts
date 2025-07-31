@@ -481,7 +481,12 @@ export const mockAdvances: SalaryAdvance[] = [
     total_amount: 1590,
     status: 'approved',
     requested_at: '2024-01-20T10:00:00Z',
-    paid_at: '2024-01-20T14:30:00Z'
+    paid_at: '2024-01-20T14:30:00Z',
+    due_date: '2024-02-20T00:00:00Z',
+    employee_name: 'João Silva',
+    employee_cpf: '123.456.789-01',
+    monthly_salary: 5000,
+    advance_percentage: 30
   },
   {
     id: 'adv-2',
@@ -494,7 +499,12 @@ export const mockAdvances: SalaryAdvance[] = [
     fee_amount_corporation: 20,
     total_amount: 2120,
     status: 'pending',
-    requested_at: '2024-01-22T09:15:00Z'
+    requested_at: '2024-01-22T09:15:00Z',
+    due_date: '2024-02-22T00:00:00Z',
+    employee_name: 'Maria Santos',
+    employee_cpf: '987.654.321-00',
+    monthly_salary: 6000,
+    advance_percentage: 33
   }
 ]
 
