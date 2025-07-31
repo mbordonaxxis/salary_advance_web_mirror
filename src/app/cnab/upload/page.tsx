@@ -1,0 +1,642 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import MainLayout from '@/components/layout/main-layout'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { useAuthStore } from '@/stores/auth-store'
+import { mockAPI } from '@/lib/mock-data'
+import { CNABFile } from '@/types'
+import { 
+  Upload, 
+  FileText, 
+  CheckCircle, 
+  XCircle, 
+  Clock, 
+  Download, 
+  RefreshCw,
+  AlertTriangle,
+  Eye,
+  Play,
+  Calendar,
+  Filter,
+  Search
+} from 'lucide-react'
+import { toast } from 'react-hot-toast'
+
+interface UploadState {
+  isDragOver: boolean
+  isUploading: boolean
+  uploadProgress: number
+  selectedFile: File | null
+  operationType: 'payroll' | 'bill_payment'
+}
+
+export default function CNABUploadPage() {
+  const router = useRouter()
+  const { user } = useAuthStore()
+  const [uploadState, setUploadState] = useState<UploadState>({
+    isDragOver: false,
+    isUploading: false,
+    uploadProgress: 0,
+    selectedFile: null,
+    operationType: 'payroll'
+  })
+  const [files, setFiles] = useState<CNABFile[]>([])
+  const [loading, setLoading] = useState(true)
+  const [searchTerm, setSearchTerm] = useState('')
+  const [statusFilter, setStatusFilter] = useState<string>('all')
+
+  useEffect(() => {
+    loadFiles()
+  }, [])
+
+  const loadFiles = async () => {
+    setLoading(true)
+    try {
+      const response = await mockAPI.cnab.list()
+      setFiles(response.data)
+    } catch (error) {
+      console.error('Erro ao carregar arquivos:', error)
+      toast.error('Erro ao carregar histórico de arquivos')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // Check permissions
+  if (user?.role !== 'COMPANY') {
+    return (
+      <MainLayout>
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="text-center">
+            <Upload className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">Acesso Negado</h3>
+            <p className="text-gray-600">Apenas empresas podem fazer upload de arquivos CNAB.</p>
+          </div>
+        </div>
+      </MainLayout>
+    )
+  }
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault()
+    setUploadState(prev => ({ ...prev, isDragOver: true }))
+  }
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault()
+    setUploadState(prev => ({ ...prev, isDragOver: false }))
+  }
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault()
+    setUploadState(prev => ({ ...prev, isDragOver: false }))
+    
+    const droppedFiles = Array.from(e.dataTransfer.files)
+    if (droppedFiles.length > 0) {
+      handleFileSelect(droppedFiles[0])
+    }
+  }
+
+  const handleFileSelect = (file: File) => {
+    if (!file.name.endsWith('.txt')) {
+      toast.error('Apenas arquivos .txt são aceitos')
+      return
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error('Arquivo muito grande. Máximo 10MB')
+      return
+    }
+
+    setUploadState(prev => ({ ...prev, selectedFile: file }))
+  }
+
+  const handleUpload = async () => {
+    if (!uploadState.selectedFile) return
+
+    setUploadState(prev => ({ ...prev, isUploading: true, uploadProgress: 0 }))
+
+    try {
+      // Simular progresso
+      const progressInterval = setInterval(() => {
+        setUploadState(prev => {
+          const newProgress = prev.uploadProgress + 20
+          if (newProgress >= 100) {
+            clearInterval(progressInterval)
+            return { ...prev, uploadProgress: 100 }
+          }
+          return { ...prev, uploadProgress: newProgress }
+        })
+      }, 200)
+
+      const response = await mockAPI.cnab.upload(uploadState.selectedFile, uploadState.operationType)
+      
+      toast.success(`Arquivo ${uploadState.selectedFile.name} enviado com sucesso!`)
+      
+      // Reset form
+      setUploadState({
+        isDragOver: false,
+        isUploading: false,
+        uploadProgress: 0,
+        selectedFile: null,
+        operationType: 'payroll'
+      })
+
+      // Reload files
+      setTimeout(() => {
+        loadFiles()
+      }, 1000)
+
+    } catch (error: any) {
+      toast.error(error.message || 'Erro ao fazer upload do arquivo')
+      setUploadState(prev => ({ ...prev, isUploading: false, uploadProgress: 0 }))
+    }
+  }
+
+  const handleReprocess = async (fileId: string) => {
+    try {
+      await mockAPI.cnab.reprocess(fileId)
+      toast.success('Arquivo enviado para reprocessamento')
+      loadFiles()
+    } catch (error: any) {
+      toast.error(error.message || 'Erro ao reprocessar arquivo')
+    }
+  }
+
+  const handleDownload = async (fileId: string) => {
+    try {
+      await mockAPI.cnab.download(fileId)
+      toast.success('Download iniciado')
+    } catch (error: any) {
+      toast.error(error.message || 'Erro ao fazer download')
+    }
+  }
+
+  const getStatusBadge = (status: string) => {
+    const statusConfig = {
+      uploaded: { label: 'Enviado', className: 'bg-blue-100 text-blue-800', icon: Upload },
+      processing: { label: 'Processando', className: 'bg-yellow-100 text-yellow-800', icon: Clock },
+      processed: { label: 'Processado', className: 'bg-green-100 text-green-800', icon: CheckCircle },
+      failed: { label: 'Falhou', className: 'bg-red-100 text-red-800', icon: XCircle }
+    }
+    
+    const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.uploaded
+    const Icon = config.icon
+    
+    return (
+      <Badge variant="outline" className={config.className}>
+        <Icon className="w-3 h-3 mr-1" />
+        {config.label}
+      </Badge>
+    )
+  }
+
+  const getOperationTypeLabel = (type: string) => {
+    return type === 'payroll' ? 'Folha de Pagamento' : 'Pagamento de Contas'
+  }
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    })
+  }
+
+  const filteredFiles = files.filter(file => {
+    const matchesSearch = searchTerm === '' || 
+      file.filename.toLowerCase().includes(searchTerm.toLowerCase())
+    
+    const matchesStatus = statusFilter === 'all' || file.status === statusFilter
+    
+    return matchesSearch && matchesStatus
+  })
+
+  return (
+    <MainLayout>
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/50">
+        {/* Background Pattern */}
+        <div 
+          className="absolute inset-0 opacity-40"
+          style={{
+            backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23e2e8f0' fill-opacity='0.3'%3E%3Ccircle cx='7' cy='7' r='1'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`
+          }}
+        ></div>
+        
+        <div className="relative z-10 p-6 space-y-8">
+          {/* Header Section */}
+          <div className="bg-white/80 backdrop-blur-sm rounded-2xl border border-white/20 shadow-xl shadow-blue-500/5 p-8">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+              <div className="space-y-2">
+                <div className="flex items-center gap-3">
+                  <div className="w-2 h-8 bg-gradient-to-b from-green-500 to-emerald-600 rounded-full"></div>
+                  <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Upload CNAB</h1>
+                </div>
+                <p className="text-gray-600 text-lg leading-relaxed max-w-2xl">
+                  Faça upload dos arquivos CNAB para processamento automático de folha de pagamento e pagamentos
+                </p>
+              </div>
+              
+              <div className="flex items-center gap-3">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={loadFiles}
+                  disabled={loading}
+                  className="border-gray-200 hover:border-gray-300 hover:bg-gray-50"
+                >
+                  <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+                  Atualizar
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          {/* Upload Section */}
+          <div className="grid lg:grid-cols-2 gap-8">
+            {/* Upload Card */}
+            <Card className="bg-white/80 backdrop-blur-sm border-white/20 shadow-lg shadow-blue-500/5">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Upload className="w-5 h-5 text-green-600" />
+                  Novo Upload
+                </CardTitle>
+                <CardDescription>
+                  Selecione o tipo de operação e faça upload do arquivo CNAB
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {/* Operation Type Selection */}
+                <div className="space-y-3">
+                  <label className="text-sm font-medium text-gray-700">Tipo de Operação</label>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Button
+                      variant={uploadState.operationType === 'payroll' ? 'default' : 'outline'}
+                      onClick={() => setUploadState(prev => ({ ...prev, operationType: 'payroll' }))}
+                      className="justify-start"
+                    >
+                      <FileText className="w-4 h-4 mr-2" />
+                      Folha de Pagamento
+                    </Button>
+                    <Button
+                      variant={uploadState.operationType === 'bill_payment' ? 'default' : 'outline'}
+                      onClick={() => setUploadState(prev => ({ ...prev, operationType: 'bill_payment' }))}
+                      className="justify-start"
+                    >
+                      <Calendar className="w-4 h-4 mr-2" />
+                      Pagamento de Contas
+                    </Button>
+                  </div>
+                </div>
+
+                {/* File Drop Zone */}
+                <div
+                  className={`border-2 border-dashed rounded-lg p-8 text-center transition-all duration-300 ${
+                    uploadState.isDragOver
+                      ? 'border-green-400 bg-green-50'
+                      : uploadState.selectedFile
+                      ? 'border-green-300 bg-green-50/50'
+                      : 'border-gray-300 bg-gray-50'
+                  }`}
+                  onDragOver={handleDragOver}
+                  onDragLeave={handleDragLeave}
+                  onDrop={handleDrop}
+                >
+                  {uploadState.selectedFile ? (
+                    <div className="space-y-3">
+                      <CheckCircle className="w-12 h-12 text-green-500 mx-auto" />
+                      <div>
+                        <p className="font-medium text-gray-900">{uploadState.selectedFile.name}</p>
+                        <p className="text-sm text-gray-500">
+                          {(uploadState.selectedFile.size / 1024 / 1024).toFixed(2)} MB
+                        </p>
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setUploadState(prev => ({ ...prev, selectedFile: null }))}
+                      >
+                        Remover arquivo
+                      </Button>
+                    </div>
+                  ) : (
+                    <>
+                      <Upload className={`w-12 h-12 mx-auto mb-4 ${
+                        uploadState.isDragOver ? 'text-green-500' : 'text-gray-400'
+                      }`} />
+                      <div className="space-y-2">
+                        <p className="text-lg font-medium text-gray-900">
+                          {uploadState.isDragOver ? 'Solte o arquivo aqui' : 'Arraste o arquivo CNAB aqui'}
+                        </p>
+                        <p className="text-sm text-gray-500">
+                          ou clique para selecionar (apenas arquivos .txt, máximo 10MB)
+                        </p>
+                      </div>
+                      <input
+                        type="file"
+                        accept=".txt"
+                        onChange={(e) => e.target.files?.[0] && handleFileSelect(e.target.files[0])}
+                        className="hidden"
+                        id="file-input"
+                      />
+                      <label htmlFor="file-input">
+                        <Button variant="outline" className="mt-4" asChild>
+                          <span>Selecionar Arquivo</span>
+                        </Button>
+                      </label>
+                    </>
+                  )}
+                </div>
+
+                {/* Upload Progress */}
+                {uploadState.isUploading && (
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span>Fazendo upload...</span>
+                      <span>{uploadState.uploadProgress}%</span>
+                    </div>
+                    <div className="w-full bg-gray-200 rounded-full h-2">
+                      <div
+                        className="bg-green-600 h-2 rounded-full transition-all duration-300"
+                        style={{ width: `${uploadState.uploadProgress}%` }}
+                      ></div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Upload Button */}
+                <Button
+                  onClick={handleUpload}
+                  disabled={!uploadState.selectedFile || uploadState.isUploading}
+                  className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700"
+                >
+                  {uploadState.isUploading ? (
+                    <>
+                      <Clock className="w-4 h-4 mr-2 animate-spin" />
+                      Processando...
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="w-4 h-4 mr-2" />
+                      Fazer Upload
+                    </>
+                  )}
+                </Button>
+              </CardContent>
+            </Card>
+
+            {/* Info Card */}
+            <Card className="bg-white/80 backdrop-blur-sm border-white/20 shadow-lg shadow-blue-500/5">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <AlertTriangle className="w-5 h-5 text-amber-600" />
+                  Informações Importantes
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-3">
+                  <div className="flex items-start gap-3">
+                    <div className="w-2 h-2 bg-blue-500 rounded-full mt-2"></div>
+                    <div>
+                      <p className="font-medium text-gray-900">Formatos Aceitos</p>
+                      <p className="text-sm text-gray-600">Apenas arquivos .txt no formato CNAB 240 ou 400</p>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-start gap-3">
+                    <div className="w-2 h-2 bg-green-500 rounded-full mt-2"></div>
+                    <div>
+                      <p className="font-medium text-gray-900">Tamanho Máximo</p>
+                      <p className="text-sm text-gray-600">Arquivos de até 10MB são aceitos</p>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-start gap-3">
+                    <div className="w-2 h-2 bg-purple-500 rounded-full mt-2"></div>
+                    <div>
+                      <p className="font-medium text-gray-900">Processamento</p>
+                      <p className="text-sm text-gray-600">O processamento pode levar alguns minutos dependendo do tamanho</p>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-start gap-3">
+                    <div className="w-2 h-2 bg-amber-500 rounded-full mt-2"></div>
+                    <div>
+                      <p className="font-medium text-gray-900">Validação</p>
+                      <p className="text-sm text-gray-600">Todos os registros são validados automaticamente</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-4 border-t">
+                  <h4 className="font-medium text-gray-900 mb-2">Tipos de Operação:</h4>
+                  <div className="space-y-2 text-sm text-gray-600">
+                    <p><strong>Folha de Pagamento:</strong> Para cadastro e atualização de funcionários</p>
+                    <p><strong>Pagamento de Contas:</strong> Para processamento de pagamentos diversos</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* History Section */}
+          <Card className="bg-white/80 backdrop-blur-sm border-white/20 shadow-lg shadow-blue-500/5">
+            <CardHeader>
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                  <CardTitle>Histórico de Uploads</CardTitle>
+                  <CardDescription>
+                    Acompanhe o status de todos os arquivos enviados
+                  </CardDescription>
+                </div>
+                
+                {/* Filters */}
+                <div className="flex gap-3">
+                  <div className="relative">
+                    <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                    <input
+                      type="text"
+                      placeholder="Buscar arquivo..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="pl-10 pr-4 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    />
+                  </div>
+                  
+                  <div className="flex gap-2">
+                    <Button
+                      variant={statusFilter === 'all' ? 'default' : 'outline'}
+                      size="sm"
+                      onClick={() => setStatusFilter('all')}
+                    >
+                      Todos
+                    </Button>
+                    <Button
+                      variant={statusFilter === 'processed' ? 'default' : 'outline'}
+                      size="sm"
+                      onClick={() => setStatusFilter('processed')}
+                    >
+                      Processados
+                    </Button>
+                    <Button
+                      variant={statusFilter === 'processing' ? 'default' : 'outline'}
+                      size="sm"
+                      onClick={() => setStatusFilter('processing')}
+                    >
+                      Processando
+                    </Button>
+                    <Button
+                      variant={statusFilter === 'failed' ? 'default' : 'outline'}
+                      size="sm"
+                      onClick={() => setStatusFilter('failed')}
+                    >
+                      Falhas
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="p-0">
+              {loading ? (
+                <div className="p-12 text-center">
+                  <div className="inline-block animate-spin rounded-full h-12 w-12 border-4 border-blue-600 border-t-transparent"></div>
+                  <p className="mt-4 text-gray-600 text-lg">Carregando histórico...</p>
+                </div>
+              ) : filteredFiles.length === 0 ? (
+                <div className="p-12 text-center">
+                  <FileText className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+                  <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                    {searchTerm || statusFilter !== 'all' ? 'Nenhum arquivo encontrado' : 'Nenhum upload realizado'}
+                  </h3>
+                  <p className="text-gray-600 mb-6">
+                    {searchTerm || statusFilter !== 'all' 
+                      ? 'Tente ajustar os filtros para encontrar arquivos'
+                      : 'Faça seu primeiro upload de arquivo CNAB para começar'
+                    }
+                  </p>
+                </div>
+              ) : (
+                <div className="overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full">
+                      <thead className="bg-gradient-to-r from-gray-50 to-gray-100 border-b border-gray-200">
+                        <tr>
+                          <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Arquivo
+                          </th>
+                          <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Tipo
+                          </th>
+                          <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Status
+                          </th>
+                          <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Registros
+                          </th>
+                          <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Data
+                          </th>
+                          <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Ações
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-white divide-y divide-gray-200">
+                        {filteredFiles.map((file) => (
+                          <tr key={file.id} className="hover:bg-gray-50 transition-colors duration-200">
+                            <td className="px-6 py-5 whitespace-nowrap">
+                              <div className="flex items-center space-x-3">
+                                <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-600 rounded-lg flex items-center justify-center">
+                                  <FileText className="w-5 h-5 text-white" />
+                                </div>
+                                <div>
+                                  <div className="text-sm font-medium text-gray-900 max-w-xs truncate">
+                                    {file.filename}
+                                  </div>
+                                  <div className="text-sm text-gray-500">
+                                    ID: {file.id}
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-6 py-5 whitespace-nowrap">
+                              <span className="text-sm text-gray-900">
+                                {getOperationTypeLabel(file.operation_type)}
+                              </span>
+                            </td>
+                            <td className="px-6 py-5 whitespace-nowrap">
+                              {getStatusBadge(file.status)}
+                            </td>
+                            <td className="px-6 py-5 whitespace-nowrap">
+                              <div className="text-sm text-gray-900">
+                                <div>Total: {file.total_records}</div>
+                                {file.processed_records > 0 && (
+                                  <div className="text-xs text-gray-500">
+                                    Processados: {file.processed_records}
+                                    {file.failed_records > 0 && ` | Falhas: ${file.failed_records}`}
+                                  </div>
+                                )}
+                              </div>
+                            </td>
+                            <td className="px-6 py-5 whitespace-nowrap">
+                              <div className="text-sm text-gray-900">
+                                {formatDate(file.created_at)}
+                              </div>
+                              {file.processed_at && (
+                                <div className="text-xs text-gray-500">
+                                  Processado: {formatDate(file.processed_at)}
+                                </div>
+                              )}
+                            </td>
+                            <td className="px-6 py-5 whitespace-nowrap text-right">
+                              <div className="flex justify-end space-x-2">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => router.push(`/cnab/files/${file.id}`)}
+                                  className="text-blue-600 hover:text-blue-800 hover:bg-blue-50"
+                                >
+                                  <Eye className="w-4 h-4" />
+                                </Button>
+                                
+                                {file.status === 'failed' && (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => handleReprocess(file.id)}
+                                    className="text-orange-600 hover:text-orange-800 hover:bg-orange-50"
+                                  >
+                                    <Play className="w-4 h-4" />
+                                  </Button>
+                                )}
+                                
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleDownload(file.id)}
+                                  className="text-green-600 hover:text-green-800 hover:bg-green-50"
+                                >
+                                  <Download className="w-4 h-4" />
+                                </Button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </MainLayout>
+  )
+} 

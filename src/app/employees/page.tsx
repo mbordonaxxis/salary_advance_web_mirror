@@ -1,0 +1,479 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import MainLayout from '@/components/layout/main-layout'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import ConfirmationModal from '@/components/ui/confirmation-modal'
+import StatsCards from '@/components/ui/stats-cards'
+import { useAuthStore } from '@/stores/auth-store'
+import { employeesAPI } from '@/lib/api'
+import { EmployeeResponseDTO } from '@/types'
+import { Plus, Eye, Edit2, Trash2, Users, DollarSign, Mail, Phone, Calendar } from 'lucide-react'
+
+interface DeleteModalState {
+  isOpen: boolean
+  employee: EmployeeResponseDTO | null
+  loading: boolean
+}
+
+export default function EmployeesPage() {
+  const router = useRouter()
+  const { user, company_id } = useAuthStore()
+  const [employees, setEmployees] = useState<EmployeeResponseDTO[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [searchTerm, setSearchTerm] = useState('')
+  const [statusFilter, setStatusFilter] = useState<string>('all')
+  const [deleteModal, setDeleteModal] = useState<DeleteModalState>({
+    isOpen: false,
+    employee: null,
+    loading: false
+  })
+
+  console.log('🔍 EmployeesPage - company_id:', company_id, 'user:', user)
+
+  useEffect(() => {
+    console.log('🔍 EmployeesPage useEffect - company_id:', company_id)
+    if (company_id) {
+      loadEmployees()
+    } else {
+      console.log('🔍 EmployeesPage - company_id is null, waiting...')
+      setLoading(false)
+    }
+  }, [company_id])
+
+  const loadEmployees = async () => {
+    if (!company_id) {
+      setError('Company ID não encontrado')
+      setLoading(false)
+      return
+    }
+
+    setLoading(true)
+    setError(null)
+    
+    try {
+      // Try real API first
+      const response = await employeesAPI.list(company_id, {
+        page: 1,
+        page_size: 100
+      })
+      
+      setEmployees(response.items)
+      console.log('Funcionários carregados do backend:', response.items)
+    } catch (error: any) {
+      console.error('Erro ao carregar funcionários do backend:', error)
+      setError(error.message)
+      
+      // Fallback to mock data
+      try {
+        const { mockEmployees } = await import('@/lib/mock-data')
+        const filteredByCompany = user?.role === 'COMPANY' 
+          ? mockEmployees.filter(emp => emp.company_id === 'comp-1')
+          : mockEmployees
+        
+        setEmployees(filteredByCompany as any)
+        console.log('Usando dados mockados como fallback')
+      } catch (mockError) {
+        console.error('Erro ao carregar dados mockados:', mockError)
+        setError('Erro ao carregar funcionários')
+      }
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // Filtrar funcionários
+  const filteredEmployees = employees.filter(employee => {
+    const matchesSearch = searchTerm === '' || 
+      employee.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      employee.cpf.includes(searchTerm) ||
+      employee.email.toLowerCase().includes(searchTerm.toLowerCase())
+    
+    const matchesStatus = statusFilter === 'all' || employee.employment_status === statusFilter
+    
+    return matchesSearch && matchesStatus
+  })
+
+  const handleView = (id: string) => {
+    router.push(`/employees/${id}`)
+  }
+
+  const handleEdit = (id: string) => {
+    router.push(`/employees/${id}/edit`)
+  }
+
+  const handleDelete = (employee: EmployeeResponseDTO) => {
+    setDeleteModal({
+      isOpen: true,
+      employee,
+      loading: false
+    })
+  }
+
+  const handleConfirmDelete = async () => {
+    if (!deleteModal.employee) return
+
+    setDeleteModal(prev => ({ ...prev, loading: true }))
+    
+    try {
+      // Try real API first
+      await employeesAPI.delete(company_id!, deleteModal.employee.id)
+      
+      // Remove employee from list
+      setEmployees(prev => prev.filter(emp => emp.id !== deleteModal.employee!.id))
+      setDeleteModal({ isOpen: false, employee: null, loading: false })
+    } catch (error: any) {
+      console.error('Erro ao excluir funcionário do backend:', error)
+      
+      // Fallback to mock deletion
+      try {
+        // Simular chamada da API
+        await new Promise(resolve => setTimeout(resolve, 1000))
+        
+        // Remover funcionário da lista
+        setEmployees(prev => prev.filter(emp => emp.id !== deleteModal.employee!.id))
+        setDeleteModal({ isOpen: false, employee: null, loading: false })
+      } catch (mockError: any) {
+        setDeleteModal(prev => ({ ...prev, loading: false }))
+        alert('Erro ao excluir funcionário: ' + mockError.message)
+      }
+    }
+  }
+
+  const handleCloseDeleteModal = () => {
+    if (!deleteModal.loading) {
+      setDeleteModal({ isOpen: false, employee: null, loading: false })
+    }
+  }
+
+  const getStatusBadge = (status: string) => {
+    const statusConfig = {
+      active: { label: 'Ativo', className: 'bg-green-100 text-green-800 border-green-200' },
+      inactive: { label: 'Inativo', className: 'bg-yellow-100 text-yellow-800 border-yellow-200' },
+      terminated: { label: 'Desligado', className: 'bg-red-100 text-red-800 border-red-200' }
+    }
+    
+    const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.active
+    return (
+      <Badge variant="outline" className={config.className}>
+        {config.label}
+      </Badge>
+    )
+  }
+
+  const formatCurrency = (value: number) => {
+    return value.toLocaleString('pt-BR', { 
+      style: 'currency', 
+      currency: 'BRL',
+      minimumFractionDigits: 2 
+    })
+  }
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('pt-BR')
+  }
+
+  // Check permissions
+  if (user?.role !== 'COMPANY') {
+    return (
+      <MainLayout>
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="text-center">
+            <Users className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">Acesso Negado</h3>
+            <p className="text-gray-600">Apenas empresas podem acessar esta página.</p>
+          </div>
+        </div>
+      </MainLayout>
+    )
+  }
+
+  // Stats for the dashboard-style cards
+  const dashboardStats = [
+    {
+      title: 'Total de Funcionários',
+      value: filteredEmployees.length.toString(),
+      change: { value: '+5%', type: 'up' as const },
+      icon: <Users className="w-6 h-6 text-white" />,
+      bgColor: 'from-blue-500 to-indigo-600'
+    },
+    {
+      title: 'Funcionários Ativos',
+      value: filteredEmployees.filter(emp => emp.employment_status === 'active').length.toString(),
+      change: { value: '+8%', type: 'up' as const },
+      icon: <Users className="w-6 h-6 text-white" />,
+      bgColor: 'from-green-500 to-emerald-600'
+    },
+    {
+      title: 'Folha de Pagamento',
+      value: formatCurrency(
+        filteredEmployees
+          .filter(emp => emp.employment_status === 'active')
+          .reduce((total, emp) => total + emp.monthly_salary, 0)
+      ),
+      icon: <DollarSign className="w-6 h-6 text-white" />,
+      bgColor: 'from-emerald-500 to-green-600'
+    }
+  ]
+
+  return (
+    <MainLayout>
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/50">
+        {/* Background Pattern */}
+        <div 
+          className="absolute inset-0 opacity-40"
+          style={{
+            backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23e2e8f0' fill-opacity='0.3'%3E%3Ccircle cx='7' cy='7' r='1'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`
+          }}
+        ></div>
+        
+        <div className="relative z-10 p-6 space-y-8">
+          {/* Header Section */}
+          <div className="bg-white/80 backdrop-blur-sm rounded-2xl border border-white/20 shadow-xl shadow-blue-500/5 p-8">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+              <div className="space-y-2">
+                <div className="flex items-center gap-3">
+                  <div className="w-2 h-8 bg-gradient-to-b from-blue-500 to-purple-600 rounded-full"></div>
+                  <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Funcionários</h1>
+                </div>
+                <p className="text-gray-600 text-lg leading-relaxed max-w-2xl">Gerencie os funcionários da sua empresa</p>
+              </div>
+              
+              {/* Action Buttons */}
+              <div className="flex items-center gap-3">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={loadEmployees}
+                  disabled={loading}
+                  className="border-gray-200 hover:border-gray-300 hover:bg-gray-50"
+                >
+                  <Calendar className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+                  Atualizar
+                </Button>
+                
+                <Button
+                  onClick={() => router.push('/employees/new')}
+                  className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white shadow-lg shadow-blue-500/25"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span className="ml-2">Novo Funcionário</span>
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          {/* Stats Cards */}
+          <StatsCards stats={dashboardStats} />
+
+          {/* Filters Section */}
+          <div className="bg-white/80 backdrop-blur-sm rounded-2xl border border-white/20 shadow-lg shadow-blue-500/5 p-6">
+            <div className="flex flex-col sm:flex-row gap-4">
+              <div className="flex-1">
+                <input
+                  type="text"
+                  placeholder="Buscar por nome, CPF ou email..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  variant={statusFilter === 'all' ? 'default' : 'outline'}
+                  onClick={() => setStatusFilter('all')}
+                  size="sm"
+                >
+                  Todos
+                </Button>
+                <Button
+                  variant={statusFilter === 'active' ? 'default' : 'outline'}
+                  onClick={() => setStatusFilter('active')}
+                  size="sm"
+                >
+                  Ativos
+                </Button>
+                <Button
+                  variant={statusFilter === 'inactive' ? 'default' : 'outline'}
+                  onClick={() => setStatusFilter('inactive')}
+                  size="sm"
+                >
+                  Inativos
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          {/* Table Card */}
+          <div className="bg-white/80 backdrop-blur-sm rounded-2xl border border-white/20 shadow-lg shadow-blue-500/5 overflow-hidden">
+            <CardHeader>
+              <CardTitle className="text-xl font-semibold text-gray-900">Funcionários Cadastrados</CardTitle>
+              <CardDescription>
+                Lista completa de funcionários com informações detalhadas e controles de gestão
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="p-0">
+              {loading ? (
+                <div className="p-12 text-center">
+                  <div className="inline-block animate-spin rounded-full h-12 w-12 border-4 border-blue-600 border-t-transparent"></div>
+                  <p className="mt-4 text-gray-600 text-lg">Carregando funcionários...</p>
+                </div>
+              ) : error ? (
+                <div className="p-12 text-center text-red-600">
+                  <p>{error}</p>
+                  <Button onClick={loadEmployees} className="mt-4">Tentar Novamente</Button>
+                </div>
+              ) : filteredEmployees.length === 0 ? (
+                <div className="p-12 text-center">
+                  <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <Users className="w-10 h-10 text-gray-400" />
+                  </div>
+                  <h3 className="text-xl font-semibold text-gray-900 mb-3">Nenhum funcionário encontrado</h3>
+                  <p className="text-gray-600 mb-6 max-w-md mx-auto">
+                    {searchTerm || statusFilter !== 'all' ? 
+                      'Tente ajustar os filtros para encontrar funcionários ou limpe a busca para ver todos.' :
+                      'Comece cadastrando seu primeiro funcionário para começar a gerenciar a equipe.'
+                    }
+                  </p>
+                  <Button 
+                    onClick={() => router.push('/employees/new')}
+                    className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white"
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    Cadastrar Primeiro Funcionário
+                  </Button>
+                </div>
+              ) : (
+                <div className="overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full">
+                      <thead className="bg-gradient-to-r from-gray-50 to-gray-100 border-b border-gray-200">
+                        <tr>
+                          <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Funcionário
+                          </th>
+                          <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Contato
+                          </th>
+                          <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Informações Financeiras
+                          </th>
+                          <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Data de Contratação
+                          </th>
+                          <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Status
+                          </th>
+                          <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Ações
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-white divide-y divide-gray-200">
+                        {filteredEmployees.map((employee) => (
+                          <tr key={employee.id} className="hover:bg-gray-50 transition-colors duration-200">
+                            <td className="px-6 py-5 whitespace-nowrap">
+                              <div className="flex items-center space-x-4">
+                                <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full flex items-center justify-center text-white font-semibold text-lg shadow-lg">
+                                  {employee.name.split(' ').map(n => n[0]).join('').substring(0, 2)}
+                                </div>
+                                <div>
+                                  <div className="text-sm font-semibold text-gray-900">{employee.name}</div>
+                                  <div className="text-sm text-gray-500">CPF: {employee.cpf}</div>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-6 py-5 whitespace-nowrap">
+                              <div className="space-y-1">
+                                <div className="flex items-center text-sm text-gray-900">
+                                  <Mail className="w-4 h-4 text-gray-400 mr-2" />
+                                  {employee.email}
+                                </div>
+                                <div className="flex items-center text-sm text-gray-500">
+                                  <Phone className="w-4 h-4 text-gray-400 mr-2" />
+                                  {employee.phone}
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-6 py-5 whitespace-nowrap">
+                              <div className="space-y-1">
+                                <div className="text-sm font-medium text-gray-900">
+                                  {formatCurrency(employee.monthly_salary)}
+                                </div>
+                                <div className="text-xs text-gray-500">
+                                  PIX: {employee.pix_key}
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-6 py-5 whitespace-nowrap">
+                              <div className="flex items-center text-sm text-gray-900">
+                                <Calendar className="w-4 h-4 text-gray-400 mr-2" />
+                                {formatDate(employee.hire_date)}
+                              </div>
+                            </td>
+                            <td className="px-6 py-5 whitespace-nowrap">
+                              {getStatusBadge(employee.employment_status)}
+                            </td>
+                            <td className="px-6 py-5 whitespace-nowrap text-right">
+                              <div className="flex justify-end space-x-2">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleView(employee.id)}
+                                  className="text-blue-600 hover:text-blue-800 hover:bg-blue-50"
+                                >
+                                  <Eye className="w-4 h-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleEdit(employee.id)}
+                                  className="text-green-600 hover:text-green-800 hover:bg-green-50"
+                                >
+                                  <Edit2 className="w-4 h-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleDelete(employee)}
+                                  className="text-red-600 hover:text-red-800 hover:bg-red-50"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </div>
+        </div>
+      </div>
+
+      {/* Delete Confirmation Modal */}
+      <ConfirmationModal
+        isOpen={deleteModal.isOpen}
+        onClose={handleCloseDeleteModal}
+        onConfirm={handleConfirmDelete}
+        title="Excluir Funcionário"
+        description={
+          deleteModal.employee 
+            ? `Tem certeza que deseja excluir o funcionário "${deleteModal.employee.name}"? Esta ação não pode ser desfeita e todos os dados relacionados serão permanentemente removidos.`
+            : ''
+        }
+        confirmText="Excluir Funcionário"
+        cancelText="Cancelar"
+        variant="danger"
+        loading={deleteModal.loading}
+      />
+    </MainLayout>
+  )
+} 

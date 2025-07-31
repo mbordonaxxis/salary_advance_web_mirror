@@ -1,0 +1,637 @@
+'use client'
+
+import React, { useState, useEffect } from 'react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { 
+  Building2, 
+  Save, 
+  X, 
+  User, 
+  Mail, 
+  Phone, 
+  MapPin, 
+  Calendar,
+  Percent,
+  DollarSign,
+  AlertCircle
+} from 'lucide-react'
+import { Company } from '@/types'
+import { mockAPI } from '@/lib/mock-data'
+
+interface CompanyFormProps {
+  company?: Company | null
+  onSave: (company: Company) => void
+  onCancel: () => void
+  loading?: boolean
+}
+
+interface FormData {
+  name: string
+  cnpj: string
+  email: string
+  phone: string
+  address: string
+  city: string
+  state: string
+  zip_code: string
+  advance_percentage: number
+  fee_percentage: number
+  payroll_day: number
+  status: 'active' | 'inactive'
+  responsible_name: string
+  responsible_email: string
+  responsible_phone: string
+  responsible_role: string
+}
+
+const BRAZILIAN_STATES = [
+  { value: 'AC', label: 'Acre' },
+  { value: 'AL', label: 'Alagoas' },
+  { value: 'AP', label: 'Amapá' },
+  { value: 'AM', label: 'Amazonas' },
+  { value: 'BA', label: 'Bahia' },
+  { value: 'CE', label: 'Ceará' },
+  { value: 'DF', label: 'Distrito Federal' },
+  { value: 'ES', label: 'Espírito Santo' },
+  { value: 'GO', label: 'Goiás' },
+  { value: 'MA', label: 'Maranhão' },
+  { value: 'MT', label: 'Mato Grosso' },
+  { value: 'MS', label: 'Mato Grosso do Sul' },
+  { value: 'MG', label: 'Minas Gerais' },
+  { value: 'PA', label: 'Pará' },
+  { value: 'PB', label: 'Paraíba' },
+  { value: 'PR', label: 'Paraná' },
+  { value: 'PE', label: 'Pernambuco' },
+  { value: 'PI', label: 'Piauí' },
+  { value: 'RJ', label: 'Rio de Janeiro' },
+  { value: 'RN', label: 'Rio Grande do Norte' },
+  { value: 'RS', label: 'Rio Grande do Sul' },
+  { value: 'RO', label: 'Rondônia' },
+  { value: 'RR', label: 'Roraima' },
+  { value: 'SC', label: 'Santa Catarina' },
+  { value: 'SP', label: 'São Paulo' },
+  { value: 'SE', label: 'Sergipe' },
+  { value: 'TO', label: 'Tocantins' }
+]
+
+export default function CompanyForm({ company, onSave, onCancel, loading }: CompanyFormProps) {
+  const [formData, setFormData] = useState<FormData>({
+    name: '',
+    cnpj: '',
+    email: '',
+    phone: '',
+    address: '',
+    city: '',
+    state: '',
+    zip_code: '',
+    advance_percentage: 40,
+    fee_percentage: 2.5,
+    payroll_day: 5,
+    status: 'active',
+    responsible_name: '',
+    responsible_email: '',
+    responsible_phone: '',
+    responsible_role: ''
+  })
+
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
+  // Load company data if editing
+  useEffect(() => {
+    if (company) {
+      setFormData({
+        name: company.name,
+        cnpj: company.cnpj,
+        email: company.email,
+        phone: company.phone,
+        address: company.address,
+        city: company.city,
+        state: company.state,
+        zip_code: company.zip_code,
+        advance_percentage: company.advance_percentage,
+        fee_percentage: company.fee_percentage,
+        payroll_day: company.payroll_day,
+        status: company.status,
+        responsible_name: company.responsible_name,
+        responsible_email: company.responsible_email,
+        responsible_phone: company.responsible_phone,
+        responsible_role: company.responsible_role
+      })
+    }
+  }, [company])
+
+  const validateForm = (): boolean => {
+    const newErrors: Record<string, string> = {}
+
+    // Required fields
+    if (!formData.name.trim()) newErrors.name = 'Nome da empresa é obrigatório'
+    if (!formData.cnpj.trim()) newErrors.cnpj = 'CNPJ é obrigatório'
+    if (!formData.email.trim()) newErrors.email = 'Email é obrigatório'
+    if (!formData.phone.trim()) newErrors.phone = 'Telefone é obrigatório'
+    if (!formData.city.trim()) newErrors.city = 'Cidade é obrigatória'
+    if (!formData.state.trim()) newErrors.state = 'Estado é obrigatório'
+    if (!formData.responsible_name.trim()) newErrors.responsible_name = 'Nome do responsável é obrigatório'
+    if (!formData.responsible_email.trim()) newErrors.responsible_email = 'Email do responsável é obrigatório'
+
+    // Email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    if (formData.email && !emailRegex.test(formData.email)) {
+      newErrors.email = 'Email inválido'
+    }
+    if (formData.responsible_email && !emailRegex.test(formData.responsible_email)) {
+      newErrors.responsible_email = 'Email do responsável inválido'
+    }
+
+    // CNPJ basic validation (simplified)
+    if (formData.cnpj && formData.cnpj.replace(/\D/g, '').length !== 14) {
+      newErrors.cnpj = 'CNPJ deve ter 14 dígitos'
+    }
+
+    // Percentage validations
+    if (formData.advance_percentage < 1 || formData.advance_percentage > 100) {
+      newErrors.advance_percentage = 'Percentual deve estar entre 1% e 100%'
+    }
+    if (formData.fee_percentage < 0 || formData.fee_percentage > 10) {
+      newErrors.fee_percentage = 'Taxa deve estar entre 0% e 10%'
+    }
+
+    // Payroll day validation
+    if (formData.payroll_day < 1 || formData.payroll_day > 31) {
+      newErrors.payroll_day = 'Dia deve estar entre 1 e 31'
+    }
+
+    setErrors(newErrors)
+    return Object.keys(newErrors).length === 0
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    
+    if (!validateForm()) return
+
+    setIsSubmitting(true)
+    
+    try {
+      let savedCompany: Company
+
+      if (company) {
+        // Edit existing company
+        savedCompany = await mockAPI.companies.update(company.id, formData)
+      } else {
+        // Create new company
+        savedCompany = await mockAPI.companies.create(formData)
+      }
+
+      onSave(savedCompany)
+    } catch (error: any) {
+      setErrors({ general: error.message || 'Erro ao salvar empresa' })
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const handleInputChange = (field: keyof FormData, value: string | number) => {
+    setFormData(prev => ({ ...prev, [field]: value }))
+    // Clear error when user starts typing
+    if (errors[field]) {
+      setErrors(prev => ({ ...prev, [field]: '' }))
+    }
+  }
+
+  const formatCNPJ = (value: string) => {
+    const numbers = value.replace(/\D/g, '')
+    return numbers.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5')
+  }
+
+  const formatPhone = (value: string) => {
+    const numbers = value.replace(/\D/g, '')
+    if (numbers.length <= 10) {
+      return numbers.replace(/(\d{2})(\d{4})(\d{4})/, '($1) $2-$3')
+    }
+    return numbers.replace(/(\d{2})(\d{5})(\d{4})/, '($1) $2-$3')
+  }
+
+  const formatZipCode = (value: string) => {
+    const numbers = value.replace(/\D/g, '')
+    return numbers.replace(/(\d{5})(\d{3})/, '$1-$2')
+  }
+
+  return (
+    <div className="max-w-5xl mx-auto">
+      <form onSubmit={handleSubmit} className="space-y-8">
+        {/* General Error */}
+        {errors.general && (
+          <div className="bg-red-50/80 backdrop-blur-sm border border-red-200/60 rounded-xl p-4 flex items-center gap-3">
+            <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0" />
+            <p className="text-red-700 text-sm font-medium">{errors.general}</p>
+          </div>
+        )}
+
+        {/* Company Information Section */}
+        <div className="bg-white/40 backdrop-blur-sm border border-white/20 rounded-2xl p-8 shadow-lg shadow-blue-500/5">
+          <div className="flex items-center gap-3 mb-8">
+            <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/25">
+              <Building2 className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <h3 className="text-xl font-bold text-gray-900">Informações da Empresa</h3>
+              <p className="text-gray-600 text-sm">Dados principais da organização</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="lg:col-span-2">
+              <Label htmlFor="name" className="text-sm font-semibold text-gray-700 mb-2 block">
+                Nome da Empresa *
+              </Label>
+              <Input
+                id="name"
+                value={formData.name}
+                onChange={(e) => handleInputChange('name', e.target.value)}
+                placeholder="Digite o nome da empresa"
+                className={`h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.name ? 'border-red-300 focus:border-red-400' : ''}`}
+              />
+              {errors.name && (
+                <p className="text-red-600 text-xs mt-1 flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3" />
+                  {errors.name}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="cnpj" className="text-sm font-semibold text-gray-700 mb-2 block">
+                CNPJ *
+              </Label>
+              <Input
+                id="cnpj"
+                value={formatCNPJ(formData.cnpj)}
+                onChange={(e) => handleInputChange('cnpj', e.target.value.replace(/\D/g, ''))}
+                placeholder="00.000.000/0000-00"
+                maxLength={18}
+                className={`h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.cnpj ? 'border-red-300 focus:border-red-400' : ''}`}
+              />
+              {errors.cnpj && (
+                <p className="text-red-600 text-xs mt-1 flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3" />
+                  {errors.cnpj}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="status" className="text-sm font-semibold text-gray-700 mb-2 block">
+                Status
+              </Label>
+              <Select value={formData.status} onValueChange={(value: 'active' | 'inactive') => handleInputChange('status', value)}>
+                <SelectTrigger className="h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="active">Ativa</SelectItem>
+                  <SelectItem value="inactive">Inativa</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label htmlFor="email" className="text-sm font-semibold text-gray-700 mb-2 block">
+                Email *
+              </Label>
+              <div className="relative">
+                <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Input
+                  id="email"
+                  type="email"
+                  value={formData.email}
+                  onChange={(e) => handleInputChange('email', e.target.value)}
+                  placeholder="contato@empresa.com"
+                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.email ? 'border-red-300 focus:border-red-400' : ''}`}
+                />
+              </div>
+              {errors.email && (
+                <p className="text-red-600 text-xs mt-1 flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3" />
+                  {errors.email}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="phone" className="text-sm font-semibold text-gray-700 mb-2 block">
+                Telefone *
+              </Label>
+              <div className="relative">
+                <Phone className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Input
+                  id="phone"
+                  value={formatPhone(formData.phone)}
+                  onChange={(e) => handleInputChange('phone', e.target.value.replace(/\D/g, ''))}
+                  placeholder="(11) 99999-9999"
+                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.phone ? 'border-red-300 focus:border-red-400' : ''}`}
+                />
+              </div>
+              {errors.phone && (
+                <p className="text-red-600 text-xs mt-1 flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3" />
+                  {errors.phone}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Address Section */}
+        <div className="bg-white/40 backdrop-blur-sm border border-white/20 rounded-2xl p-8 shadow-lg shadow-blue-500/5">
+          <div className="flex items-center gap-3 mb-8">
+            <div className="w-12 h-12 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-xl flex items-center justify-center shadow-lg shadow-emerald-500/25">
+              <MapPin className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <h3 className="text-xl font-bold text-gray-900">Endereço</h3>
+              <p className="text-gray-600 text-sm">Localização da empresa</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2">
+              <Label htmlFor="address" className="text-sm font-semibold text-gray-700 mb-2 block">
+                Endereço
+              </Label>
+              <Input
+                id="address"
+                value={formData.address}
+                onChange={(e) => handleInputChange('address', e.target.value)}
+                placeholder="Rua, Avenida, número"
+                className="h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="zip_code" className="text-sm font-semibold text-gray-700 mb-2 block">
+                CEP
+              </Label>
+              <Input
+                id="zip_code"
+                value={formatZipCode(formData.zip_code)}
+                onChange={(e) => handleInputChange('zip_code', e.target.value.replace(/\D/g, ''))}
+                placeholder="00000-000"
+                maxLength={9}
+                className="h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="city" className="text-sm font-semibold text-gray-700 mb-2 block">
+                Cidade *
+              </Label>
+              <Input
+                id="city"
+                value={formData.city}
+                onChange={(e) => handleInputChange('city', e.target.value)}
+                placeholder="Nome da cidade"
+                className={`h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.city ? 'border-red-300 focus:border-red-400' : ''}`}
+              />
+              {errors.city && (
+                <p className="text-red-600 text-xs mt-1 flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3" />
+                  {errors.city}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="state" className="text-sm font-semibold text-gray-700 mb-2 block">
+                Estado *
+              </Label>
+              <Select value={formData.state} onValueChange={(value) => handleInputChange('state', value)}>
+                <SelectTrigger className={`h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 ${errors.state ? 'border-red-300 focus:border-red-400' : ''}`}>
+                  <SelectValue placeholder="Selecione o estado" />
+                </SelectTrigger>
+                <SelectContent>
+                  {BRAZILIAN_STATES.map((state) => (
+                    <SelectItem key={state.value} value={state.value}>
+                      {state.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {errors.state && (
+                <p className="text-red-600 text-xs mt-1 flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3" />
+                  {errors.state}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Financial Configuration Section */}
+        <div className="bg-white/40 backdrop-blur-sm border border-white/20 rounded-2xl p-8 shadow-lg shadow-blue-500/5">
+          <div className="flex items-center gap-3 mb-8">
+            <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-pink-600 rounded-xl flex items-center justify-center shadow-lg shadow-purple-500/25">
+              <DollarSign className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <h3 className="text-xl font-bold text-gray-900">Configurações Financeiras</h3>
+              <p className="text-gray-600 text-sm">Parâmetros de adiantamento e taxas</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div>
+              <Label htmlFor="advance_percentage" className="text-sm font-semibold text-gray-700 mb-2 block">
+                % Máximo de Adiantamento
+              </Label>
+              <div className="relative">
+                <Percent className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Input
+                  id="advance_percentage"
+                  type="number"
+                  min="1"
+                  max="100"
+                  value={formData.advance_percentage}
+                  onChange={(e) => handleInputChange('advance_percentage', Number(e.target.value))}
+                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.advance_percentage ? 'border-red-300 focus:border-red-400' : ''}`}
+                />
+              </div>
+              {errors.advance_percentage && (
+                <p className="text-red-600 text-xs mt-1 flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3" />
+                  {errors.advance_percentage}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="fee_percentage" className="text-sm font-semibold text-gray-700 mb-2 block">
+                Taxa da Empresa (%)
+              </Label>
+              <div className="relative">
+                <Percent className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Input
+                  id="fee_percentage"
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  max="10"
+                  value={formData.fee_percentage}
+                  onChange={(e) => handleInputChange('fee_percentage', Number(e.target.value))}
+                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.fee_percentage ? 'border-red-300 focus:border-red-400' : ''}`}
+                />
+              </div>
+              {errors.fee_percentage && (
+                <p className="text-red-600 text-xs mt-1 flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3" />
+                  {errors.fee_percentage}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="payroll_day" className="text-sm font-semibold text-gray-700 mb-2 block">
+                Dia do Pagamento
+              </Label>
+              <div className="relative">
+                <Calendar className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Input
+                  id="payroll_day"
+                  type="number"
+                  min="1"
+                  max="31"
+                  value={formData.payroll_day}
+                  onChange={(e) => handleInputChange('payroll_day', Number(e.target.value))}
+                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.payroll_day ? 'border-red-300 focus:border-red-400' : ''}`}
+                />
+              </div>
+              {errors.payroll_day && (
+                <p className="text-red-600 text-xs mt-1 flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3" />
+                  {errors.payroll_day}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Responsible Person Section */}
+        <div className="bg-white/40 backdrop-blur-sm border border-white/20 rounded-2xl p-8 shadow-lg shadow-blue-500/5">
+          <div className="flex items-center gap-3 mb-8">
+            <div className="w-12 h-12 bg-gradient-to-br from-orange-500 to-red-600 rounded-xl flex items-center justify-center shadow-lg shadow-orange-500/25">
+              <User className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <h3 className="text-xl font-bold text-gray-900">Responsável</h3>
+              <p className="text-gray-600 text-sm">Pessoa de contato principal</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div>
+              <Label htmlFor="responsible_name" className="text-sm font-semibold text-gray-700 mb-2 block">
+                Nome do Responsável *
+              </Label>
+              <Input
+                id="responsible_name"
+                value={formData.responsible_name}
+                onChange={(e) => handleInputChange('responsible_name', e.target.value)}
+                placeholder="Nome completo"
+                className={`h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.responsible_name ? 'border-red-300 focus:border-red-400' : ''}`}
+              />
+              {errors.responsible_name && (
+                <p className="text-red-600 text-xs mt-1 flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3" />
+                  {errors.responsible_name}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="responsible_role" className="text-sm font-semibold text-gray-700 mb-2 block">
+                Cargo
+              </Label>
+              <Input
+                id="responsible_role"
+                value={formData.responsible_role}
+                onChange={(e) => handleInputChange('responsible_role', e.target.value)}
+                placeholder="Ex: Diretor Financeiro"
+                className="h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="responsible_email" className="text-sm font-semibold text-gray-700 mb-2 block">
+                Email do Responsável *
+              </Label>
+              <div className="relative">
+                <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Input
+                  id="responsible_email"
+                  type="email"
+                  value={formData.responsible_email}
+                  onChange={(e) => handleInputChange('responsible_email', e.target.value)}
+                  placeholder="responsavel@empresa.com"
+                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.responsible_email ? 'border-red-300 focus:border-red-400' : ''}`}
+                />
+              </div>
+              {errors.responsible_email && (
+                <p className="text-red-600 text-xs mt-1 flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3" />
+                  {errors.responsible_email}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="responsible_phone" className="text-sm font-semibold text-gray-700 mb-2 block">
+                Telefone do Responsável
+              </Label>
+              <div className="relative">
+                <Phone className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Input
+                  id="responsible_phone"
+                  value={formatPhone(formData.responsible_phone)}
+                  onChange={(e) => handleInputChange('responsible_phone', e.target.value.replace(/\D/g, ''))}
+                  placeholder="(11) 99999-9999"
+                  className="h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="bg-white/40 backdrop-blur-sm border border-white/20 rounded-2xl p-6 shadow-lg shadow-blue-500/5">
+          <div className="flex items-center justify-end gap-4">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onCancel}
+              disabled={isSubmitting}
+              className="min-w-[140px] h-12 bg-white/60 border-white/40 hover:bg-white/80 hover:border-gray-300 transition-all duration-200"
+            >
+              <X className="w-4 h-4 mr-2" />
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              disabled={isSubmitting}
+              className="min-w-[140px] h-12 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white shadow-lg shadow-blue-500/25 transition-all duration-200"
+            >
+              {isSubmitting ? (
+                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
+              ) : (
+                <Save className="w-4 h-4 mr-2" />
+              )}
+              {company ? 'Atualizar Empresa' : 'Salvar Empresa'}
+            </Button>
+          </div>
+        </div>
+      </form>
+    </div>
+  )
+} 

@@ -1,0 +1,277 @@
+'use client'
+
+import React, { useState } from 'react'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { 
+  LayoutDashboard, 
+  Building2, 
+  Wallet, 
+  FileText, 
+  Users, 
+  ChevronLeft,
+  ChevronRight,
+  LogOut,
+  User,
+  Bell,
+  TrendingUp,
+  BarChart3,
+  Upload,
+  DollarSign
+} from 'lucide-react'
+import { useAuthStore } from '@/stores/auth-store'
+import { useSidebar } from '@/stores/ui-store'
+import { UserRole } from '@/types'
+
+interface MenuItem {
+  id: string
+  label: string
+  icon: React.ComponentType<{ className?: string }>
+  href: string
+  roles: UserRole[]
+  badge?: string
+}
+
+const menuItems: MenuItem[] = [
+  {
+    id: 'dashboard',
+    label: 'Dashboard',
+    icon: LayoutDashboard,
+    href: '/dashboard',
+    roles: ['ADMIN', 'COMPANY', 'FUNDING']
+  },
+  {
+    id: 'companies',
+    label: 'Empresas',
+    icon: Building2,
+    href: '/companies',
+    roles: ['ADMIN']
+  },
+  {
+    id: 'fundings',
+    label: 'Fundings',
+    icon: Wallet,
+    href: '/fundings',
+    roles: ['ADMIN']
+  },
+  {
+    id: 'employees',
+    label: 'Funcionários',
+    icon: Users,
+    href: '/employees',
+    roles: ['COMPANY']
+  },
+  {
+    id: 'cnab-upload',
+    label: 'Upload CNAB',
+    icon: Upload,
+    href: '/cnab/upload',
+    roles: ['COMPANY']
+  },
+  {
+    id: 'advances',
+    label: 'Adiantamentos',
+    icon: DollarSign,
+    href: '/advances',
+    roles: ['COMPANY', 'FUNDING']
+  },
+  {
+    id: 'funding-companies',
+    label: 'Empresas Financiadas',
+    icon: Building2,
+    href: '/funding/companies',
+    roles: ['FUNDING']
+  },
+  {
+    id: 'funding-performance',
+    label: 'Performance',
+    icon: TrendingUp,
+    href: '/funding/performance',
+    roles: ['FUNDING']
+  },
+  // Temporarily hidden
+  /*
+  {
+    id: 'funding-analytics',
+    label: 'Analytics',
+    icon: BarChart3,
+    href: '/funding/analytics',
+    roles: ['FUNDING']
+  },
+  */
+  {
+    id: 'reports',
+    label: 'Relatórios Consolidados',
+    icon: FileText,
+    href: '/reports',
+    roles: ['ADMIN']
+  },
+  // Temporarily hidden
+  /*
+  {
+    id: 'alerts',
+    label: 'Alertas',
+    icon: AlertTriangle,
+    href: '/alerts',
+    roles: ['ADMIN', 'COMPANY', 'FUNDING']
+  },
+  {
+    id: 'settings',
+    label: 'Configurações',
+    icon: Settings,
+    href: '/settings',
+    roles: ['ADMIN', 'COMPANY', 'FUNDING']
+  }
+  */
+]
+
+export default function Sidebar() {
+  const { user, logout } = useAuthStore()
+  const { collapsed, toggle } = useSidebar()
+  const pathname = usePathname()
+  const [isProfileOpen, setIsProfileOpen] = useState(false)
+
+  console.log('🔍 Sidebar - User:', user?.name, 'Role:', user?.role)
+
+  if (!user) return null
+
+  const filteredMenuItems = menuItems.filter(item =>
+    item.roles.includes(user.role)
+  )
+  
+  console.log('🔍 Sidebar - Filtered menu items:', filteredMenuItems.map(item => item.label))
+
+  const handleLogout = () => {
+    logout()
+  }
+
+  return (
+    <>
+      {/* Sidebar */}
+      <div className={`fixed left-0 top-0 h-screen bg-slate-800 transition-all duration-300 z-30 flex flex-col ${
+        collapsed ? 'w-16' : 'w-64'
+      }`}>
+        
+        {/* Header */}
+        <div className="h-16 flex items-center justify-between px-4 border-b border-slate-700 flex-shrink-0">
+          {!collapsed && (
+            <div className="flex items-center space-x-3">
+              <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
+                <span className="text-white font-bold text-sm">A</span>
+              </div>
+              <div>
+                <span className="font-bold text-lg text-white">AxxisPay</span>
+                <p className="text-xs text-slate-400">Financial System</p>
+              </div>
+            </div>
+          )}
+          
+          <button
+            onClick={toggle}
+            className="w-8 h-8 rounded-lg hover:bg-slate-700 flex items-center justify-center transition-colors"
+          >
+            {collapsed ? (
+              <ChevronRight className="w-4 h-4 text-slate-300" />
+            ) : (
+              <ChevronLeft className="w-4 h-4 text-slate-300" />
+            )}
+          </button>
+        </div>
+
+        {/* Navigation - Flex grow to take available space */}
+        <nav className="flex-1 px-3 py-4 overflow-y-auto">
+          <ul className="space-y-1">
+            {filteredMenuItems.map((item) => {
+              const Icon = item.icon
+              const isActive = pathname === item.href
+              
+              return (
+                <li key={item.id}>
+                  <Link
+                    href={item.href}
+                    className={`flex items-center px-3 py-3 rounded-lg text-sm font-medium transition-all duration-200 group ${
+                      isActive
+                        ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg'
+                        : 'text-slate-300 hover:bg-slate-700 hover:text-white'
+                    }`}
+                  >
+                    <Icon className={`w-5 h-5 ${collapsed ? 'mx-auto' : 'mr-3'} ${
+                      isActive ? 'text-white' : 'text-slate-400 group-hover:text-white'
+                    }`} />
+                    {!collapsed && (
+                      <span className="truncate">{item.label}</span>
+                    )}
+                    {!collapsed && item.badge && (
+                      <span className="ml-auto bg-slate-600 text-slate-200 text-xs px-2 py-0.5 rounded-full">
+                        {item.badge}
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        </nav>
+
+        {/* User Profile - Fixed at bottom */}
+        <div className="border-t border-slate-700 p-3 flex-shrink-0">
+          <div className="relative">
+            <button
+              onClick={() => setIsProfileOpen(!isProfileOpen)}
+              className={`w-full flex items-center px-3 py-3 rounded-lg hover:bg-slate-700 transition-colors ${
+                collapsed ? 'justify-center' : ''
+              }`}
+            >
+              <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center flex-shrink-0">
+                <span className="text-white font-semibold text-sm">
+                  {user.name.charAt(0).toUpperCase()}
+                </span>
+              </div>
+              {!collapsed && (
+                <div className="ml-3 flex-1 text-left">
+                  <p className="text-sm font-medium text-white truncate">
+                    {user.name}
+                  </p>
+                  <p className="text-xs text-slate-400 truncate">
+                    {user.role === 'ADMIN' ? 'Administrador' : 
+                     user.role === 'COMPANY' ? 'Empresa' : 'Funding Partner'}
+                  </p>
+                </div>
+              )}
+            </button>
+
+            {/* Profile Dropdown */}
+            {isProfileOpen && !collapsed && (
+              <div className="absolute bottom-full left-0 right-0 mb-2 bg-slate-700 rounded-lg shadow-xl border border-slate-600 py-2">
+                <button className="w-full flex items-center px-4 py-2 text-sm text-slate-200 hover:bg-slate-600">
+                  <User className="w-4 h-4 mr-3 text-slate-400" />
+                  Profile Settings
+                </button>
+                <button className="w-full flex items-center px-4 py-2 text-sm text-slate-200 hover:bg-slate-600">
+                  <Bell className="w-4 h-4 mr-3 text-slate-400" />
+                  Notificações
+                </button>
+                <hr className="my-2 border-slate-600" />
+                <button 
+                  onClick={handleLogout}
+                  className="w-full flex items-center px-4 py-2 text-sm text-red-400 hover:bg-slate-600"
+                >
+                  <LogOut className="w-4 h-4 mr-3" />
+                  Sign out
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Overlay */}
+      {!collapsed && (
+        <div 
+          className="fixed inset-0 bg-black bg-opacity-25 z-20 lg:hidden"
+          onClick={toggle}
+        />
+      )}
+    </>
+  )
+} 

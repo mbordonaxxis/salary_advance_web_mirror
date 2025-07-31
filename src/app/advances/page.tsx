@@ -1,0 +1,558 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import MainLayout from '@/components/layout/main-layout'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { useAuthStore } from '@/stores/auth-store'
+import { mockAPI } from '@/lib/mock-data'
+import { SalaryAdvance, AdvanceStats } from '@/types'
+import { 
+  DollarSign,
+  Clock, 
+  CheckCircle, 
+  XCircle, 
+  AlertTriangle,
+  Loader,
+  Eye,
+  ThumbsUp,
+  ThumbsDown,
+  Search,
+  Filter,
+  Calendar,
+  User,
+  TrendingUp,
+  TrendingDown,
+  RefreshCw,
+  Download
+} from 'lucide-react'
+import { toast } from 'react-hot-toast'
+
+export default function AdvancesPage() {
+  const router = useRouter()
+  const { user } = useAuthStore()
+  const [advances, setAdvances] = useState<SalaryAdvance[]>([])
+  const [stats, setStats] = useState<AdvanceStats | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [actionLoading, setActionLoading] = useState<string | null>(null)
+  
+  // Filters
+  const [searchTerm, setSearchTerm] = useState('')
+  const [statusFilter, setStatusFilter] = useState<string>('all')
+  const [dateFilter, setDateFilter] = useState<string>('all')
+  const [showFilters, setShowFilters] = useState(false)
+
+  useEffect(() => {
+    loadAdvances()
+    loadStats()
+  }, [user, statusFilter, dateFilter, searchTerm])
+
+  const loadAdvances = async () => {
+    setLoading(true)
+    try {
+      const params: any = {
+        status: statusFilter,
+        search: searchTerm
+      }
+
+      // Add role-specific filters
+      if (user?.role === 'COMPANY' && user.tenant_id) {
+        // Fix for old cached data
+        const companyId = user.tenant_id.startsWith('tenant-') ? user.tenant_id.replace('tenant-', '') : user.tenant_id
+        params.company_id = companyId
+      } else if (user?.role === 'FUNDING' && user.tenant_id) {
+        // Fix for old cached data
+        const fundingId = user.tenant_id.startsWith('tenant-') ? user.tenant_id.replace('tenant-', '') : user.tenant_id
+        params.funding_id = fundingId
+      }
+
+      // Add date filter
+      if (dateFilter !== 'all') {
+        const now = new Date()
+        switch (dateFilter) {
+          case 'today':
+            params.date_from = new Date(now.setHours(0, 0, 0, 0)).toISOString()
+            params.date_to = new Date(now.setHours(23, 59, 59, 999)).toISOString()
+            break
+          case 'week':
+            const weekAgo = new Date()
+            weekAgo.setDate(weekAgo.getDate() - 7)
+            params.date_from = weekAgo.toISOString()
+            break
+          case 'month':
+            const monthAgo = new Date()
+            monthAgo.setMonth(monthAgo.getMonth() - 1)
+            params.date_from = monthAgo.toISOString()
+            break
+        }
+      }
+
+      console.log('🔍 Debug - User:', user)
+      console.log('🔍 Debug - Params:', params)
+      
+      const response = await mockAPI.advances.list(params)
+      console.log('🔍 Debug - Response:', response)
+      
+      setAdvances(response.data)
+    } catch (error) {
+      console.error('Erro ao carregar adiantamentos:', error)
+      toast.error('Erro ao carregar adiantamentos')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const loadStats = async () => {
+    try {
+      const params: any = {}
+      
+      if (user?.role === 'COMPANY' && user.tenant_id) {
+        // Fix for old cached data
+        const companyId = user.tenant_id.startsWith('tenant-') ? user.tenant_id.replace('tenant-', '') : user.tenant_id
+        params.company_id = companyId
+      } else if (user?.role === 'FUNDING' && user.tenant_id) {
+        // Fix for old cached data
+        const fundingId = user.tenant_id.startsWith('tenant-') ? user.tenant_id.replace('tenant-', '') : user.tenant_id
+        params.funding_id = fundingId
+      }
+
+      const response = await mockAPI.advances.getStats(params)
+      setStats(response.data)
+    } catch (error) {
+      console.error('Erro ao carregar estatísticas:', error)
+    }
+  }
+
+  const handleApprove = async (advanceId: string) => {
+    setActionLoading(advanceId)
+    try {
+      await mockAPI.advances.approve(advanceId, 'Aprovado automaticamente')
+      toast.success('Adiantamento aprovado com sucesso!')
+      loadAdvances()
+      loadStats()
+    } catch (error: any) {
+      toast.error(error.message || 'Erro ao aprovar adiantamento')
+    } finally {
+      setActionLoading(null)
+    }
+  }
+
+  const handleReject = async (advanceId: string) => {
+    const reason = prompt('Motivo da rejeição:')
+    if (!reason) return
+
+    setActionLoading(advanceId)
+    try {
+      await mockAPI.advances.reject(advanceId, reason)
+      toast.success('Adiantamento rejeitado')
+      loadAdvances()
+      loadStats()
+    } catch (error: any) {
+      toast.error(error.message || 'Erro ao rejeitar adiantamento')
+    } finally {
+      setActionLoading(null)
+    }
+  }
+
+  // Check permissions
+  if (user?.role !== 'COMPANY' && user?.role !== 'FUNDING' && user?.role !== 'ADMIN') {
+    return (
+      <MainLayout>
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="text-center">
+            <DollarSign className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">Acesso Negado</h3>
+            <p className="text-gray-600">Você não tem permissão para acessar os adiantamentos.</p>
+          </div>
+        </div>
+      </MainLayout>
+    )
+  }
+
+  const getStatusBadge = (status: string) => {
+    const statusConfig = {
+      pending: { label: 'Pendente', className: 'bg-yellow-100 text-yellow-800', icon: Clock },
+      approved: { label: 'Aprovado', className: 'bg-blue-100 text-blue-800', icon: CheckCircle },
+      processing: { label: 'Processando', className: 'bg-purple-100 text-purple-800', icon: Loader },
+      completed: { label: 'Concluído', className: 'bg-green-100 text-green-800', icon: CheckCircle },
+      rejected: { label: 'Rejeitado', className: 'bg-red-100 text-red-800', icon: XCircle },
+      failed: { label: 'Falhou', className: 'bg-red-100 text-red-800', icon: AlertTriangle }
+    }
+    
+    const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.pending
+    const Icon = config.icon
+    
+    return (
+      <Badge variant="outline" className={config.className}>
+        <Icon className={`w-3 h-3 mr-1 ${status === 'processing' ? 'animate-spin' : ''}`} />
+        {config.label}
+      </Badge>
+    )
+  }
+
+  const formatCurrency = (value: number) => {
+    return value.toLocaleString('pt-BR', { 
+      style: 'currency', 
+      currency: 'BRL' 
+    })
+  }
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    })
+  }
+
+  const canApproveReject = (advance: SalaryAdvance) => {
+    return user?.role === 'COMPANY' && advance.status === 'pending'
+  }
+
+  return (
+    <MainLayout>
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/50">
+        {/* Background Pattern */}
+        <div 
+          className="absolute inset-0 opacity-40"
+          style={{
+            backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23e2e8f0' fill-opacity='0.3'%3E%3Ccircle cx='7' cy='7' r='1'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`
+          }}
+        ></div>
+        
+        <div className="relative z-10 p-6 space-y-8">
+          {/* Header Section */}
+          <div className="bg-white/80 backdrop-blur-sm rounded-2xl border border-white/20 shadow-xl shadow-blue-500/5 p-8">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+              <div className="space-y-2">
+                <div className="flex items-center gap-3">
+                  <div className="w-2 h-8 bg-gradient-to-b from-emerald-500 to-green-600 rounded-full"></div>
+                  <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Gestão de Adiantamentos</h1>
+                </div>
+                <p className="text-gray-600 text-lg leading-relaxed max-w-2xl">
+                  {user?.role === 'COMPANY' && 'Gerencie os adiantamentos dos seus funcionários'}
+                  {user?.role === 'FUNDING' && 'Acompanhe os adiantamentos financiados'}
+                  {user?.role === 'ADMIN' && 'Visão consolidada de todos os adiantamentos'}
+                </p>
+              </div>
+              
+              <div className="flex items-center gap-3">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowFilters(!showFilters)}
+                  className="border-gray-200 hover:border-gray-300 hover:bg-gray-50"
+                >
+                  <Filter className="w-4 h-4 mr-2" />
+                  Filtros
+                </Button>
+                
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => { loadAdvances(); loadStats() }}
+                  disabled={loading}
+                  className="border-gray-200 hover:border-gray-300 hover:bg-gray-50"
+                >
+                  <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+                  Atualizar
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          {/* Stats Cards */}
+          {stats && (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <Card className="bg-white/80 backdrop-blur-sm border-white/20 shadow-lg shadow-blue-500/5">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-gray-600">Total de Adiantamentos</p>
+                      <p className="text-2xl font-bold text-gray-900">{stats.total}</p>
+                    </div>
+                    <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center">
+                      <DollarSign className="w-6 h-6 text-white" />
+                    </div>
+                  </div>
+                  <div className="mt-4 flex items-center text-sm">
+                    <TrendingUp className="w-4 h-4 text-green-500 mr-1" />
+                    <span className="text-green-600 font-medium">+12%</span>
+                    <span className="text-gray-600 ml-1">vs mês anterior</span>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="bg-white/80 backdrop-blur-sm border-white/20 shadow-lg shadow-blue-500/5">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-gray-600">Volume Total</p>
+                      <p className="text-2xl font-bold text-gray-900">{formatCurrency(stats.totalAmount)}</p>
+                    </div>
+                    <div className="w-12 h-12 bg-gradient-to-br from-green-500 to-emerald-600 rounded-xl flex items-center justify-center">
+                      <TrendingUp className="w-6 h-6 text-white" />
+                    </div>
+                  </div>
+                  <div className="mt-4 flex items-center text-sm">
+                    <span className="text-gray-600">Ticket médio: </span>
+                    <span className="text-gray-900 font-medium ml-1">{formatCurrency(stats.averageAmount)}</span>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="bg-white/80 backdrop-blur-sm border-white/20 shadow-lg shadow-blue-500/5">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-gray-600">Taxa de Aprovação</p>
+                      <p className="text-2xl font-bold text-gray-900">{stats.approvalRate.toFixed(1)}%</p>
+                    </div>
+                    <div className="w-12 h-12 bg-gradient-to-br from-emerald-500 to-green-600 rounded-xl flex items-center justify-center">
+                      <CheckCircle className="w-6 h-6 text-white" />
+                    </div>
+                  </div>
+                  <div className="mt-4 flex items-center text-sm">
+                    <span className="text-gray-600">Pendentes: </span>
+                    <span className="text-amber-600 font-medium ml-1">{stats.pending}</span>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="bg-white/80 backdrop-blur-sm border-white/20 shadow-lg shadow-blue-500/5">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-gray-600">Receita em Taxas</p>
+                      <p className="text-2xl font-bold text-gray-900">{formatCurrency(stats.totalFees)}</p>
+                    </div>
+                    <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-xl flex items-center justify-center">
+                      <TrendingUp className="w-6 h-6 text-white" />
+                    </div>
+                  </div>
+                  <div className="mt-4 flex items-center text-sm">
+                    <TrendingUp className="w-4 h-4 text-green-500 mr-1" />
+                    <span className="text-green-600 font-medium">+8%</span>
+                    <span className="text-gray-600 ml-1">vs mês anterior</span>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {/* Filters Panel */}
+          {showFilters && (
+            <Card className="bg-white/80 backdrop-blur-sm border-white/20 shadow-lg shadow-blue-500/5">
+              <CardHeader>
+                <CardTitle>Filtros Avançados</CardTitle>
+                <CardDescription>
+                  Refine sua busca por adiantamentos
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {/* Search */}
+                  <div className="relative">
+                    <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                    <input
+                      type="text"
+                      placeholder="Buscar por funcionário, CPF ou ID..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="pl-10 pr-4 py-2 w-full border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    />
+                  </div>
+
+                  {/* Status Filter */}
+                  <select
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value)}
+                    className="px-4 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  >
+                    <option value="all">Todos os Status</option>
+                    <option value="pending">Pendentes</option>
+                    <option value="approved">Aprovados</option>
+                    <option value="processing">Processando</option>
+                    <option value="completed">Concluídos</option>
+                    <option value="rejected">Rejeitados</option>
+                    <option value="failed">Falharam</option>
+                  </select>
+
+                  {/* Date Filter */}
+                  <select
+                    value={dateFilter}
+                    onChange={(e) => setDateFilter(e.target.value)}
+                    className="px-4 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  >
+                    <option value="all">Todos os Períodos</option>
+                    <option value="today">Hoje</option>
+                    <option value="week">Última Semana</option>
+                    <option value="month">Último Mês</option>
+                  </select>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Advances Table */}
+          <Card className="bg-white/80 backdrop-blur-sm border-white/20 shadow-lg shadow-blue-500/5">
+            <CardHeader>
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                  <CardTitle>Lista de Adiantamentos</CardTitle>
+                  <CardDescription>
+                    {advances.length} adiantamento(s) encontrado(s)
+                  </CardDescription>
+                </div>
+                
+                <Button variant="outline" size="sm">
+                  <Download className="w-4 h-4 mr-2" />
+                  Exportar
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="p-0">
+              {loading ? (
+                <div className="p-12 text-center">
+                  <div className="inline-block animate-spin rounded-full h-12 w-12 border-4 border-blue-600 border-t-transparent"></div>
+                  <p className="mt-4 text-gray-600 text-lg">Carregando adiantamentos...</p>
+                </div>
+              ) : advances.length === 0 ? (
+                <div className="p-12 text-center">
+                  <DollarSign className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+                  <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                    Nenhum adiantamento encontrado
+                  </h3>
+                  <p className="text-gray-600 mb-6">
+                    {searchTerm || statusFilter !== 'all' || dateFilter !== 'all'
+                      ? 'Tente ajustar os filtros para encontrar adiantamentos'
+                      : 'Ainda não há adiantamentos registrados'
+                    }
+                  </p>
+                </div>
+              ) : (
+                <div className="overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full">
+                      <thead className="bg-gradient-to-r from-gray-50 to-gray-100 border-b border-gray-200">
+                        <tr>
+                          <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Funcionário
+                          </th>
+                          <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Valor
+                          </th>
+                          <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Status
+                          </th>
+                          <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Data Solicitação
+                          </th>
+                          <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            % Salário
+                          </th>
+                          <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Ações
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-white divide-y divide-gray-200">
+                        {advances.map((advance) => (
+                          <tr key={advance.id} className="hover:bg-gray-50 transition-colors duration-200">
+                            <td className="px-6 py-5 whitespace-nowrap">
+                              <div className="flex items-center space-x-3">
+                                <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center">
+                                  <User className="w-5 h-5 text-white" />
+                                </div>
+                                <div>
+                                  <div className="text-sm font-medium text-gray-900">
+                                    {advance.employee_name}
+                                  </div>
+                                  <div className="text-sm text-gray-500 font-mono">
+                                    {advance.employee_cpf}
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-6 py-5 whitespace-nowrap">
+                              <div className="text-sm text-gray-900">
+                                <div className="font-medium">{formatCurrency(advance.amount)}</div>
+                                <div className="text-xs text-gray-500">
+                                  Total: {formatCurrency(advance.total_amount)}
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-6 py-5 whitespace-nowrap">
+                              {getStatusBadge(advance.status)}
+                            </td>
+                            <td className="px-6 py-5 whitespace-nowrap">
+                              <div className="text-sm text-gray-900">
+                                {formatDate(advance.requested_at)}
+                              </div>
+                            </td>
+                            <td className="px-6 py-5 whitespace-nowrap">
+                              <div className="text-sm font-medium text-gray-900">
+                                {advance.advance_percentage.toFixed(1)}%
+                              </div>
+                              <div className="text-xs text-gray-500">
+                                de {formatCurrency(advance.monthly_salary)}
+                              </div>
+                            </td>
+                            <td className="px-6 py-5 whitespace-nowrap text-right">
+                              <div className="flex justify-end space-x-2">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => router.push(`/advances/${advance.id}`)}
+                                  className="text-blue-600 hover:text-blue-800 hover:bg-blue-50"
+                                >
+                                  <Eye className="w-4 h-4" />
+                                </Button>
+                                
+                                {canApproveReject(advance) && (
+                                  <>
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => handleApprove(advance.id)}
+                                      disabled={actionLoading === advance.id}
+                                      className="text-green-600 hover:text-green-800 hover:bg-green-50"
+                                    >
+                                      {actionLoading === advance.id ? (
+                                        <Loader className="w-4 h-4 animate-spin" />
+                                      ) : (
+                                        <ThumbsUp className="w-4 h-4" />
+                                      )}
+                                    </Button>
+                                    
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => handleReject(advance.id)}
+                                      disabled={actionLoading === advance.id}
+                                      className="text-red-600 hover:text-red-800 hover:bg-red-50"
+                                    >
+                                      <ThumbsDown className="w-4 h-4" />
+                                    </Button>
+                                  </>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </MainLayout>
+  )
+} 
