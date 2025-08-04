@@ -246,140 +246,24 @@ class APIClient {
   }
 }
 
-// Create API client instance
-export const api = new APIClient(API_BASE_URL, TENANT_ID)
+// Import mock API
+import { mockApiClient, mockAuthAPI, mockCompaniesAPI, mockFundingsAPI, mockEmployeesAPI, mockDashboardAPI } from './mock-api'
 
-// API Services
-export const authAPI = {
-  login: (credentials: { email: string; password: string }) =>
-    api.post<APIResponse<{ token: string; refresh_token: string; user: User }>>('/auth/login', credentials),
-  
-  logout: () => api.post('/auth/logout'),
-  
-  me: () => api.get<APIResponse<User>>('/auth/me'),
-  
-  forgotPassword: (email: string) =>
-    api.post('/auth/forgot-password', { email }),
-  
-  resetPassword: (token: string, password: string) =>
-    api.post('/auth/reset-password', { token, password }),
-}
+// Create API client instance (using mock)
+export const api = mockApiClient
 
-export const companiesAPI = {
-  // List companies
-  list: async (params?: { page?: number; page_size?: number }): Promise<ListCompanyResponse> => {
-    const searchParams = new URLSearchParams()
-    if (params?.page) searchParams.append('page', params.page.toString())
-    if (params?.page_size) searchParams.append('page_size', params.page_size.toString())
-    
-    const response = await api.get(`/companies?${searchParams.toString()}`)
-    return response
-  },
+// API Services (using mock)
+export const authAPI = mockAuthAPI
 
-  // Get company by ID
-  get: async (id: string): Promise<CompanyResponseDTO> => {
-    const response = await api.get(`/companies/${id}`)
-    return response
-  },
-
-  // Create company
-  create: async (data: CompanyCreateDTO): Promise<CompanyResponseDTO> => {
-    const response = await api.post('/companies', data)
-    return response
-  },
-
-  // Update company
-  update: async (id: string, data: CompanyUpdateDTO): Promise<CompanyResponseDTO> => {
-    const response = await api.put(`/companies/${id}`, data)
-    return response
-  },
-
-  // Delete company
-  delete: async (id: string): Promise<void> => {
-    await api.delete(`/companies/${id}`)
-  }
-}
+export const companiesAPI = mockCompaniesAPI
 
 // Fundings API
-export const fundingsAPI = {
-  // List fundings
-  list: async (params?: { page?: number; page_size?: number }): Promise<ListFundingResponse> => {
-    const searchParams = new URLSearchParams()
-    if (params?.page) searchParams.append('page', params.page.toString())
-    if (params?.page_size) searchParams.append('page_size', params.page_size.toString())
-    
-    const response = await api.get(`/fundings?${searchParams.toString()}`)
-    return response
-  },
-
-  // Get funding by ID
-  get: async (id: string): Promise<FundingResponseDTO> => {
-    const response = await api.get(`/fundings/${id}`)
-    return response
-  },
-
-  // Create funding
-  create: async (data: CreateFundingRequest): Promise<FundingResponseDTO> => {
-    const response = await api.post('/fundings', data)
-    return response
-  },
-
-  // Update funding
-  update: async (id: string, data: UpdateFundingRequest): Promise<FundingResponseDTO> => {
-    const response = await api.put(`/fundings/${id}`, data)
-    return response
-  },
-
-  // Delete funding
-  delete: async (id: string): Promise<void> => {
-    await api.delete(`/fundings/${id}`)
-  }
-}
+export const fundingsAPI = mockFundingsAPI
 
 // Employees API
-export const employeesAPI = {
-  // List employees by company
-  list: async (companyId: string, params?: { page?: number; page_size?: number }): Promise<ListEmployeeResponse> => {
-    const searchParams = new URLSearchParams()
-    if (params?.page) searchParams.append('page', params.page.toString())
-    if (params?.page_size) searchParams.append('page_size', params.page_size.toString())
-    
-    const response = await api.get(`/companies/${companyId}/employees?${searchParams.toString()}`)
-    return response
-  },
+export const employeesAPI = mockEmployeesAPI
 
-  // Get employee by ID
-  get: async (companyId: string, employeeId: string): Promise<EmployeeResponseDTO> => {
-    const response = await api.get(`/companies/${companyId}/employees/${employeeId}`)
-    return response
-  },
-
-  // Create employee
-  create: async (companyId: string, data: EmployeeCreateDTO): Promise<EmployeeResponseDTO> => {
-    const response = await api.post(`/companies/${companyId}/employees`, data)
-    return response
-  },
-
-  // Update employee
-  update: async (companyId: string, employeeId: string, data: EmployeeUpdateDTO): Promise<EmployeeResponseDTO> => {
-    const response = await api.put(`/companies/${companyId}/employees/${employeeId}`, data)
-    return response
-  },
-
-  // Delete employee
-  delete: async (companyId: string, employeeId: string): Promise<void> => {
-    await api.delete(`/companies/${companyId}/employees/${employeeId}`)
-  }
-}
-
-export const dashboardAPI = {
-  get: (params?: { company_id?: string; funding_id?: string; date_range?: string }) =>
-    api.get<APIResponse<any>>('/dashboard', params),
-  
-  getStats: (params?: any) => api.get<APIResponse<any>>('/dashboard/stats', params),
-  
-  getCharts: (params?: any) => api.get<APIResponse<any>>('/dashboard/charts', params),
-}
+export const dashboardAPI = mockDashboardAPI
 
 // Error handler for React Query
 export function handleAPIError(error: unknown): APIError {

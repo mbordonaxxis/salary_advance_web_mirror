@@ -87,57 +87,28 @@ export const useAuthStore = create<AuthState & AuthActions>((set, get) => ({
     set({ loading: true, error: null })
     
     try {
-      // Try real API first
-      const loginResponse = await realLogin(email, password)
+      // Use only mock login
+      const mockUser = await mockLogin(email, password)
       
-      // Get user profile
-      const userProfile = await realGetProfile(loginResponse.access_token)
-      
-      // Extract company_id from token
-      const company_id = extractCompanyIdFromToken(loginResponse.access_token)
-      
-      const user: User = {
-        id: userProfile.id,
-        name: userProfile.name,
-        email: userProfile.email,
-        role: userProfile.role.toUpperCase() as 'ADMIN' | 'COMPANY' | 'FUNDING',
-        tenant_id: userProfile.entity_id || undefined,
-        created_at: userProfile.created_at,
-        updated_at: userProfile.updated_at
-      }
-      
-      // Store tokens
-      tokenManager.setToken(loginResponse.access_token)
-      tokenManager.setRefreshToken(loginResponse.refresh_token)
+      // Store mock tokens and user
+      tokenManager.setToken('mock-token')
+      tokenManager.setRefreshToken('mock-refresh-token')
+      tokenManager.setUser(mockUser)
       
       set({
-        user,
-        token: loginResponse.access_token,
+        user: mockUser,
+        token: 'mock-token',
         isAuthenticated: true,
         loading: false,
-        company_id
+        company_id: mockUser.tenant_id || mockUser.company_id || null
       })
       
-      console.log('Login successful with real API:', user)
+      console.log('Login successful with mock data:', mockUser)
     } catch (error: any) {
-      console.error('Real API login failed, falling back to mock:', error)
-      
-      // Fallback to mock login
-      try {
-        const mockUser = await mockLogin(email, password)
-        set({
-          user: mockUser,
-          token: 'mock-token',
-          isAuthenticated: true,
-          loading: false,
-          company_id: mockUser.tenant_id || null
-        })
-      } catch (mockError: any) {
-        set({
-          error: mockError.message,
-          loading: false
-        })
-      }
+      set({
+        error: error.message,
+        loading: false
+      })
     }
   },
 
@@ -173,42 +144,16 @@ export const useAuthStore = create<AuthState & AuthActions>((set, get) => ({
       return
     }
     
-    // Try to validate token with real API
-    try {
-      const userProfile = await realGetProfile(token)
-      
-             // Update user data from backend
-       const updatedUser: User = {
-         id: userProfile.id,
-         name: userProfile.name,
-         email: userProfile.email,
-         role: userProfile.role.toUpperCase() as 'ADMIN' | 'COMPANY' | 'FUNDING',
-         tenant_id: userProfile.entity_id || undefined,
-         created_at: userProfile.created_at,
-         updated_at: userProfile.updated_at
-       }
-      
-      tokenManager.setUser(updatedUser)
-      
-      console.log('✅ Token validated with real API')
-      set({ 
-        user: updatedUser, 
-        token, 
-        isAuthenticated: true, 
-        loading: false,
-        error: null 
-      })
-    } catch (error) {
-      console.log('❌ Token validation failed, using stored user data')
-      // For mock mode or invalid token, just use stored user data
-      set({ 
-        user, 
-        token, 
-        isAuthenticated: true, 
-        loading: false,
-        error: null 
-      })
-    }
+    // For mock mode, just use stored user data
+    console.log('✅ Using mock stored user data')
+    set({ 
+      user, 
+      token, 
+      isAuthenticated: true, 
+      loading: false,
+      error: null,
+      company_id: user.tenant_id || user.company_id || null
+    })
   },
 
   clearError: () => {

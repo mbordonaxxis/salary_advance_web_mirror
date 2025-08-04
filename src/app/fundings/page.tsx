@@ -67,58 +67,41 @@ export default function FundingsPage() {
     setState(prev => ({ ...prev, loading: true, error: null }))
     
     try {
-      // Try real API first
-      const response = await fundingsAPI.list({
+      // Use only mock API
+      const params = {
+        search: state.search,
+        status: state.statusFilter,
         page: state.page,
-        page_size: state.pageSize
-      })
+        pageSize: state.pageSize
+      }
+      
+      const mockResponse = await mockAPI.fundings.list(params)
+      
+      // Convert mock data to FundingResponseDTO format
+      const convertedFundings: FundingResponseDTO[] = mockResponse.data.map((funding: any) => ({
+        id: funding.id,
+        name: funding.name,
+        code: funding.code,
+        advance_fee: funding.advance_fee,
+        status: funding.status,
+        onz_client_id: funding.onz_client_id || '',
+        pix_key: funding.pix_key || '',
+        created_at: funding.created_at,
+        updated_at: funding.updated_at
+      }))
       
       setState(prev => ({
         ...prev,
-        fundings: response.items,
-        total: response.total,
+        fundings: convertedFundings,
+        total: mockResponse.total,
         loading: false
       }))
     } catch (error: any) {
-      console.error('Real API failed, falling back to mock:', error)
-      
-      // Fallback to mock API
-      try {
-        const params = {
-          search: state.search,
-          status: state.statusFilter,
-          page: state.page,
-          pageSize: state.pageSize
-        }
-        
-        const mockResponse = await mockAPI.fundings.list(params)
-        
-        // Convert mock data to FundingResponseDTO format
-        const convertedFundings: FundingResponseDTO[] = mockResponse.data.map((funding: any) => ({
-          id: funding.id,
-          name: funding.name,
-          code: funding.code,
-          advance_fee: funding.advance_fee,
-          status: funding.status,
-          onz_client_id: funding.onz_client_id || '',
-          pix_key: funding.pix_key || '',
-          created_at: funding.created_at,
-          updated_at: funding.updated_at
-        }))
-        
-        setState(prev => ({
-          ...prev,
-          fundings: convertedFundings,
-          total: mockResponse.total,
-          loading: false
-        }))
-      } catch (mockError: any) {
-        setState(prev => ({
-          ...prev,
-          error: mockError.message,
-          loading: false
-        }))
-      }
+      setState(prev => ({
+        ...prev,
+        error: error.message,
+        loading: false
+      }))
     }
   }
 
@@ -154,24 +137,14 @@ export default function FundingsPage() {
     setDeleteModal(prev => ({ ...prev, loading: true }))
     
     try {
-      // Try real API first
-      await fundingsAPI.delete(deleteModal.funding.id)
+      // Use only mock API
+      await mockAPI.fundings.delete(deleteModal.funding.id)
       
       setDeleteModal({ isOpen: false, funding: null, loading: false })
       loadFundings() // Reload the list
     } catch (error: any) {
-      console.error('Real API delete failed, falling back to mock:', error)
-      
-      // Fallback to mock API
-      try {
-        await mockAPI.fundings.delete(deleteModal.funding.id)
-        
-        setDeleteModal({ isOpen: false, funding: null, loading: false })
-        loadFundings() // Reload the list
-      } catch (mockError: any) {
-        setDeleteModal(prev => ({ ...prev, loading: false }))
-        alert('Erro ao excluir funding: ' + mockError.message)
-      }
+      setDeleteModal(prev => ({ ...prev, loading: false }))
+      alert('Erro ao excluir funding: ' + error.message)
     }
   }
 
@@ -207,10 +180,10 @@ export default function FundingsPage() {
     )
   }
 
-  const activeFundings = state.fundings.filter(f => f.status === 'active').length
-  const inactiveFundings = state.fundings.filter(f => f.status === 'inactive').length
-  const averageFee = state.fundings.length > 0 
-    ? (state.fundings.reduce((sum, f) => sum + f.advance_fee, 0) / state.fundings.length).toFixed(1)
+  const activeFundings = (state.fundings || []).filter(f => f.status === 'active').length
+  const inactiveFundings = (state.fundings || []).filter(f => f.status === 'inactive').length
+  const averageFee = (state.fundings || []).length > 0 
+    ? ((state.fundings || []).reduce((sum, f) => sum + f.advance_fee, 0) / (state.fundings || []).length).toFixed(1)
     : '0.0'
 
   // Stats for the layout

@@ -46,41 +46,25 @@ export default function EmployeesPage() {
   }, [company_id])
 
   const loadEmployees = async () => {
-    if (!company_id) {
-      setError('Company ID não encontrado')
-      setLoading(false)
-      return
-    }
-
     setLoading(true)
     setError(null)
     
     try {
-      // Try real API first
-      const response = await employeesAPI.list(company_id, {
-        page: 1,
-        page_size: 100
-      })
+      // Use only mock data
+      const { mockEmployees } = await import('@/lib/mock-data')
       
-      setEmployees(response.items)
-      console.log('Funcionários carregados do backend:', response.items)
-    } catch (error: any) {
-      console.error('Erro ao carregar funcionários do backend:', error)
-      setError(error.message)
+      let filteredEmployees = mockEmployees
       
-      // Fallback to mock data
-      try {
-        const { mockEmployees } = await import('@/lib/mock-data')
-        const filteredByCompany = user?.role === 'COMPANY' 
-          ? mockEmployees.filter(emp => emp.company_id === 'comp-1')
-          : mockEmployees
-        
-        setEmployees(filteredByCompany as any)
-        console.log('Usando dados mockados como fallback')
-      } catch (mockError) {
-        console.error('Erro ao carregar dados mockados:', mockError)
-        setError('Erro ao carregar funcionários')
+      // Filter by company if user is COMPANY role
+      if (user?.role === 'COMPANY') {
+        filteredEmployees = mockEmployees.filter(emp => emp.company_id === 'comp-1')
       }
+      
+      setEmployees(filteredEmployees as any)
+      console.log('Funcionários carregados (mock):', filteredEmployees)
+    } catch (error: any) {
+      console.error('Erro ao carregar funcionários:', error)
+      setError('Erro ao carregar funcionários')
     } finally {
       setLoading(false)
     }
@@ -120,27 +104,16 @@ export default function EmployeesPage() {
     setDeleteModal(prev => ({ ...prev, loading: true }))
     
     try {
-      // Try real API first
-      await employeesAPI.delete(company_id!, deleteModal.employee.id)
+      // Use only mock deletion
+      // Simular chamada da API
+      await new Promise(resolve => setTimeout(resolve, 1000))
       
-      // Remove employee from list
+      // Remover funcionário da lista
       setEmployees(prev => prev.filter(emp => emp.id !== deleteModal.employee!.id))
       setDeleteModal({ isOpen: false, employee: null, loading: false })
     } catch (error: any) {
-      console.error('Erro ao excluir funcionário do backend:', error)
-      
-      // Fallback to mock deletion
-      try {
-        // Simular chamada da API
-        await new Promise(resolve => setTimeout(resolve, 1000))
-        
-        // Remover funcionário da lista
-        setEmployees(prev => prev.filter(emp => emp.id !== deleteModal.employee!.id))
-        setDeleteModal({ isOpen: false, employee: null, loading: false })
-      } catch (mockError: any) {
-        setDeleteModal(prev => ({ ...prev, loading: false }))
-        alert('Erro ao excluir funcionário: ' + mockError.message)
-      }
+      setDeleteModal(prev => ({ ...prev, loading: false }))
+      alert('Erro ao excluir funcionário: ' + error.message)
     }
   }
 

@@ -22,28 +22,50 @@ export default function MainLayout({
   showSearch = true, 
   className = '' 
 }: MainLayoutProps) {
-  const { user, isAuthenticated, checkAuth } = useAuthStore();
+  const { user, isAuthenticated, loading, checkAuth } = useAuthStore();
   const { collapsed } = useSidebar();
   const router = useRouter();
 
   useEffect(() => {
-    console.log('🔍 MainLayout - Auth check:', { isAuthenticated, user: !!user });
-    if (!isAuthenticated) {
+    console.log('🔍 MainLayout - Auth state:', { isAuthenticated, user: !!user, loading });
+    
+    // Only check auth if we're not already authenticated and not loading
+    if (!isAuthenticated && !loading) {
       console.log('🔍 MainLayout - Checking auth...');
-      checkAuth().catch((error) => {
+      checkAuth().then(() => {
+        console.log('🔍 MainLayout - Auth check completed');
+      }).catch((error) => {
         console.error('🔍 MainLayout - Auth check failed:', error);
-        router.push('/login');
+        // Only redirect to login if we're not already there
+        if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+          router.push('/login');
+        }
       });
     }
-  }, [isAuthenticated, checkAuth, router]);
+  }, [isAuthenticated, loading, checkAuth, router]);
 
   // Show loading state while checking authentication
-  if (!user || !isAuthenticated) {
+  if (loading || (!user && !isAuthenticated)) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
           <div className="w-12 h-12 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-gray-600 font-medium">Carregando...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // If we have no user but also no loading, redirect to login
+  if (!user || !isAuthenticated) {
+    if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+      router.push('/login');
+    }
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-gray-600 font-medium">Redirecionando...</p>
         </div>
       </div>
     );

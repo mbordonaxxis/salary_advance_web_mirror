@@ -24,31 +24,18 @@ export function middleware(request: NextRequest) {
   
   console.log('🔍 Middleware - Pathname:', pathname, 'Token:', token ? 'exists' : 'missing')
 
-  // Check if route is protected
-  const isProtectedRoute = protectedRoutes.some(route => 
-    pathname.startsWith(route)
-  )
-
+  // For mock mode, we'll be more permissive and let the client-side handle auth
+  // This is because mock tokens are stored in localStorage, not cookies
+  
   // Check if route is auth-only (login, etc)
   const isAuthRoute = authRoutes.includes(pathname)
 
-  // Redirect to login if accessing protected route without token
-  if (isProtectedRoute && !token) {
-    // Don't redirect if already on login page
-    if (pathname === '/login') {
-      return NextResponse.next()
-    }
-    
-    const loginUrl = new URL('/login', request.url)
-    loginUrl.searchParams.set('redirect', pathname)
-    return NextResponse.redirect(loginUrl)
-  }
-
-  // Redirect to dashboard if accessing auth route with valid token
+  // Only redirect from login to dashboard if we have a cookie token (real API)
   if (isAuthRoute && token) {
     return NextResponse.redirect(new URL('/dashboard', request.url))
   }
 
+  // For all other routes, let the client-side auth handle it
   return NextResponse.next()
 }
 

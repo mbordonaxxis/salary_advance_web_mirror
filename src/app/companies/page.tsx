@@ -68,46 +68,29 @@ export default function CompaniesPage() {
     setState(prev => ({ ...prev, loading: true, error: null }))
     
     try {
-      // Try real API first
-      const response = await companiesAPI.list({
+      // Use only mock API
+      const params = {
+        search: state.search,
+        status: state.statusFilter,
+        state: state.stateFilter,
         page: state.page,
-        page_size: state.pageSize
-      })
+        pageSize: state.pageSize
+      }
+      
+      const mockResponse = await mockAPI.companies.list(params)
       
       setState(prev => ({
         ...prev,
-        companies: response.items,
-        total: response.total,
+        companies: mockResponse.data,
+        total: mockResponse.total,
         loading: false
       }))
     } catch (error: any) {
-      console.error('Real API failed, falling back to mock:', error)
-      
-      // Fallback to mock API
-      try {
-        const params = {
-          search: state.search,
-          status: state.statusFilter,
-          state: state.stateFilter,
-          page: state.page,
-          pageSize: state.pageSize
-        }
-        
-        const mockResponse = await mockAPI.companies.list(params)
-        
-        setState(prev => ({
-          ...prev,
-          companies: mockResponse.data,
-          total: mockResponse.total,
-          loading: false
-        }))
-      } catch (mockError: any) {
-        setState(prev => ({
-          ...prev,
-          error: mockError.message,
-          loading: false
-        }))
-      }
+      setState(prev => ({
+        ...prev,
+        error: error.message,
+        loading: false
+      }))
     }
   }
 
@@ -143,24 +126,14 @@ export default function CompaniesPage() {
     setDeleteModal(prev => ({ ...prev, loading: true }))
     
     try {
-      // Try real API first
-      await companiesAPI.delete(deleteModal.company.id)
+      // Use only mock API
+      await mockAPI.companies.delete(deleteModal.company.id)
       
       setDeleteModal({ isOpen: false, company: null, loading: false })
       loadCompanies() // Reload the list
     } catch (error: any) {
-      console.error('Real API delete failed, falling back to mock:', error)
-      
-      // Fallback to mock API
-      try {
-        await mockAPI.companies.delete(deleteModal.company.id)
-        
-        setDeleteModal({ isOpen: false, company: null, loading: false })
-        loadCompanies() // Reload the list
-      } catch (mockError: any) {
-        setDeleteModal(prev => ({ ...prev, loading: false }))
-        alert('Erro ao excluir empresa: ' + mockError.message)
-      }
+      setDeleteModal(prev => ({ ...prev, loading: false }))
+      alert('Erro ao excluir empresa: ' + error.message)
     }
   }
 
@@ -196,9 +169,9 @@ export default function CompaniesPage() {
     )
   }
 
-  const uniqueStates = [...new Set(state.companies.map(c => c.state))].sort()
-  const activeCompanies = state.companies.filter(c => c.status === 'active').length
-  const inactiveCompanies = state.companies.filter(c => c.status === 'inactive').length
+  const uniqueStates = [...new Set((state.companies || []).map(c => c.state))].sort()
+  const activeCompanies = (state.companies || []).filter(c => c.status === 'active').length
+  const inactiveCompanies = (state.companies || []).filter(c => c.status === 'inactive').length
 
   // Stats for the layout
   const stats = [
