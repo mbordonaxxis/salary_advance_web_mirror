@@ -46,7 +46,8 @@ export default function CompanyDetailsPage() {
     setState(prev => ({ ...prev, loading: true, error: null }))
     
     try {
-      const company = await companiesAPI.get(companyId)
+      const response = await companiesAPI.get(companyId) as any
+      const company = response.data
       setState(prev => ({
         ...prev,
         company,

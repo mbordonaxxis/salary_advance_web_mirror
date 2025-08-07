@@ -247,23 +247,10 @@ class APIClient {
 }
 
 // Import mock API
-import { mockApiClient, mockAuthAPI, mockCompaniesAPI, mockFundingsAPI, mockEmployeesAPI, mockDashboardAPI } from './mock-api'
-
-// Create API client instance (using mock)
-export const api = mockApiClient
+import { employeesAPI, companiesAPI, advancesAPI, fundingsAPI, dashboardAPI, authAPI } from './mock-api'
 
 // API Services (using mock)
-export const authAPI = mockAuthAPI
-
-export const companiesAPI = mockCompaniesAPI
-
-// Fundings API
-export const fundingsAPI = mockFundingsAPI
-
-// Employees API
-export const employeesAPI = mockEmployeesAPI
-
-export const dashboardAPI = mockDashboardAPI
+export { employeesAPI, companiesAPI, advancesAPI, fundingsAPI, dashboardAPI, authAPI }
 
 // Error handler for React Query
 export function handleAPIError(error: unknown): APIError {
@@ -290,6 +277,4 @@ export function buildAPIParams(baseParams: Record<string, any> = {}): Record<str
   
   // Company and Funding users are automatically filtered by tenant
   return baseParams
-}
-
-export default api 
+} 

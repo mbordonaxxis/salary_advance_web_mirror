@@ -35,7 +35,7 @@ export default function EditEmployeePage() {
         return
       }
       
-      const response = await employeesAPI.get('comp-1', params.id as string)
+      const response = await employeesAPI.get('comp-1', params.id as string) as any
       const foundEmployee = response.data
       
       console.log('🔍 EditEmployeePage - Funcionário encontrado:', foundEmployee)

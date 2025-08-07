@@ -65,7 +65,7 @@ export default function EmployeesPage() {
       // Usar a API mock para carregar funcionários
       const { employeesAPI } = await import('@/lib/api')
       
-      const response = await employeesAPI.list('comp-1')
+      const response = await employeesAPI.list('comp-1') as any
       setEmployees(response.data || [])
       console.log('Funcionários carregados (API):', response.data)
     } catch (error: any) {

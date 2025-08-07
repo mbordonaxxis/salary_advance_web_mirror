@@ -44,7 +44,8 @@ export default function FundingDetailsPage() {
     setState(prev => ({ ...prev, loading: true, error: null }))
     
     try {
-      const funding = await fundingsAPI.get(fundingId)
+      const response = await fundingsAPI.get(fundingId) as any
+      const funding = response.data
       setState(prev => ({
         ...prev,
         funding,

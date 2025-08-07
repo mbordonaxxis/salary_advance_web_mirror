@@ -4,7 +4,6 @@ import { useState, useEffect } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import MainLayout from '@/components/layout/main-layout'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { useAuthStore } from '@/stores/auth-store'
 import { employeesAPI } from '@/lib/api'
@@ -13,7 +12,6 @@ import {
   ArrowLeft,
   Edit2,
   User,
-  Mail,
   Phone,
   Calendar,
   DollarSign,
@@ -37,13 +35,17 @@ export default function EmployeeDetailsPage() {
   const [copiedPix, setCopiedPix] = useState(false)
 
   useEffect(() => {
-    loadEmployee()
+    if (params.id) {
+      loadEmployee()
+    }
   }, [params.id])
 
   const loadEmployee = async () => {
+    if (!params.id || typeof params.id !== 'string') return
+    
     try {
       setLoading(true)
-      const response = await employeesAPI.get('comp-1', params.id as string)
+      const response = await employeesAPI.get('comp-1', params.id as string) as any
       const foundEmployee = response.data
       if (foundEmployee && user?.role === 'COMPANY' && user?.company_id) {
         if (foundEmployee.company_id !== user.company_id) {
@@ -289,7 +291,7 @@ export default function EmployeeDetailsPage() {
                     <Building2 className="w-5 h-5 text-gray-400" />
                     <div>
                       <div className="text-sm text-gray-500 mb-1">Banco</div>
-                      <div className="font-semibold text-gray-900">{getBankName(employee.bank_code)}</div>
+                      <div className="font-semibold text-gray-900">{getBankName(employee.bank_code || '')}</div>
                       <div className="text-xs text-gray-400">Código: {employee.bank_code}</div>
                     </div>
                   </div>
