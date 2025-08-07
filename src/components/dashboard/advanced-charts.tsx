@@ -8,6 +8,7 @@ import {
   Area,
   BarChart,
   Bar,
+  ComposedChart,
   PieChart,
   Pie,
   Cell,
@@ -126,7 +127,7 @@ interface MonthlyAdvancesChartProps {
 
 export const MonthlyAdvancesChart: React.FC<MonthlyAdvancesChartProps> = ({ data }) => {
   return (
-    <Card className="bg-white/40 backdrop-blur-sm border border-white/20 shadow-lg">
+    <Card className="bg-white border border-gray-100 shadow-sm">
       <CardHeader className="pb-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center shadow-lg shadow-blue-500/25">
@@ -142,36 +143,43 @@ export const MonthlyAdvancesChart: React.FC<MonthlyAdvancesChartProps> = ({ data
       </CardHeader>
       <CardContent>
         <ResponsiveContainer width="100%" height={320}>
-          <LineChart data={data} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#e0e7ff" />
+          <ComposedChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
             <XAxis 
               dataKey="month" 
-              stroke="#6b7280" 
-              fontSize={12}
+              stroke="#64748b" 
+              fontSize={11}
               tickLine={false}
               axisLine={false}
             />
             <YAxis 
               yAxisId="left"
-              stroke="#6b7280" 
-              fontSize={12}
+              stroke="#64748b" 
+              fontSize={11}
               tickLine={false}
               axisLine={false}
+              domain={[0, 'dataMax + 100']}
             />
             <YAxis 
               yAxisId="right" 
               orientation="right"
-              stroke="#6b7280" 
-              fontSize={12}
+              stroke="#64748b" 
+              fontSize={11}
               tickLine={false}
               axisLine={false}
+              domain={[0, 'dataMax + 100000']}
             />
             <Tooltip 
               contentStyle={{ 
-                backgroundColor: 'rgba(255, 255, 255, 0.95)', 
-                border: 'none', 
-                borderRadius: '8px',
-                boxShadow: '0 10px 25px rgba(0, 0, 0, 0.1)'
+                backgroundColor: 'white', 
+                border: '1px solid #e2e8f0', 
+                borderRadius: '6px',
+                boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
+              }}
+              formatter={(value: any, name: string) => {
+                if (name === 'Quantidade') return [value, 'Quantidade']
+                if (name === 'Valor Total') return [`R$ ${(value / 1000).toFixed(0)}k`, 'Valor Total']
+                return [value, name]
               }}
             />
             <Legend />
@@ -198,7 +206,7 @@ export const MonthlyAdvancesChart: React.FC<MonthlyAdvancesChartProps> = ({ data
                 <stop offset="95%" stopColor="#3b82f6" stopOpacity={0.2}/>
               </linearGradient>
             </defs>
-          </LineChart>
+          </ComposedChart>
         </ResponsiveContainer>
       </CardContent>
     </Card>
@@ -219,7 +227,7 @@ export const CompanyDistributionChart: React.FC<CompanyDistributionChartProps> =
   const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#84cc16', '#f97316']
 
   return (
-    <Card className="bg-white/40 backdrop-blur-sm border border-white/20 shadow-lg">
+    <Card className="bg-white border border-gray-100 shadow-sm">
       <CardHeader className="pb-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-pink-600 rounded-lg flex items-center justify-center shadow-lg shadow-purple-500/25">
@@ -275,7 +283,7 @@ interface PeakHoursChartProps {
 
 export const PeakHoursChart: React.FC<PeakHoursChartProps> = ({ data }) => {
   return (
-    <Card className="bg-white/40 backdrop-blur-sm border border-white/20 shadow-lg">
+    <Card className="bg-white border border-gray-100 shadow-sm">
       <CardHeader className="pb-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 bg-gradient-to-br from-orange-500 to-red-600 rounded-lg flex items-center justify-center shadow-lg shadow-orange-500/25">
@@ -345,7 +353,7 @@ interface GrowthAnalysisChartProps {
 
 export const GrowthAnalysisChart: React.FC<GrowthAnalysisChartProps> = ({ data }) => {
   return (
-    <Card className="bg-white/40 backdrop-blur-sm border border-white/20 shadow-lg">
+    <Card className="bg-white border border-gray-100 shadow-sm">
       <CardHeader className="pb-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-600 rounded-lg flex items-center justify-center shadow-lg shadow-green-500/25">
@@ -458,7 +466,7 @@ export const FundingComparisonChart: React.FC<{ data: any[] }> = ({ data }) => {
   const chartData = data && data.length > 0 ? data : testData;
   
   return (
-    <Card className="bg-white/40 backdrop-blur-sm border border-white/20 shadow-lg">
+    <Card className="bg-white border border-gray-100 shadow-sm">
       <CardHeader className="pb-2">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-lg flex items-center justify-center shadow-lg shadow-indigo-500/25">
@@ -517,6 +525,68 @@ export const FundingComparisonChart: React.FC<{ data: any[] }> = ({ data }) => {
   )
 }
 
+// Gráfico de status por departamento
+interface DepartmentStatusChartProps {
+  data: Array<{
+    department: string
+    approved: number
+    pending: number
+    rejected: number
+  }>
+}
+
+export const DepartmentStatusChart: React.FC<DepartmentStatusChartProps> = ({ data }) => {
+  return (
+    <Card className="bg-white border border-gray-100 shadow-sm w-full">
+      <CardHeader className="pb-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 bg-gradient-to-br from-emerald-500 to-green-600 rounded-lg flex items-center justify-center shadow-sm">
+            <Building2 className="w-5 h-5 text-white" />
+          </div>
+          <div>
+            <CardTitle className="text-lg font-bold text-gray-900">
+              Status por Departamento
+            </CardTitle>
+            <p className="text-gray-600 text-xs">Distribuição de adiantamentos</p>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <ResponsiveContainer width="100%" height={320}>
+          <BarChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+            <XAxis 
+              dataKey="department" 
+              stroke="#64748b" 
+              fontSize={11}
+              tickLine={false}
+              axisLine={false}
+            />
+            <YAxis 
+              stroke="#64748b" 
+              fontSize={11}
+              tickLine={false}
+              axisLine={false}
+            />
+            <Tooltip 
+              contentStyle={{ 
+                backgroundColor: 'white', 
+                border: '1px solid #e2e8f0', 
+                borderRadius: '6px',
+                boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
+              }}
+            />
+            <Legend />
+            <Bar dataKey="approved" fill="#10b981" name="Aprovados" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="pending" fill="#f59e0b" name="Pendentes" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="rejected" fill="#ef4444" name="Rejeitados" radius={[4, 4, 0, 0]} />
+          </BarChart>
+        </ResponsiveContainer>
+      </CardContent>
+    </Card>
+  )
+}
+
 // Top funcionários
 interface TopEmployeesProps {
   data: Array<{
@@ -530,41 +600,41 @@ interface TopEmployeesProps {
 
 export const TopEmployees: React.FC<TopEmployeesProps> = ({ data }) => {
   return (
-    <Card className="bg-white/40 backdrop-blur-sm border border-white/20 shadow-lg">
-      <CardHeader>
+    <Card className="bg-white border border-gray-100 shadow-sm h-full">
+      <CardHeader className="pb-4">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 bg-gradient-to-br from-yellow-500 to-orange-600 rounded-xl flex items-center justify-center shadow-lg">
-            <Users className="w-6 h-6 text-white" />
+          <div className="w-10 h-10 bg-gradient-to-br from-yellow-500 to-orange-600 rounded-lg flex items-center justify-center shadow-sm">
+            <Users className="w-5 h-5 text-white" />
           </div>
           <div>
-            <CardTitle className="text-xl font-bold text-gray-900">
+            <CardTitle className="text-lg font-bold text-gray-900">
               Top Funcionários
             </CardTitle>
-            <p className="text-gray-600 text-sm">Maiores usuários do sistema</p>
+            <p className="text-gray-600 text-xs">Maiores usuários do sistema</p>
           </div>
         </div>
       </CardHeader>
-      <CardContent>
-        <div className="space-y-4">
+      <CardContent className="h-[320px] overflow-y-auto">
+        <div className="space-y-2 pb-2">
           {data.map((employee, index) => (
             <div
               key={employee.name}
-              className="flex items-center justify-between p-4 bg-white/60 rounded-xl border border-white/40 hover:bg-white/80 transition-all duration-200"
+              className="flex items-center justify-between p-2.5 bg-white/60 rounded-lg border border-white/40 hover:bg-white/80 transition-all duration-200"
             >
-              <div className="flex items-center gap-4">
-                <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-bold">
+              <div className="flex items-center gap-2.5">
+                <div className="w-7 h-7 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-bold text-xs">
                   {index + 1}
                 </div>
                 <div>
-                  <p className="font-semibold text-gray-900">{employee.name}</p>
-                  <p className="text-sm text-gray-600">{employee.company}</p>
+                  <p className="font-semibold text-gray-900 text-sm">{employee.name}</p>
+                  <p className="text-xs text-gray-600">{employee.company}</p>
                 </div>
               </div>
               <div className="text-right">
-                <p className="font-semibold text-gray-900">
+                <p className="font-semibold text-gray-900 text-sm">
                   {employee.advances} adiantamentos
                 </p>
-                <p className="text-sm text-gray-600">
+                <p className="text-xs text-gray-600">
                   {formatCurrency(employee.totalAmount)} total
                 </p>
               </div>

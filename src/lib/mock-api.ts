@@ -1,4 +1,78 @@
-import { mockAPI, mockUsers, mockDashboardStats, mockCompanies, mockEmployees, mockAdvances, mockFundings, mockSalaryAdvances } from './mock-data'
+import { mockAPI, mockUsers, mockDashboardStats, mockCompanies, mockAdvances, mockFundings, mockSalaryAdvances } from './mock-data'
+
+// Dados iniciais dos funcionários
+const initialEmployeesData = [
+  {
+    id: 'emp-1',
+    name: 'Ana Silva',
+    cpf: '123.456.789-01',
+    email: 'ana.silva@techsolutions.com',
+    phone: '(11) 9999-1111',
+    monthly_salary: 5000,
+    employment_status: 'active',
+    hire_date: '2023-01-15',
+    pix_key: 'ana.silva@techsolutions.com',
+    bank_account: '12345-6',
+    bank_agency: '1234',
+    bank_code: '001',
+    company_id: 'comp-1',
+    created_at: '2023-01-15T00:00:00Z',
+    updated_at: '2023-01-15T00:00:00Z'
+  },
+  {
+    id: 'emp-2',
+    name: 'Roberto Santos',
+    cpf: '987.654.321-02',
+    email: 'roberto.santos@techsolutions.com',
+    phone: '(11) 9999-2222',
+    monthly_salary: 7500,
+    employment_status: 'active',
+    hire_date: '2022-06-01',
+    pix_key: '11999992222',
+    bank_account: '67890-1',
+    bank_agency: '5678',
+    bank_code: '341',
+    company_id: 'comp-1',
+    created_at: '2022-06-01T00:00:00Z',
+    updated_at: '2022-06-01T00:00:00Z'
+  },
+  {
+    id: 'emp-3',
+    name: 'Carla Oliveira',
+    cpf: '456.789.123-03',
+    email: 'carla.oliveira@techsolutions.com',
+    phone: '(11) 9999-3333',
+    monthly_salary: 6200,
+    employment_status: 'active',
+    hire_date: '2023-03-20',
+    pix_key: '456.789.123-03',
+    bank_account: '11111-2',
+    bank_agency: '1111',
+    bank_code: '237',
+    company_id: 'comp-1',
+    created_at: '2023-03-20T00:00:00Z',
+    updated_at: '2023-03-20T00:00:00Z'
+  }
+]
+
+// Função para carregar dados do localStorage
+const loadEmployeesData = () => {
+  if (typeof window !== 'undefined') {
+    const saved = localStorage.getItem('mockEmployeesData')
+    return saved ? JSON.parse(saved) : initialEmployeesData
+  }
+  return initialEmployeesData
+}
+
+// Função para salvar dados no localStorage
+const saveEmployeesData = (data: any[]) => {
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('mockEmployeesData', JSON.stringify(data))
+  }
+}
+
+// Criar uma cópia mutável dos mockEmployees com persistência
+let mockEmployeesData = loadEmployeesData()
 import { User } from '@/types'
 
 // Mock API client to replace real API
@@ -38,10 +112,23 @@ export class MockAPIClient {
     
     // Employees endpoints
     if (endpoint.includes('/employees')) {
+      // Buscar employee individual
+      const employeeMatch = endpoint.match(/\/companies\/([^\/]+)\/employees\/([^\/]+)$/)
+      if (employeeMatch) {
+        const [, companyId, employeeId] = employeeMatch
+        const employee = mockEmployeesData.find((emp: any) => emp.id === employeeId && emp.company_id === companyId)
+        if (employee) {
+          return { data: employee } as T
+        } else {
+          throw new Error(`Employee not found: ${employeeId}`)
+        }
+      }
+      
+      // Listar employees
       const companyIdMatch = endpoint.match(/\/companies\/([^\/]+)\/employees/)
       if (companyIdMatch) {
         const companyId = companyIdMatch[1]
-        const employeesForCompany = mockEmployees.filter(emp => emp.company_id === companyId)
+        const employeesForCompany = mockEmployeesData.filter((emp: any) => emp.company_id === companyId)
         return {
           data: employeesForCompany,
           total: employeesForCompany.length,
@@ -105,7 +192,8 @@ export class MockAPIClient {
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
       }
-      mockEmployees.push(newEmployee)
+      mockEmployeesData.push(newEmployee)
+      saveEmployeesData(mockEmployeesData)
       return newEmployee as T
     }
     
@@ -132,14 +220,15 @@ export class MockAPIClient {
     const employeeMatch = endpoint.match(/\/companies\/([^\/]+)\/employees\/([^\/]+)$/)
     if (employeeMatch) {
       const [, companyId, employeeId] = employeeMatch
-      const index = mockEmployees.findIndex(emp => emp.id === employeeId && emp.company_id === companyId)
+      const index = mockEmployeesData.findIndex((emp: any) => emp.id === employeeId && emp.company_id === companyId)
       if (index !== -1) {
-        mockEmployees[index] = {
-          ...mockEmployees[index],
+        mockEmployeesData[index] = {
+          ...mockEmployeesData[index],
           ...data,
           updated_at: new Date().toISOString()
         }
-        return mockEmployees[index] as T
+        saveEmployeesData(mockEmployeesData)
+        return mockEmployeesData[index] as T
       }
     }
     
@@ -166,9 +255,10 @@ export class MockAPIClient {
     const employeeMatch = endpoint.match(/\/companies\/([^\/]+)\/employees\/([^\/]+)$/)
     if (employeeMatch) {
       const [, companyId, employeeId] = employeeMatch
-      const index = mockEmployees.findIndex(emp => emp.id === employeeId && emp.company_id === companyId)
+      const index = mockEmployeesData.findIndex((emp: any) => emp.id === employeeId && emp.company_id === companyId)
       if (index !== -1) {
-        mockEmployees.splice(index, 1)
+        mockEmployeesData.splice(index, 1)
+        saveEmployeesData(mockEmployeesData)
         return { success: true } as T
       }
     }

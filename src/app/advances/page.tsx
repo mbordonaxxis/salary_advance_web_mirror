@@ -6,6 +6,7 @@ import MainLayout from '@/components/layout/main-layout'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useAuthStore } from '@/stores/auth-store'
 import { mockAPI } from '@/lib/mock-data'
 import { SalaryAdvance, AdvanceStats } from '@/types'
@@ -25,7 +26,7 @@ import {
   User,
   TrendingUp,
   TrendingDown,
-  RefreshCw,
+  RotateCw,
   Download
 } from 'lucide-react'
 import { toast } from 'react-hot-toast'
@@ -37,6 +38,11 @@ export default function AdvancesPage() {
   const [stats, setStats] = useState<AdvanceStats | null>(null)
   const [loading, setLoading] = useState(true)
   const [actionLoading, setActionLoading] = useState<string | null>(null)
+  const [showRejectModal, setShowRejectModal] = useState(false)
+  const [rejectionReason, setRejectionReason] = useState('')
+  const [rejectingAdvanceId, setRejectingAdvanceId] = useState<string | null>(null)
+  const [showApproveModal, setShowApproveModal] = useState(false)
+  const [approvingAdvanceId, setApprovingAdvanceId] = useState<string | null>(null)
   
   // Filters
   const [searchTerm, setSearchTerm] = useState('')
@@ -126,10 +132,19 @@ export default function AdvancesPage() {
   }
 
   const handleApprove = async (advanceId: string) => {
-    setActionLoading(advanceId)
+    setApprovingAdvanceId(advanceId)
+    setShowApproveModal(true)
+  }
+
+  const handleConfirmApprove = async () => {
+    if (!approvingAdvanceId) return
+
+    setActionLoading(approvingAdvanceId)
     try {
-      await mockAPI.advances.approve(advanceId, 'Aprovado automaticamente')
+      await mockAPI.advances.approve(approvingAdvanceId, 'Aprovado via confirmação')
       toast.success('Adiantamento aprovado com sucesso!')
+      setShowApproveModal(false)
+      setApprovingAdvanceId(null)
       loadAdvances()
       loadStats()
     } catch (error: any) {
@@ -140,13 +155,20 @@ export default function AdvancesPage() {
   }
 
   const handleReject = async (advanceId: string) => {
-    const reason = prompt('Motivo da rejeição:')
-    if (!reason) return
+    setRejectingAdvanceId(advanceId)
+    setShowRejectModal(true)
+  }
 
-    setActionLoading(advanceId)
+  const handleConfirmReject = async () => {
+    if (!rejectingAdvanceId || !rejectionReason.trim()) return
+
+    setActionLoading(rejectingAdvanceId)
     try {
-      await mockAPI.advances.reject(advanceId, reason)
+      await mockAPI.advances.reject(rejectingAdvanceId, rejectionReason.trim())
       toast.success('Adiantamento rejeitado')
+      setShowRejectModal(false)
+      setRejectionReason('')
+      setRejectingAdvanceId(null)
       loadAdvances()
       loadStats()
     } catch (error: any) {
@@ -154,6 +176,57 @@ export default function AdvancesPage() {
     } finally {
       setActionLoading(null)
     }
+  }
+
+  const handleDownloadPDF = async (advance: SalaryAdvance) => {
+    try {
+      // Simular geração do PDF
+      const pdfContent = `
+        COMPROVANTE DE ADIANTAMENTO
+        
+        ID: ${advance.id}
+        Funcionário: ${advance.employee_name}
+        CPF: ${advance.employee_cpf}
+        Valor Solicitado: ${formatCurrency(advance.amount)}
+        Valor Total: ${formatCurrency(advance.total_amount)}
+        Status: ${getStatusLabel(advance.status)}
+        Data da Solicitação: ${formatDate(advance.requested_at)}
+        Data de Vencimento: ${formatDate(advance.due_date)}
+        
+        Taxas:
+        - Funding: ${formatCurrency(advance.fee_amount_funding)}
+        - Empresa: ${formatCurrency(advance.fee_amount_company)}
+        - Corporação: ${formatCurrency(advance.fee_amount_corporation)}
+        
+        Observações: ${advance.notes || 'Nenhuma observação'}
+      `
+
+      const blob = new Blob([pdfContent], { type: 'application/pdf' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `comprovante-${advance.id}.pdf`
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      URL.revokeObjectURL(url)
+      
+      toast.success('Comprovante PDF baixado com sucesso!')
+    } catch (error) {
+      toast.error('Erro ao gerar PDF')
+    }
+  }
+
+  const getStatusLabel = (status: string) => {
+    const labels = {
+      pending: 'Pendente',
+      approved: 'Aprovado',
+      processing: 'Processando',
+      completed: 'Concluído',
+      rejected: 'Rejeitado',
+      failed: 'Falhou'
+    }
+    return labels[status as keyof typeof labels] || 'Pendente'
   }
 
   // Check permissions
@@ -258,7 +331,7 @@ export default function AdvancesPage() {
                   disabled={loading}
                   className="border-gray-200 hover:border-gray-300 hover:bg-gray-50"
                 >
-                  <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+                  <RotateCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
                   Atualizar
                 </Button>
               </div>
@@ -508,9 +581,20 @@ export default function AdvancesPage() {
                                   variant="ghost"
                                   size="sm"
                                   onClick={() => router.push(`/advances/${advance.id}`)}
-                                  className="text-blue-600 hover:text-blue-800 hover:bg-blue-50"
+                                  className="text-blue-600 hover:text-blue-800 hover:bg-blue-50 transition-all duration-200 hover:shadow-md transform hover:scale-110"
+                                  title="Ver Detalhes"
                                 >
                                   <Eye className="w-4 h-4" />
+                                </Button>
+                                
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleDownloadPDF(advance)}
+                                  className="text-purple-600 hover:text-purple-800 hover:bg-purple-50 transition-all duration-200 hover:shadow-md transform hover:scale-110"
+                                  title="Baixar PDF"
+                                >
+                                  <Download className="w-4 h-4" />
                                 </Button>
                                 
                                 {canApproveReject(advance) && (
@@ -520,7 +604,8 @@ export default function AdvancesPage() {
                                       size="sm"
                                       onClick={() => handleApprove(advance.id)}
                                       disabled={actionLoading === advance.id}
-                                      className="text-green-600 hover:text-green-800 hover:bg-green-50"
+                                      className="text-green-600 hover:text-green-800 hover:bg-green-50 transition-all duration-200 hover:shadow-md transform hover:scale-110"
+                                      title="Aprovar"
                                     >
                                       {actionLoading === advance.id ? (
                                         <Loader className="w-4 h-4 animate-spin" />
@@ -534,7 +619,8 @@ export default function AdvancesPage() {
                                       size="sm"
                                       onClick={() => handleReject(advance.id)}
                                       disabled={actionLoading === advance.id}
-                                      className="text-red-600 hover:text-red-800 hover:bg-red-50"
+                                      className="text-red-600 hover:text-red-800 hover:bg-red-50 transition-all duration-200 hover:shadow-md transform hover:scale-110"
+                                      title="Rejeitar"
                                     >
                                       <ThumbsDown className="w-4 h-4" />
                                     </Button>
@@ -553,6 +639,108 @@ export default function AdvancesPage() {
           </Card>
         </div>
       </div>
+
+      {/* Modal de Confirmação de Aprovação */}
+      <Dialog open={showApproveModal} onOpenChange={setShowApproveModal}>
+        <DialogContent className="sm:max-w-md bg-white shadow-2xl border-0 rounded-xl">
+          <DialogHeader>
+            <DialogTitle>Aprovar Adiantamento</DialogTitle>
+            <DialogDescription>
+              Tem certeza que deseja aprovar este adiantamento? Esta ação não pode ser desfeita.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+            <div className="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-lg">
+              <CheckCircle className="w-5 h-5 text-green-600" />
+              <div>
+                <p className="text-sm font-medium text-green-800">Confirmação de Aprovação</p>
+                <p className="text-xs text-green-600">O adiantamento será aprovado e processado automaticamente.</p>
+              </div>
+            </div>
+          </div>
+          
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setShowApproveModal(false)
+                setApprovingAdvanceId(null)
+              }}
+              disabled={actionLoading === approvingAdvanceId}
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={handleConfirmApprove}
+              disabled={actionLoading === approvingAdvanceId}
+              className="bg-green-600 hover:bg-green-700"
+            >
+              {actionLoading === approvingAdvanceId ? (
+                <Loader className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <CheckCircle className="w-4 h-4 mr-2" />
+              )}
+              Confirmar Aprovação
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal de Rejeição */}
+      <Dialog open={showRejectModal} onOpenChange={setShowRejectModal}>
+        <DialogContent className="sm:max-w-md bg-white shadow-2xl border-0 rounded-xl">
+          <DialogHeader>
+            <DialogTitle>Rejeitar Adiantamento</DialogTitle>
+            <DialogDescription>
+              Informe o motivo da rejeição do adiantamento. Esta ação não pode ser desfeita.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+            <div>
+              <label htmlFor="rejection-reason" className="block text-sm font-medium text-gray-700 mb-2">
+                Motivo da Rejeição
+              </label>
+              <textarea
+                id="rejection-reason"
+                value={rejectionReason}
+                onChange={(e) => setRejectionReason(e.target.value)}
+                placeholder="Digite o motivo da rejeição..."
+                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 resize-none"
+                rows={4}
+              />
+            </div>
+          </div>
+          
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setShowRejectModal(false)
+                setRejectionReason('')
+                setRejectingAdvanceId(null)
+              }}
+              disabled={actionLoading === rejectingAdvanceId}
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={handleConfirmReject}
+              disabled={actionLoading === rejectingAdvanceId || !rejectionReason.trim()}
+              variant="destructive"
+              className="bg-red-600 hover:bg-red-700"
+            >
+              {actionLoading === rejectingAdvanceId ? (
+                <Loader className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <XCircle className="w-4 h-4 mr-2" />
+              )}
+              Rejeitar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </MainLayout>
   )
 } 

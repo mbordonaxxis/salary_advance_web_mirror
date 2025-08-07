@@ -6,13 +6,9 @@ import { useAuthStore } from '@/stores/auth-store'
 import { mockDashboardAPI } from '@/lib/mock-dashboard-data'
 import { mockAPI } from '@/lib/mock-data'
 import {
-  PerformanceMetric,
   MonthlyAdvancesChart,
-  CompanyDistributionChart,
-  PeakHoursChart,
-  GrowthAnalysisChart,
-  FundingComparisonChart,
-  TopEmployees
+  TopEmployees,
+  DepartmentStatusChart
 } from '@/components/dashboard/advanced-charts'
 import {
   ROIPerformanceChart,
@@ -22,7 +18,7 @@ import {
   TopCompaniesChart
 } from '@/components/funding/funding-charts'
 import StatsCards from '@/components/dashboard/stats-cards'
-import QuickActions from '@/components/dashboard/quick-actions'
+
 import SystemStatus from '@/components/dashboard/system-status'
 import RecentActivity from '@/components/dashboard/recent-activity'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -30,16 +26,12 @@ import { Button } from '@/components/ui/button'
 import { 
   BarChart3, 
   Download, 
-  RefreshCw,
+  RotateCw,
   Calendar,
   TrendingUp,
   Eye,
-  User,
-  Plus,
-  Building2,
   Wallet,
-  FileText,
-  Settings
+  CheckCircle
 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 
@@ -47,18 +39,12 @@ export default function DashboardPage() {
   const { user } = useAuthStore()
   const router = useRouter()
   
-  console.log('🔍 Dashboard - User:', user);
+
   
   // Estados para os dados dos gráficos
   const [monthlyData, setMonthlyData] = useState<any[]>([])
-  const [companyDistribution, setCompanyDistribution] = useState<any[]>([])
-  const [paymentStatus, setPaymentStatus] = useState<any[]>([])
-  const [performanceMetrics, setPerformanceMetrics] = useState<any[]>([])
-  const [peakHours, setPeakHours] = useState<any[]>([])
-  const [fundingComparison, setFundingComparison] = useState<any[]>([])
-  const [growthAnalysis, setGrowthAnalysis] = useState<any[]>([])
   const [topEmployees, setTopEmployees] = useState<any[]>([])
-  const [executiveSummary, setExecutiveSummary] = useState<any>({})
+  const [departmentStatus, setDepartmentStatus] = useState<any[]>([])
   const [recentActivity, setRecentActivity] = useState<any[]>([])
 
   // Estados específicos para FUNDING
@@ -70,14 +56,8 @@ export default function DashboardPage() {
   // Estados de loading
   const [loadingStates, setLoadingStates] = useState({
     monthly: true,
-    company: true,
-    payment: true,
     performance: true,
-    peak: true,
-    funding: true,
-    growth: true,
     employees: true,
-    summary: true,
     activity: true
   })
 
@@ -85,58 +65,41 @@ export default function DashboardPage() {
 
   // Carregar dados do dashboard
   useEffect(() => {
-    console.log('🔍 Dashboard - useEffect triggered, user:', user);
+
     
     const loadDashboardData = async () => {
       try {
         // Carregar dados em paralelo
         const [
           monthlyResponse,
-          companyResponse,
-          paymentResponse,
-          performanceResponse,
-          peakResponse,
-          fundingResponse,
-          growthResponse,
           employeesResponse,
-          summaryResponse,
           activityResponse
         ] = await Promise.all([
           mockDashboardAPI.getMonthlyData(),
-          mockDashboardAPI.getCompanyDistribution(),
-          mockDashboardAPI.getPaymentStatus(),
-          mockDashboardAPI.getPerformanceMetrics(),
-          mockDashboardAPI.getPeakHours(),
-          mockDashboardAPI.getFundingComparison(),
-          mockDashboardAPI.getGrowthAnalysis(),
           mockDashboardAPI.getTopEmployees(),
-          mockDashboardAPI.getExecutiveSummary(),
           Promise.resolve(mockAPI.getRecentActivity()) // Usar dados existentes
         ])
 
+        // Dados mock para status por departamento
+        const departmentData = [
+          { department: 'TI', approved: 45, pending: 8, rejected: 3 },
+          { department: 'RH', approved: 32, pending: 5, rejected: 2 },
+          { department: 'Financeiro', approved: 28, pending: 4, rejected: 1 },
+          { department: 'Vendas', approved: 38, pending: 6, rejected: 2 },
+          { department: 'Marketing', approved: 24, pending: 3, rejected: 1 }
+        ]
+
         // Atualizar estados
         setMonthlyData(monthlyResponse)
-        setCompanyDistribution(companyResponse)
-        setPaymentStatus(paymentResponse)
-        setPerformanceMetrics(performanceResponse)
-        setPeakHours(peakResponse)
-        setFundingComparison(fundingResponse)
-        setGrowthAnalysis(growthResponse)
         setTopEmployees(employeesResponse)
-        setExecutiveSummary(summaryResponse)
+        setDepartmentStatus(departmentData)
         setRecentActivity(activityResponse)
 
         // Atualizar loading states
         setLoadingStates({
           monthly: false,
-          company: false,
-          payment: false,
           performance: false,
-          peak: false,
-          funding: false,
-          growth: false,
           employees: false,
-          summary: false,
           activity: false
         })
 
@@ -179,14 +142,8 @@ export default function DashboardPage() {
   const handleRefresh = async () => {
     setLoadingStates({
       monthly: true,
-      company: true,
-      payment: true,
       performance: true,
-      peak: true,
-      funding: true,
-      growth: true,
       employees: true,
-      summary: true,
       activity: true
     })
 
@@ -195,49 +152,22 @@ export default function DashboardPage() {
       try {
         const [
           monthlyResponse,
-          companyResponse,
-          paymentResponse,
-          performanceResponse,
-          peakResponse,
-          fundingResponse,
-          growthResponse,
           employeesResponse,
-          summaryResponse,
           activityResponse
         ] = await Promise.all([
           mockDashboardAPI.getMonthlyData(),
-          mockDashboardAPI.getCompanyDistribution(),
-          mockDashboardAPI.getPaymentStatus(),
-          mockDashboardAPI.getPerformanceMetrics(),
-          mockDashboardAPI.getPeakHours(),
-          mockDashboardAPI.getFundingComparison(),
-          mockDashboardAPI.getGrowthAnalysis(),
           mockDashboardAPI.getTopEmployees(),
-          mockDashboardAPI.getExecutiveSummary(),
           Promise.resolve(mockAPI.getRecentActivity())
         ])
 
         setMonthlyData(monthlyResponse)
-        setCompanyDistribution(companyResponse)
-        setPaymentStatus(paymentResponse)
-        setPerformanceMetrics(performanceResponse)
-        setPeakHours(peakResponse)
-        setFundingComparison(fundingResponse)
-        setGrowthAnalysis(growthResponse)
         setTopEmployees(employeesResponse)
-        setExecutiveSummary(summaryResponse)
         setRecentActivity(activityResponse)
 
         setLoadingStates({
           monthly: false,
-          company: false,
-          payment: false,
           performance: false,
-          peak: false,
-          funding: false,
-          growth: false,
           employees: false,
-          summary: false,
           activity: false
         })
 
@@ -280,165 +210,79 @@ export default function DashboardPage() {
     }
   }
 
-  // Ações rápidas baseadas no role
-  const getQuickActions = () => {
-    switch (user?.role) {
-      case 'ADMIN':
-        return [
-          { label: 'Empresas', icon: Building2, href: '/companies' },
-          { label: 'Fundings', icon: Wallet, href: '/fundings' },
-          { label: 'Relatórios', icon: FileText, href: '/reports' },
-          { label: 'Configurações', icon: Settings, href: '/settings' }
-        ]
-      case 'COMPANY':
-        return [
-          { label: 'Funcionários', icon: User, href: '/employees' },
-          { label: 'Upload CNAB', icon: Plus, href: '/cnab/upload' },
-          { label: 'Adiantamentos', icon: BarChart3, href: '/advances' },
-          { label: 'Relatórios', icon: FileText, href: '/reports' }
-        ]
-      case 'FUNDING':
-        return [
-          { label: 'Performance', icon: TrendingUp, href: '/analytics' },
-          { label: 'Portfólio', icon: Building2, href: '/portfolio' },
-          { label: 'Relatórios', icon: FileText, href: '/reports' },
-          { label: 'Configurações', icon: Settings, href: '/funding-settings' }
-        ]
-      default:
-        return []
+
+
+  // Verificar se o usuário está autenticado
+  useEffect(() => {
+    if (!user) {
+      console.log('❌ Dashboard - No user found, redirecting to login')
+      router.replace('/login')
     }
+  }, [user, router])
+
+  if (!user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Verificando autenticação...</p>
+        </div>
+      </div>
+    )
   }
 
-  if (!user) return null
 
-  console.log('🔍 Dashboard - Rendering with user:', user);
 
   return (
     <MainLayout>
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/50 p-4">
-        {/* Teste simples */}
-        <div className="bg-white p-6 rounded-lg shadow mb-6">
-          <h1 className="text-2xl font-bold text-gray-900 mb-4">
-            Dashboard Teste - Funcionando!
-          </h1>
-          <p className="text-gray-600">
-            Usuário: {user?.name} ({user?.role})
-          </p>
-          <p className="text-gray-600">
-            Email: {user?.email}
-          </p>
-          <p className="text-gray-600">
-            Última atualização: {formatLastUpdated(lastUpdated)}
-          </p>
-          <div className="mt-4 p-4 bg-blue-50 rounded-lg">
-            <h3 className="font-semibold text-blue-900">Debug Info:</h3>
-            <p className="text-sm text-blue-700">Dashboard carregado com sucesso!</p>
-            <p className="text-sm text-blue-700">Timestamp: {new Date().toISOString()}</p>
-          </div>
-        </div>
+
         <div className="max-w-7xl mx-auto space-y-6">
           
-          {/* Header Personalizado com Ações Rápidas */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <div className="w-14 h-14 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/25">
-                <BarChart3 className="w-7 h-7 text-white" />
+                    {/* Header Simplificado */}
+          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <div className="w-14 h-14 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/25">
+                  <BarChart3 className="w-7 h-7 text-white" />
+                </div>
+                <div>
+                  <h1 className="text-2xl font-bold text-gray-900">
+                    {getWelcomeMessage()}, {user.name}!
+                  </h1>
+                  <p className="text-gray-600 text-sm">
+                    {getRoleLabel()} • Dashboard
+                  </p>
+                  <p className="text-xs text-gray-500 flex items-center gap-2 mt-1">
+                    <Calendar className="w-3 h-3" />
+                    Última atualização: {formatLastUpdated(lastUpdated)}
+                  </p>
+                </div>
               </div>
-              <div>
-                <h1 className="text-2xl font-bold text-gray-900">
-                  {getWelcomeMessage()}, {user.name}!
-                </h1>
-                <p className="text-gray-600 text-sm">
-                  {getRoleLabel()} • Dashboard Avançado
-                </p>
-                <p className="text-xs text-gray-500 flex items-center gap-2 mt-1">
-                  <Calendar className="w-3 h-3" />
-                  Última atualização: {formatLastUpdated(lastUpdated)}
-                </p>
+              <div className="flex items-center gap-3">
+                <Button
+                  onClick={handleRefresh}
+                  variant="outline"
+                  size="sm"
+                  className="bg-white border-gray-200 hover:bg-gray-50"
+                  disabled={Object.values(loadingStates).some(loading => loading)}
+                >
+                  <RotateCw className={`w-4 h-4 mr-2 ${Object.values(loadingStates).some(loading => loading) ? 'animate-spin' : ''}`} />
+                  Atualizar
+                </Button>
+                <Button 
+                  size="sm"
+                  className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-lg shadow-blue-500/25"
+                >
+                  <Download className="w-4 h-4 mr-2" />
+                  Exportar Relatório
+                </Button>
               </div>
-            </div>
-            <div className="flex items-center gap-3">
-              
-              {/* Ações Rápidas no Header */}
-              <div className="flex items-center gap-2">
-                {getQuickActions().map((action, index) => {
-                  const Icon = action.icon
-                  return (
-                    <Button
-                      key={index}
-                      variant="outline"
-                      size="sm"
-                      className="bg-white/60 border-white/40 hover:bg-white/80 text-gray-700 hover:text-gray-900"
-                      onClick={() => router.push(action.href)}
-                    >
-                      <Icon className="w-4 h-4 mr-1" />
-                      {action.label}
-                    </Button>
-                  )
-                })}
-              </div>
-
-              <div className="w-px h-8 bg-gray-300 mx-2"></div>
-
-              <Button
-                onClick={handleRefresh}
-                variant="outline"
-                size="sm"
-                className="bg-white/60 border-white/40 hover:bg-white/80"
-                disabled={Object.values(loadingStates).some(loading => loading)}
-              >
-                <RefreshCw className={`w-4 h-4 mr-2 ${Object.values(loadingStates).some(loading => loading) ? 'animate-spin' : ''}`} />
-                Atualizar
-              </Button>
-              <Button 
-                size="sm"
-                className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-lg shadow-blue-500/25"
-              >
-                <Download className="w-4 h-4 mr-2" />
-                Exportar Relatório
-              </Button>
             </div>
           </div>
 
           {/* Stats Cards Principais */}
-          <div className="bg-white p-6 rounded-lg shadow">
-            <h2 className="text-lg font-semibold mb-4">Stats Cards (Teste)</h2>
-            <p>Componente StatsCards será carregado aqui...</p>
-          </div>
-          {/* <StatsCards /> */}
-
-          {/* Métricas de Performance */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {loadingStates.performance ? (
-              // Loading skeletons
-              Array.from({ length: 4 }).map((_, index) => (
-                <Card key={index} className="bg-white/40 backdrop-blur-sm border border-white/20 shadow-lg animate-pulse">
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="w-10 h-10 bg-gray-300 rounded-lg"></div>
-                      <div className="w-12 h-3 bg-gray-300 rounded"></div>
-                    </div>
-                    <div className="space-y-2">
-                      <div className="w-20 h-3 bg-gray-300 rounded"></div>
-                      <div className="w-14 h-5 bg-gray-300 rounded"></div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))
-            ) : (
-              performanceMetrics.map((metric, index) => (
-                <PerformanceMetric
-                  key={index}
-                  title={metric.title}
-                  value={metric.value}
-                  change={metric.change.formatted}
-                  trend={metric.trend}
-                  icon={metric.icon}
-                  color={metric.color}
-                />
-              ))
-            )}
-          </div>
+          <StatsCards />
 
           {/* Dashboard específico para FUNDING */}
           {user?.role === 'FUNDING' ? (
@@ -564,9 +408,9 @@ export default function DashboardPage() {
               {/* Gráficos Principais - 2 por linha */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             
-            {/* Gráfico Mensal */}
+            {/* Gráfico de Adiantamentos por Mês */}
             {loadingStates.monthly ? (
-              <Card className="bg-white/40 backdrop-blur-sm border border-white/20 shadow-lg animate-pulse">
+              <Card className="bg-white border border-gray-100 shadow-sm animate-pulse">
                 <CardHeader className="pb-4">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 bg-gray-300 rounded-lg"></div>
@@ -584,9 +428,9 @@ export default function DashboardPage() {
               <MonthlyAdvancesChart data={monthlyData} />
             )}
 
-            {/* Distribuição por Empresa */}
-            {loadingStates.company ? (
-              <Card className="bg-white/40 backdrop-blur-sm border border-white/20 shadow-lg animate-pulse">
+            {/* Status dos Adiantamentos */}
+            {loadingStates.performance ? (
+              <Card className="bg-white border border-gray-100 shadow-sm animate-pulse">
                 <CardHeader className="pb-4">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 bg-gray-300 rounded-lg"></div>
@@ -601,106 +445,93 @@ export default function DashboardPage() {
                 </CardContent>
               </Card>
             ) : (
-              <CompanyDistributionChart data={companyDistribution} />
-            )}
-
-            {/* Horários de Pico */}
-            {loadingStates.peak ? (
-              <Card className="bg-white/40 backdrop-blur-sm border border-white/20 shadow-lg animate-pulse">
+              <Card className="bg-white border border-gray-100 shadow-sm">
                 <CardHeader className="pb-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-gray-300 rounded-lg"></div>
-                    <div className="space-y-2">
-                      <div className="w-28 h-4 bg-gray-300 rounded"></div>
-                      <div className="w-36 h-3 bg-gray-300 rounded"></div>
+                    <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-600 rounded-lg flex items-center justify-center">
+                      <CheckCircle className="w-5 h-5 text-white" />
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-semibold text-gray-900">Status dos Adiantamentos</h3>
+                      <p className="text-sm text-gray-600">Distribuição por status</p>
                     </div>
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="w-full h-[320px] bg-gray-200 rounded-lg"></div>
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                      <div className="flex items-center gap-3">
+                        <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                        <span className="font-medium text-gray-900">Aprovados</span>
+                      </div>
+                      <span className="text-lg font-bold text-green-600">1.247</span>
+                    </div>
+                    <div className="flex items-center justify-between p-3 bg-yellow-50 rounded-lg">
+                      <div className="flex items-center gap-3">
+                        <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
+                        <span className="font-medium text-gray-900">Pendentes</span>
+                      </div>
+                      <span className="text-lg font-bold text-yellow-600">23</span>
+                    </div>
+                    <div className="flex items-center justify-between p-3 bg-red-50 rounded-lg">
+                      <div className="flex items-center gap-3">
+                        <div className="w-3 h-3 bg-red-500 rounded-full"></div>
+                        <span className="font-medium text-gray-900">Rejeitados</span>
+                      </div>
+                      <span className="text-lg font-bold text-red-600">8</span>
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
-            ) : (
-              <PeakHoursChart data={peakHours} />
             )}
 
-            {/* Análise de Crescimento */}
-            {loadingStates.growth ? (
-              <Card className="bg-white/40 backdrop-blur-sm border border-white/20 shadow-lg animate-pulse">
-                <CardHeader className="pb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-gray-300 rounded-lg"></div>
-                    <div className="space-y-2">
-                      <div className="w-36 h-4 bg-gray-300 rounded"></div>
-                      <div className="w-44 h-3 bg-gray-300 rounded"></div>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="w-full h-[320px] bg-gray-200 rounded-lg"></div>
-                </CardContent>
-              </Card>
-            ) : (
-              <GrowthAnalysisChart data={growthAnalysis} />
-            )}
+            </div>
 
-            {/* Comparação de Fundings */}
-            {loadingStates.funding ? (
-              <Card className="bg-white/40 backdrop-blur-sm border border-white/20 shadow-lg animate-pulse">
-                <CardHeader className="pb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-gray-300 rounded-lg"></div>
-                    <div className="space-y-2">
-                      <div className="w-40 h-4 bg-gray-300 rounded"></div>
-                      <div className="w-28 h-3 bg-gray-300 rounded"></div>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="w-full h-[320px] bg-gray-200 rounded-lg"></div>
-                </CardContent>
-              </Card>
-            ) : (
-              <FundingComparisonChart data={fundingComparison} />
-            )}
-
-            {/* Top Funcionários */}
-            {loadingStates.employees ? (
-              <Card className="bg-white/40 backdrop-blur-sm border border-white/20 shadow-lg animate-pulse">
-                <CardHeader className="pb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-gray-300 rounded-lg"></div>
-                    <div className="space-y-2">
-                      <div className="w-28 h-4 bg-gray-300 rounded"></div>
-                      <div className="w-36 h-3 bg-gray-300 rounded"></div>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
-                    {Array.from({ length: 5 }).map((_, index) => (
-                      <div key={index} className="flex items-center justify-between p-3 bg-gray-200 rounded-lg">
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 bg-gray-300 rounded-full"></div>
-                          <div className="space-y-1">
-                            <div className="w-20 h-3 bg-gray-300 rounded"></div>
-                            <div className="w-16 h-2 bg-gray-300 rounded"></div>
-                          </div>
-                        </div>
-                        <div className="space-y-1">
-                          <div className="w-16 h-3 bg-gray-300 rounded"></div>
-                          <div className="w-12 h-2 bg-gray-300 rounded"></div>
+            {/* Gráficos lado a lado */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Top Funcionários */}
+              <div className="w-full">
+                {loadingStates.employees ? (
+                  <Card className="bg-white border border-gray-100 shadow-sm animate-pulse">
+                    <CardHeader className="pb-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-gray-300 rounded-lg"></div>
+                        <div className="space-y-2">
+                          <div className="w-28 h-4 bg-gray-300 rounded"></div>
+                          <div className="w-36 h-3 bg-gray-300 rounded"></div>
                         </div>
                       </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            ) : (
-              <TopEmployees data={topEmployees} />
-            )}
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-3">
+                        {Array.from({ length: 5 }).map((_, index) => (
+                          <div key={index} className="flex items-center justify-between p-3 bg-gray-200 rounded-lg">
+                            <div className="flex items-center gap-3">
+                              <div className="w-8 h-8 bg-gray-300 rounded-full"></div>
+                              <div className="space-y-1">
+                                <div className="w-20 h-3 bg-gray-300 rounded"></div>
+                                <div className="w-16 h-2 bg-gray-300 rounded"></div>
+                              </div>
+                            </div>
+                            <div className="space-y-1">
+                              <div className="w-16 h-3 bg-gray-300 rounded"></div>
+                              <div className="w-12 h-2 bg-gray-300 rounded"></div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <TopEmployees data={topEmployees} />
+                )}
+              </div>
 
-          </div>
+              {/* Status por Departamento */}
+              <div className="w-full">
+                <DepartmentStatusChart data={departmentStatus} />
+              </div>
+            </div>
 
           {/* Atividade Recente + Status do Sistema na mesma linha */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -708,7 +539,7 @@ export default function DashboardPage() {
             {/* Atividade Recente - 2 colunas */}
             <div className="lg:col-span-2">
               {loadingStates.activity ? (
-                <Card className="bg-white/40 backdrop-blur-sm border border-white/20 shadow-lg animate-pulse">
+                <Card className="bg-white border border-gray-100 shadow-sm animate-pulse">
                   <CardHeader className="pb-4">
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 bg-gray-300 rounded-lg"></div>
@@ -733,7 +564,7 @@ export default function DashboardPage() {
                   </CardContent>
                 </Card>
               ) : (
-                <RecentActivity activities={recentActivity} maxItems={4} />
+                <RecentActivity activities={recentActivity} maxItems={5} />
               )}
             </div>
 

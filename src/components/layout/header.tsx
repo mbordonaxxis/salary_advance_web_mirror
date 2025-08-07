@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { 
   Search, 
   Bell, 
@@ -24,6 +24,7 @@ export default function Header({ showSearch = true }: HeaderProps) {
   const { user } = useAuthStore()
   const { toggle } = useSidebar()
   const pathname = usePathname()
+  const router = useRouter()
   const [searchQuery, setSearchQuery] = useState('')
   const [notifications] = useState(3) // Mock notification count
 
@@ -92,13 +93,18 @@ export default function Header({ showSearch = true }: HeaderProps) {
                 {index > 0 && (
                   <ChevronRight className="w-4 h-4 text-gray-300" />
                 )}
-                <span className={`text-sm font-medium ${
-                  index === breadcrumbs.length - 1 
-                    ? 'text-gray-900' 
-                    : 'text-gray-500 hover:text-gray-700 cursor-pointer'
-                }`}>
-                  {crumb.label}
-                </span>
+                {index === breadcrumbs.length - 1 ? (
+                  <span className="text-sm font-medium text-gray-900">
+                    {crumb.label}
+                  </span>
+                ) : (
+                  <button
+                    onClick={() => crumb.href && router.push(crumb.href)}
+                    className="text-sm font-medium text-gray-500 hover:text-gray-700 cursor-pointer transition-colors"
+                  >
+                    {crumb.label}
+                  </button>
+                )}
               </div>
             ))}
           </nav>

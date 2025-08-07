@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
-import { Search, Filter, Download, Plus, RefreshCw } from 'lucide-react'
+import { Search, Filter, Download, Plus, RotateCw } from 'lucide-react'
 
 interface CrudLayoutProps {
   children: React.ReactNode
@@ -91,7 +91,7 @@ export default function CrudLayout({
                   disabled={loading}
                   className="border-gray-200 hover:border-gray-300 hover:bg-gray-50"
                 >
-                  <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+                  <RotateCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
                   Atualizar
                 </Button>
               )}

@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect } from 'react'
+import React, { useState } from 'react'
 import { Eye, EyeOff, Lock, Mail, Shield, TrendingUp, Users, CheckCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -45,22 +45,7 @@ export default function LoginPage() {
     }
   }
 
-  // Check if user is already authenticated
-  useEffect(() => {
-    console.log('🔍 Login - useEffect triggered');
-    const checkAuth = async () => {
-      const { checkAuth, isAuthenticated } = useAuthStore.getState()
-      console.log('🔍 Login - Checking auth, isAuthenticated:', isAuthenticated);
-      await checkAuth()
-      
-      if (isAuthenticated) {
-        console.log('🔍 Login - User authenticated, redirecting to dashboard');
-        router.push('/dashboard')
-      }
-    }
-    
-    checkAuth()
-  }, [router])
+  // Removido verificação automática de autenticação para evitar loops de redirecionamento
 
   const features = [
     {

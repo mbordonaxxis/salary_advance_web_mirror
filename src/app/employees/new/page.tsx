@@ -18,11 +18,17 @@ export default function NewEmployeePage() {
     try {
       setIsLoading(true)
       
-      // Simular chamada da API
-      await new Promise(resolve => setTimeout(resolve, 1500))
+      // Usar a API mock para criar o funcionário
+      const { employeesAPI } = await import('@/lib/api')
+      const { user } = useAuthStore.getState()
       
-      // Aqui faria a chamada real para a API
-      console.log('Salvando funcionário:', data)
+      const newEmployee = await employeesAPI.create('comp-1', {
+        ...data,
+        company_id: 'comp-1',
+        tenant_id: 'comp-1'
+      })
+      
+      console.log('Funcionário criado:', newEmployee)
       
       // Redirecionar para a lista após salvar
       router.push('/employees')

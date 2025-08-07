@@ -71,16 +71,16 @@ export default function RecentActivity({ activities, maxItems = 8 }: RecentActiv
   const displayedActivities = activities.slice(0, maxItems)
 
   return (
-    <Card className="border-0 shadow-lg">
-      <CardHeader className="pb-4">
-        <CardTitle className="flex items-center justify-between text-xl font-bold text-gray-900">
+    <Card className="bg-white border border-gray-100 shadow-sm h-full">
+      <CardHeader className="pb-3">
+        <CardTitle className="flex items-center justify-between text-lg font-bold text-gray-900">
           <span>Atividade Recente</span>
           <Badge variant="outline" className="text-xs font-medium px-3 py-1 bg-gray-50 text-gray-600 border-gray-200">
             {activities.length} atividades
           </Badge>
         </CardTitle>
       </CardHeader>
-      <CardContent className="p-0">
+      <CardContent className="p-0 h-[calc(100%-80px)] overflow-y-auto">
         {displayedActivities.length === 0 ? (
           <div className="text-center py-12 px-6">
             <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gray-100 flex items-center justify-center">
@@ -98,7 +98,7 @@ export default function RecentActivity({ activities, maxItems = 8 }: RecentActiv
               return (
                 <div 
                   key={activity.id} 
-                  className={`px-6 py-4 hover:bg-gray-50 transition-colors cursor-pointer group ${
+                  className={`px-6 py-3 hover:bg-gray-50 transition-colors cursor-pointer group ${
                     index === 0 ? 'bg-blue-50/30' : ''
                   }`}
                 >
@@ -110,12 +110,12 @@ export default function RecentActivity({ activities, maxItems = 8 }: RecentActiv
                     
                     {/* Content */}
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-start justify-between mb-2">
+                      <div className="flex items-start justify-between mb-1.5">
                         <div className="flex-1">
                           <p className="text-sm font-semibold text-gray-900 leading-tight">
                             {activity.description}
                           </p>
-                          <div className="flex items-center space-x-3 mt-2">
+                          <div className="flex items-center space-x-3 mt-1.5">
                             <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${badge.color}`}>
                               {badge.label}
                             </span>
@@ -152,17 +152,6 @@ export default function RecentActivity({ activities, maxItems = 8 }: RecentActiv
                 </div>
               )
             })}
-          </div>
-        )}
-        
-        {activities.length > maxItems && (
-          <div className="px-6 py-4 bg-gray-50 border-t border-gray-100">
-            <button className="w-full text-sm font-medium text-blue-600 hover:text-blue-700 transition-colors flex items-center justify-center space-x-2 py-2">
-              <span>Ver todas as atividades</span>
-              <Badge variant="outline" className="text-xs bg-blue-50 text-blue-600 border-blue-200">
-                +{activities.length - maxItems}
-              </Badge>
-            </button>
           </div>
         )}
       </CardContent>

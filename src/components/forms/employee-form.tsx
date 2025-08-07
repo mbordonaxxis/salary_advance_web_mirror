@@ -23,7 +23,7 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
     email: employee?.email || '',
     cpf: employee?.cpf || '',
     phone: employee?.phone || '',
-    monthly_salary: employee?.monthly_salary || 0,
+    monthly_salary: employee?.monthly_salary ?? 0,
     employment_status: employee?.employment_status || 'active',
     hire_date: employee?.hire_date || '',
     pix_key: employee?.pix_key || '',
@@ -32,7 +32,16 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
     bank_code: employee?.bank_code || ''
   })
 
+  const [salaryInput, setSalaryInput] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
+
+  // Sincronizar salaryInput com formData.monthly_salary
+  useEffect(() => {
+    if (formData.monthly_salary !== undefined && formData.monthly_salary !== null) {
+      const cents = Math.round(formData.monthly_salary * 100)
+      setSalaryInput(cents.toString())
+    }
+  }, [formData.monthly_salary])
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {}
@@ -59,8 +68,8 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
       newErrors.phone = 'Telefone deve estar no formato (00) 00000-0000'
     }
 
-    if (!formData.monthly_salary || formData.monthly_salary <= 0) {
-      newErrors.monthly_salary = 'Salário deve ser maior que zero'
+    if (formData.monthly_salary === undefined || formData.monthly_salary === null || formData.monthly_salary < 0) {
+      newErrors.monthly_salary = 'Salário deve ser maior ou igual a zero'
     }
 
     if (!formData.hire_date) {
@@ -119,7 +128,18 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
 
   const formatCurrency = (value: string) => {
     const numbers = value.replace(/\D/g, '')
+    if (numbers === '') return '0,00'
     const amount = parseInt(numbers) / 100
+    return amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })
+  }
+
+  const formatCurrencyInput = (value: string) => {
+    const numbers = value.replace(/\D/g, '')
+    if (numbers === '') return '0,00'
+    
+    // Garantir que sempre tenha pelo menos 2 dígitos
+    const paddedNumbers = numbers.padStart(2, '0')
+    const amount = parseInt(paddedNumbers) / 100
     return amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })
   }
 
@@ -268,11 +288,23 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
                     <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
                     <Input
                       id="monthly_salary"
-                      value={formData.monthly_salary ? formatCurrency(formData.monthly_salary.toString()) : ''}
+                      value={(() => {
+                        if (salaryInput === '') return ''
+                        const cents = parseInt(salaryInput) || 0
+                        const amount = cents / 100
+                        return amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })
+                      })()}
                       onChange={(e) => {
                         const numbers = e.target.value.replace(/\D/g, '')
-                        const amount = parseInt(numbers) / 100
-                        handleInputChange('monthly_salary', amount)
+                        setSalaryInput(numbers)
+                        
+                        if (numbers === '') {
+                          handleInputChange('monthly_salary', 0)
+                        } else {
+                          const cents = parseInt(numbers) || 0
+                          const amount = cents / 100
+                          handleInputChange('monthly_salary', amount)
+                        }
                       }}
                       className="pl-10 bg-white/60 border-white/20 backdrop-blur-sm focus:bg-white/80 transition-all duration-200"
                       placeholder="0,00"

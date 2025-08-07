@@ -16,7 +16,7 @@ import {
   XCircle, 
   Clock, 
   Download, 
-  RefreshCw,
+  RotateCw,
   AlertTriangle,
   Eye,
   Play,
@@ -251,7 +251,7 @@ export default function CNABUploadPage() {
                   disabled={loading}
                   className="border-gray-200 hover:border-gray-300 hover:bg-gray-50"
                 >
-                  <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+                  <RotateCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
                   Atualizar
                 </Button>
               </div>
@@ -277,17 +277,23 @@ export default function CNABUploadPage() {
                   <label className="text-sm font-medium text-gray-700">Tipo de Operação</label>
                   <div className="grid grid-cols-2 gap-3">
                     <Button
-                      variant={uploadState.operationType === 'payroll' ? 'default' : 'outline'}
                       onClick={() => setUploadState(prev => ({ ...prev, operationType: 'payroll' }))}
-                      className="justify-start"
+                      className={`justify-start px-4 py-3 rounded-lg font-medium transition-all duration-200 ${
+                        uploadState.operationType === 'payroll'
+                          ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-500/25 hover:bg-emerald-700 border-emerald-600'
+                          : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 hover:border-gray-300'
+                      }`}
                     >
                       <FileText className="w-4 h-4 mr-2" />
                       Folha de Pagamento
                     </Button>
                     <Button
-                      variant={uploadState.operationType === 'bill_payment' ? 'default' : 'outline'}
                       onClick={() => setUploadState(prev => ({ ...prev, operationType: 'bill_payment' }))}
-                      className="justify-start"
+                      className={`justify-start px-4 py-3 rounded-lg font-medium transition-all duration-200 ${
+                        uploadState.operationType === 'bill_payment'
+                          ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-500/25 hover:bg-emerald-700 border-emerald-600'
+                          : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 hover:border-gray-300'
+                      }`}
                     >
                       <Calendar className="w-4 h-4 mr-2" />
                       Pagamento de Contas
@@ -471,30 +477,46 @@ export default function CNABUploadPage() {
                   
                   <div className="flex gap-2">
                     <Button
-                      variant={statusFilter === 'all' ? 'default' : 'outline'}
                       size="sm"
                       onClick={() => setStatusFilter('all')}
+                      className={`px-3 py-2 rounded-lg font-medium transition-all duration-200 ${
+                        statusFilter === 'all'
+                          ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/25 hover:bg-blue-700'
+                          : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 hover:border-gray-300'
+                      }`}
                     >
                       Todos
                     </Button>
                     <Button
-                      variant={statusFilter === 'processed' ? 'default' : 'outline'}
                       size="sm"
                       onClick={() => setStatusFilter('processed')}
+                      className={`px-3 py-2 rounded-lg font-medium transition-all duration-200 ${
+                        statusFilter === 'processed'
+                          ? 'bg-green-600 text-white shadow-lg shadow-green-500/25 hover:bg-green-700'
+                          : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 hover:border-gray-300'
+                      }`}
                     >
                       Processados
                     </Button>
                     <Button
-                      variant={statusFilter === 'processing' ? 'default' : 'outline'}
                       size="sm"
                       onClick={() => setStatusFilter('processing')}
+                      className={`px-3 py-2 rounded-lg font-medium transition-all duration-200 ${
+                        statusFilter === 'processing'
+                          ? 'bg-amber-600 text-white shadow-lg shadow-amber-500/25 hover:bg-amber-700'
+                          : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 hover:border-gray-300'
+                      }`}
                     >
                       Processando
                     </Button>
                     <Button
-                      variant={statusFilter === 'failed' ? 'default' : 'outline'}
                       size="sm"
                       onClick={() => setStatusFilter('failed')}
+                      className={`px-3 py-2 rounded-lg font-medium transition-all duration-200 ${
+                        statusFilter === 'failed'
+                          ? 'bg-red-600 text-white shadow-lg shadow-red-500/25 hover:bg-red-700'
+                          : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 hover:border-gray-300'
+                      }`}
                     >
                       Falhas
                     </Button>

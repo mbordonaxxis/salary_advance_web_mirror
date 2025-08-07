@@ -19,23 +19,10 @@ const protectedRoutes = [
 const authRoutes = ['/login']
 
 export function middleware(request: NextRequest) {
-  const token = request.cookies.get('auth_token')?.value
   const { pathname } = request.nextUrl
   
-  console.log('🔍 Middleware - Pathname:', pathname, 'Token:', token ? 'exists' : 'missing')
-
-  // For mock mode, we'll be more permissive and let the client-side handle auth
-  // This is because mock tokens are stored in localStorage, not cookies
-  
-  // Check if route is auth-only (login, etc)
-  const isAuthRoute = authRoutes.includes(pathname)
-
-  // Only redirect from login to dashboard if we have a cookie token (real API)
-  if (isAuthRoute && token) {
-    return NextResponse.redirect(new URL('/dashboard', request.url))
-  }
-
-  // For all other routes, let the client-side auth handle it
+  // Para modo mock, deixar o client-side lidar com autenticação
+  // Não fazer redirecionamentos automáticos no middleware
   return NextResponse.next()
 }
 

@@ -16,7 +16,7 @@ import {
   XCircle, 
   Clock, 
   Download, 
-  RefreshCw,
+  RotateCw,
   AlertTriangle,
   Play,
   Calendar,
@@ -210,7 +210,7 @@ export default function CNABFileDetailsPage() {
                   disabled={loading}
                   className="border-gray-200 hover:border-gray-300 hover:bg-gray-50"
                 >
-                  <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+                  <RotateCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
                   Atualizar
                 </Button>
                 

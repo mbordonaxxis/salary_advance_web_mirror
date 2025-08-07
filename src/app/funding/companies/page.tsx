@@ -21,7 +21,7 @@ import {
   Calendar,
   DollarSign,
   BarChart3,
-  RefreshCw
+  RotateCw
 } from 'lucide-react'
 import { FundingCompany } from '@/types'
 
@@ -135,7 +135,7 @@ export default function FundingCompaniesPage() {
                 size="sm"
                 disabled={loading}
               >
-                <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+                                  <RotateCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
                 Atualizar
               </Button>
             </div>

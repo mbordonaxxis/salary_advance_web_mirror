@@ -11,7 +11,7 @@ import StatsCards from '@/components/ui/stats-cards'
 import { useAuthStore } from '@/stores/auth-store'
 import { employeesAPI } from '@/lib/api'
 import { EmployeeResponseDTO } from '@/types'
-import { Plus, Eye, Edit2, Trash2, Users, DollarSign, Mail, Phone, Calendar } from 'lucide-react'
+import { Plus, Eye, Edit2, Trash2, Users, DollarSign, Mail, Phone, Calendar, RotateCw } from 'lucide-react'
 
 interface DeleteModalState {
   isOpen: boolean
@@ -45,23 +45,29 @@ export default function EmployeesPage() {
     }
   }, [company_id])
 
+  // Recarregar funcionários quando a página receber foco
+  useEffect(() => {
+    const handleFocus = () => {
+      if (company_id) {
+        loadEmployees()
+      }
+    }
+
+    window.addEventListener('focus', handleFocus)
+    return () => window.removeEventListener('focus', handleFocus)
+  }, [company_id])
+
   const loadEmployees = async () => {
     setLoading(true)
     setError(null)
     
     try {
-      // Use only mock data
-      const { mockEmployees } = await import('@/lib/mock-data')
+      // Usar a API mock para carregar funcionários
+      const { employeesAPI } = await import('@/lib/api')
       
-      let filteredEmployees = mockEmployees
-      
-      // Filter by company if user is COMPANY role
-      if (user?.role === 'COMPANY') {
-        filteredEmployees = mockEmployees.filter(emp => emp.company_id === 'comp-1')
-      }
-      
-      setEmployees(filteredEmployees as any)
-      console.log('Funcionários carregados (mock):', filteredEmployees)
+      const response = await employeesAPI.list('comp-1')
+      setEmployees(response.data || [])
+      console.log('Funcionários carregados (API):', response.data)
     } catch (error: any) {
       console.error('Erro ao carregar funcionários:', error)
       setError('Erro ao carregar funcionários')
@@ -220,18 +226,17 @@ export default function EmployeesPage() {
               <div className="flex items-center gap-3">
                 <Button
                   variant="outline"
-                  size="sm"
                   onClick={loadEmployees}
                   disabled={loading}
-                  className="border-gray-200 hover:border-gray-300 hover:bg-gray-50"
+                  className="border-gray-200 hover:border-gray-300 hover:bg-gray-50 h-10 px-4"
                 >
-                  <Calendar className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+                  <RotateCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
                   Atualizar
                 </Button>
                 
                 <Button
                   onClick={() => router.push('/employees/new')}
-                  className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white shadow-lg shadow-blue-500/25"
+                  className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white shadow-lg shadow-blue-500/25 h-10 px-4"
                 >
                   <Plus className="w-4 h-4" />
                   <span className="ml-2">Novo Funcionário</span>
@@ -244,7 +249,7 @@ export default function EmployeesPage() {
           <StatsCards stats={dashboardStats} />
 
           {/* Filters Section */}
-          <div className="bg-white/80 backdrop-blur-sm rounded-2xl border border-white/20 shadow-lg shadow-blue-500/5 p-6">
+          <div className="bg-white rounded-2xl border border-gray-200 shadow-lg p-6">
             <div className="flex flex-col sm:flex-row gap-4">
               <div className="flex-1">
                 <input
@@ -257,23 +262,35 @@ export default function EmployeesPage() {
               </div>
               <div className="flex gap-2">
                 <Button
-                  variant={statusFilter === 'all' ? 'default' : 'outline'}
                   onClick={() => setStatusFilter('all')}
                   size="sm"
+                  className={`px-4 py-2 rounded-lg font-medium transition-all duration-200 ${
+                    statusFilter === 'all'
+                      ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/25 hover:bg-blue-700'
+                      : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 hover:border-gray-300'
+                  }`}
                 >
                   Todos
                 </Button>
                 <Button
-                  variant={statusFilter === 'active' ? 'default' : 'outline'}
                   onClick={() => setStatusFilter('active')}
                   size="sm"
+                  className={`px-4 py-2 rounded-lg font-medium transition-all duration-200 ${
+                    statusFilter === 'active'
+                      ? 'bg-green-600 text-white shadow-lg shadow-green-500/25 hover:bg-green-700'
+                      : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 hover:border-gray-300'
+                  }`}
                 >
                   Ativos
                 </Button>
                 <Button
-                  variant={statusFilter === 'inactive' ? 'default' : 'outline'}
                   onClick={() => setStatusFilter('inactive')}
                   size="sm"
+                  className={`px-4 py-2 rounded-lg font-medium transition-all duration-200 ${
+                    statusFilter === 'inactive'
+                      ? 'bg-red-600 text-white shadow-lg shadow-red-500/25 hover:bg-red-700'
+                      : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 hover:border-gray-300'
+                  }`}
                 >
                   Inativos
                 </Button>
@@ -282,7 +299,7 @@ export default function EmployeesPage() {
           </div>
 
           {/* Table Card */}
-          <div className="bg-white/80 backdrop-blur-sm rounded-2xl border border-white/20 shadow-lg shadow-blue-500/5 overflow-hidden">
+          <div className="bg-white rounded-2xl border border-gray-200 shadow-lg overflow-hidden">
             <CardHeader>
               <CardTitle className="text-xl font-semibold text-gray-900">Funcionários Cadastrados</CardTitle>
               <CardDescription>

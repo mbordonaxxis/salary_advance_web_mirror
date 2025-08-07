@@ -119,7 +119,7 @@ export default function SystemStatus() {
     : 'warning'
 
   return (
-    <Card className="bg-white/40 backdrop-blur-sm border border-white/20 shadow-lg">
+    <Card className="bg-white border border-gray-100 shadow-sm h-full">
       <CardHeader className="pb-3">
         <div className="flex items-center gap-3">
           <div className={`w-10 h-10 rounded-lg flex items-center justify-center shadow-lg ${
@@ -139,7 +139,7 @@ export default function SystemStatus() {
           </div>
         </div>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-2.5 h-[calc(100%-80px)] overflow-y-auto">
         
         {/* Status Geral */}
         <div className="flex items-center justify-between p-2 bg-white/60 rounded-lg border border-white/40">

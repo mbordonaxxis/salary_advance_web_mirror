@@ -45,12 +45,12 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-  :root {
-    --radius: 0.5rem;
-    
-    /* AxxisPay Brand Colors */
-    --background: 248 250 252; /* slate-50 */
-    --foreground: 15 23 42; /* slate-900 */
+:root {
+  --radius: 0.5rem;
+  
+  /* AxxisPay Brand Colors */
+  --background: 248 250 252; /* slate-50 */
+  --foreground: 15 23 42; /* slate-900 */
   --card: 255 255 255; /* white */
   --card-foreground: 17 24 39; /* gray-900 */
   --popover: 255 255 255; /* white */
@@ -228,4 +228,35 @@
 
 .animate-scale-in {
   animation: scaleIn 0.2s ease-out;
+}
+
+/* Dropdown hover effects - apenas para dropdowns */
+[data-slot="select-item"]:hover {
+  background-color: rgb(243 244 246) !important;
+  color: rgb(17 24 39) !important;
+}
+
+[data-slot="dropdown-menu-item"]:hover {
+  background-color: rgb(243 244 246) !important;
+  color: rgb(17 24 39) !important;
+}
+
+[data-slot="dropdown-menu-checkbox-item"]:hover {
+  background-color: rgb(243 244 246) !important;
+  color: rgb(17 24 39) !important;
+}
+
+[data-slot="dropdown-menu-radio-item"]:hover {
+  background-color: rgb(243 244 246) !important;
+  color: rgb(17 24 39) !important;
+}
+
+[data-slot="dropdown-menu-sub-trigger"]:hover {
+  background-color: rgb(243 244 246) !important;
+  color: rgb(17 24 39) !important;
+}
+
+[data-slot="dropdown-menu-item"][data-variant="destructive"]:hover {
+  background-color: rgb(254 242 242) !important;
+  color: rgb(185 28 28) !important;
 }

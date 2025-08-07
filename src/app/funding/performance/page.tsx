@@ -15,7 +15,7 @@ import {
   Calendar,
   Target,
   AlertCircle,
-  RefreshCw,
+  RotateCw,
   Download,
   Eye,
   BarChart3,
@@ -143,7 +143,7 @@ export default function FundingPerformancePage() {
                 size="sm"
                 disabled={loading}
               >
-                <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+                                  <RotateCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
                 Atualizar
               </Button>
               <Button size="sm" className="bg-gradient-to-r from-green-600 to-emerald-600">

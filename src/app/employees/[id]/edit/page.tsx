@@ -7,7 +7,7 @@ import FormLayout from '@/components/layout/form-layout'
 import { EmployeeForm } from '@/components/forms/employee-form'
 import { Employee } from '@/types'
 import { useAuthStore } from '@/stores/auth-store'
-import { mockEmployees } from '@/lib/mock-data'
+import { employeesAPI } from '@/lib/api'
 import { Users } from 'lucide-react'
 
 export default function EditEmployeePage() {
@@ -19,33 +19,54 @@ export default function EditEmployeePage() {
   const [isLoading, setIsLoading] = useState(false)
 
   useEffect(() => {
+    console.log('🔍 EditEmployeePage - useEffect triggered, user:', user)
     loadEmployee()
-  }, [params.id])
+  }, [params.id, user])
 
   const loadEmployee = async () => {
     try {
       setLoading(true)
-      // Simular delay da API
-      await new Promise(resolve => setTimeout(resolve, 800))
+      console.log('🔍 EditEmployeePage - Carregando funcionário:', params.id)
+      console.log('🔍 EditEmployeePage - User disponível:', user)
       
-      const foundEmployee = mockEmployees.find(emp => emp.id === params.id)
+      // Aguardar user estar disponível
+      if (!user) {
+        console.log('🔍 EditEmployeePage - User não disponível, aguardando...')
+        return
+      }
+      
+      const response = await employeesAPI.get('comp-1', params.id as string)
+      const foundEmployee = response.data
+      
+      console.log('🔍 EditEmployeePage - Funcionário encontrado:', foundEmployee)
+      console.log('🔍 EditEmployeePage - User:', user)
       
       // Verificar se o usuário tem permissão para editar este funcionário
-      if (foundEmployee && user?.role === 'COMPANY' && user?.company_id) {
-        if (foundEmployee.company_id !== user.company_id) {
+      if (foundEmployee && user?.role === 'COMPANY') {
+        console.log('🔍 EditEmployeePage - Verificando permissões...')
+        console.log('🔍 EditEmployeePage - foundEmployee.company_id:', foundEmployee.company_id)
+        console.log('🔍 EditEmployeePage - user.company_id:', user.company_id)
+        console.log('🔍 EditEmployeePage - user.tenant_id:', user.tenant_id)
+        
+        // Verificar se o funcionário pertence à empresa do usuário
+        const userCompanyId = user.company_id || user.tenant_id
+        if (userCompanyId && foundEmployee.company_id !== userCompanyId) {
+          console.log('🔍 EditEmployeePage - Sem permissão, redirecionando...')
           router.push('/employees')
           return
         }
       }
       
       if (!foundEmployee) {
+        console.log('🔍 EditEmployeePage - Funcionário não encontrado, redirecionando...')
         router.push('/employees')
         return
       }
       
+      console.log('🔍 EditEmployeePage - Funcionário carregado com sucesso')
       setEmployee(foundEmployee)
     } catch (error) {
-      console.error('Erro ao carregar funcionário:', error)
+      console.error('🔍 EditEmployeePage - Erro ao carregar funcionário:', error)
       router.push('/employees')
     } finally {
       setLoading(false)
@@ -56,11 +77,10 @@ export default function EditEmployeePage() {
     try {
       setIsLoading(true)
       
-      // Simular chamada da API
-      await new Promise(resolve => setTimeout(resolve, 1500))
+      // Usar a API mock para atualizar o funcionário
+      await employeesAPI.update('comp-1', params.id as string, data)
       
-      // Aqui faria a chamada real para a API
-      console.log('Atualizando funcionário:', { id: params.id, ...data })
+      console.log('Funcionário atualizado:', { id: params.id, ...data })
       
       // Redirecionar para a visualização após salvar
       router.push(`/employees/${params.id}`)
@@ -73,7 +93,7 @@ export default function EditEmployeePage() {
   }
 
   const handleCancel = () => {
-    router.push(`/employees/${params.id}`)
+    router.back()
   }
 
   // Check permissions
