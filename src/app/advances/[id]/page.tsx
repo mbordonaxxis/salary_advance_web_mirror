@@ -506,8 +506,14 @@ export default function AdvanceDetailsPage() {
                 <CardContent className="space-y-3">
                   <Button 
                     variant="outline" 
-                    className="w-full justify-start transition-all duration-200 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 hover:shadow-md transform hover:scale-[1.02]"
+                    className={`w-full justify-start transition-all duration-200 ${
+                      user?.role === 'FUNDING' 
+                        ? 'opacity-50 cursor-not-allowed bg-gray-100 text-gray-500 border-gray-200' 
+                        : 'hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 hover:shadow-md transform hover:scale-[1.02]'
+                    }`}
                     onClick={() => router.push(`/employees/${advance.employee_id}`)}
+                    disabled={user?.role === 'FUNDING'}
+                    title={user?.role === 'FUNDING' ? 'Apenas empresas podem visualizar dados do funcionário' : 'Ver detalhes do funcionário'}
                   >
                     <User className="w-4 h-4 mr-2" />
                     Ver Funcionário
@@ -533,8 +539,14 @@ export default function AdvanceDetailsPage() {
                   
                   <Button 
                     variant="outline" 
-                    className="w-full justify-start transition-all duration-200 hover:bg-orange-50 hover:border-orange-300 hover:text-orange-700 hover:shadow-md transform hover:scale-[1.02]"
+                    className={`w-full justify-start transition-all duration-200 ${
+                      user?.role === 'FUNDING' 
+                        ? 'opacity-50 cursor-not-allowed bg-gray-100 text-gray-500 border-gray-200' 
+                        : 'hover:bg-orange-50 hover:border-orange-300 hover:text-orange-700 hover:shadow-md transform hover:scale-[1.02]'
+                    }`}
                     onClick={handleViewHistory}
+                    disabled={user?.role === 'FUNDING'}
+                    title={user?.role === 'FUNDING' ? 'Apenas empresas podem visualizar o histórico completo' : 'Ver histórico completo do funcionário'}
                   >
                     <FileText className="w-4 h-4 mr-2" />
                     Histórico Completo

@@ -252,7 +252,7 @@ export default function CompaniesPage() {
       >
         <CardHeader>
           <CardTitle className="text-xl font-semibold text-gray-900">Empresas Cadastradas</CardTitle>
-          <CardDescription>
+          <CardDescription className="text-gray-700">
             Lista completa de empresas com informações detalhadas e controles de gestão
           </CardDescription>
         </CardHeader>
@@ -417,7 +417,7 @@ export default function CompaniesPage() {
                       size="sm"
                       onClick={() => setState(prev => ({ ...prev, page: Math.max(1, prev.page - 1) }))}
                       disabled={state.page === 1}
-                      className="border-gray-300 hover:border-gray-400"
+                      className="border-gray-300 hover:border-gray-400 text-gray-700 hover:text-gray-900"
                     >
                       Anterior
                     </Button>
@@ -429,7 +429,7 @@ export default function CompaniesPage() {
                       size="sm"
                       onClick={() => setState(prev => ({ ...prev, page: prev.page + 1 }))}
                       disabled={state.page >= Math.ceil(state.total / state.pageSize)}
-                      className="border-gray-300 hover:border-gray-400"
+                      className="border-gray-300 hover:border-gray-400 text-gray-700 hover:text-gray-900"
                     >
                       Próxima
                     </Button>

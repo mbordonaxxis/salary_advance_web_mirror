@@ -89,7 +89,7 @@ export default function CrudLayout({
                   size="sm"
                   onClick={onRefresh}
                   disabled={loading}
-                  className="border-gray-200 hover:border-gray-300 hover:bg-gray-50"
+                  className="border-gray-200 hover:border-gray-300 hover:bg-gray-50 text-gray-700 hover:text-gray-900"
                 >
                   <RotateCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
                   Atualizar
@@ -127,7 +127,7 @@ export default function CrudLayout({
                   <div className="flex items-start justify-between">
                     <div className="space-y-4 flex-1">
                       <div className="space-y-1">
-                        <p className="text-xs font-bold text-gray-500 uppercase tracking-[0.1em] letter-spacing-wider">
+                        <p className="text-xs font-bold text-gray-700 uppercase tracking-[0.1em] letter-spacing-wider">
                           {stat.label}
                         </p>
                         <p className="text-4xl font-black text-gray-900 tracking-tight leading-none">
@@ -199,7 +199,7 @@ export default function CrudLayout({
                         className={`whitespace-nowrap ${
                           button.active 
                             ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-md shadow-blue-500/25' 
-                            : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                            : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50 text-gray-700 hover:text-gray-900'
                         }`}
                       >
                         {button.label}
