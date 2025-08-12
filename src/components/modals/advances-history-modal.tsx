@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { mockSalaryAdvances } from '@/lib/mock-data'
+import { advancesAPI } from '@/lib/client'
 import { Employee, SalaryAdvance } from '@/types'
 import { 
   X, 
@@ -32,12 +32,14 @@ export default function AdvancesHistoryModal({ isOpen, onClose, employee }: Adva
   const [selectedAdvance, setSelectedAdvance] = useState<SalaryAdvance | null>(null)
 
   useEffect(() => {
-    if (employee && isOpen) {
-      const employeeAdvances = mockSalaryAdvances.filter(
-        advance => advance.employee_id === employee.id
-      )
-      setAdvances(employeeAdvances)
+    const load = async () => {
+      if (employee && isOpen) {
+        const response: any = await advancesAPI.list({ employee_id: employee.id })
+        const data = (response as any).data || response
+        setAdvances(data)
+      }
     }
+    load()
   }, [employee, isOpen])
 
   const handleViewAdvance = (advance: SalaryAdvance) => {

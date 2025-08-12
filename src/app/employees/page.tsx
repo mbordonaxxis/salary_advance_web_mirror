@@ -9,7 +9,7 @@ import { CardContent, CardDescription, CardHeader, CardTitle } from '@/component
 import ConfirmationModal from '@/components/ui/confirmation-modal'
 import StatsCards from '@/components/ui/stats-cards'
 import { useAuthStore } from '@/stores/auth-store'
-import { employeesAPI } from '@/lib/api'
+import { employeesAPI } from '@/lib/client'
 import { EmployeeResponseDTO } from '@/types'
 import { Plus, Eye, Edit2, Trash2, Users, DollarSign, Mail, Phone, Calendar, RotateCw } from 'lucide-react'
 
@@ -19,102 +19,69 @@ interface DeleteModalState {
   loading: boolean
 }
 
+const toArray = (resp: any): any[] => {
+  if (Array.isArray(resp)) return resp
+  if (Array.isArray(resp?.data)) return resp.data
+  if (Array.isArray(resp?.items)) return resp.items
+  if (Array.isArray(resp?.data?.items)) return resp.data.items
+  return []
+}
+
 export default function EmployeesPage() {
   const router = useRouter()
-  const { user, company_id } = useAuthStore()
+  const { user } = useAuthStore()
   const [employees, setEmployees] = useState<EmployeeResponseDTO[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('all')
-  const [deleteModal, setDeleteModal] = useState<DeleteModalState>({
-    isOpen: false,
-    employee: null,
-    loading: false
-  })
+  const [deleteModal, setDeleteModal] = useState<DeleteModalState>({ isOpen: false, employee: null, loading: false })
 
-  console.log('🔍 EmployeesPage - company_id:', company_id, 'user:', user)
+  const companyId = user?.company_id || user?.tenant_id || ''
 
   useEffect(() => {
-    console.log('🔍 EmployeesPage useEffect - company_id:', company_id)
-    if (company_id) {
-      loadEmployees()
-    } else {
-      console.log('🔍 EmployeesPage - company_id is null, waiting...')
-      setLoading(false)
-    }
-  }, [company_id])
+    if (companyId) loadEmployees()
+    else setLoading(false)
+  }, [companyId])
 
-  // Recarregar funcionários quando a página receber foco
   useEffect(() => {
-    const handleFocus = () => {
-      if (company_id) {
-        loadEmployees()
-      }
-    }
-
+    const handleFocus = () => { if (companyId) loadEmployees() }
     window.addEventListener('focus', handleFocus)
     return () => window.removeEventListener('focus', handleFocus)
-  }, [company_id])
+  }, [companyId])
 
   const loadEmployees = async () => {
     setLoading(true)
     setError(null)
-    
     try {
-      // Usar a API mock para carregar funcionários
-      const { employeesAPI } = await import('@/lib/api')
-      
-      const response = await employeesAPI.list('comp-1') as any
-      setEmployees(response.data || [])
-      console.log('Funcionários carregados (API):', response.data)
+      const resp: any = await employeesAPI.list(companyId)
+      const data = toArray(resp)
+      setEmployees(data as any[])
     } catch (error: any) {
-      console.error('Erro ao carregar funcionários:', error)
       setError('Erro ao carregar funcionários')
     } finally {
       setLoading(false)
     }
   }
 
-  // Filtrar funcionários
   const filteredEmployees = employees.filter(employee => {
     const matchesSearch = searchTerm === '' || 
       employee.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       employee.cpf.includes(searchTerm) ||
       employee.email.toLowerCase().includes(searchTerm.toLowerCase())
-    
     const matchesStatus = statusFilter === 'all' || employee.employment_status === statusFilter
-    
     return matchesSearch && matchesStatus
   })
 
-  const handleView = (id: string) => {
-    router.push(`/employees/${id}`)
-  }
-
-  const handleEdit = (id: string) => {
-    router.push(`/employees/${id}/edit`)
-  }
-
-  const handleDelete = (employee: EmployeeResponseDTO) => {
-    setDeleteModal({
-      isOpen: true,
-      employee,
-      loading: false
-    })
-  }
+  const handleView = (id: string) => router.push(`/employees/${id}`)
+  const handleEdit = (id: string) => router.push(`/employees/${id}/edit`)
+  const handleDelete = (employee: EmployeeResponseDTO) => setDeleteModal({ isOpen: true, employee, loading: false })
 
   const handleConfirmDelete = async () => {
     if (!deleteModal.employee) return
-
     setDeleteModal(prev => ({ ...prev, loading: true }))
-    
     try {
-      // Use only mock deletion
-      // Simular chamada da API
       await new Promise(resolve => setTimeout(resolve, 1000))
-      
-      // Remover funcionário da lista
       setEmployees(prev => prev.filter(emp => emp.id !== deleteModal.employee!.id))
       setDeleteModal({ isOpen: false, employee: null, loading: false })
     } catch (error: any) {
@@ -123,40 +90,17 @@ export default function EmployeesPage() {
     }
   }
 
-  const handleCloseDeleteModal = () => {
-    if (!deleteModal.loading) {
-      setDeleteModal({ isOpen: false, employee: null, loading: false })
-    }
-  }
+  const handleCloseDeleteModal = () => { if (!deleteModal.loading) setDeleteModal({ isOpen: false, employee: null, loading: false }) }
 
   const getStatusBadge = (status: string) => {
-    const statusConfig = {
-      active: { label: 'Ativo', className: 'bg-green-100 text-green-800 border-green-200' },
-      inactive: { label: 'Inativo', className: 'bg-yellow-100 text-yellow-800 border-yellow-200' },
-      terminated: { label: 'Desligado', className: 'bg-red-100 text-red-800 border-red-200' }
-    }
-    
+    const statusConfig = { active: { label: 'Ativo', className: 'bg-green-100 text-green-800 border-green-200' }, inactive: { label: 'Inativo', className: 'bg-yellow-100 text-yellow-800 border-yellow-200' }, terminated: { label: 'Desligado', className: 'bg-red-100 text-red-800 border-red-200' } }
     const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.active
-    return (
-      <Badge variant="outline" className={config.className}>
-        {config.label}
-      </Badge>
-    )
+    return (<Badge variant="outline" className={config.className}>{config.label}</Badge>)
   }
 
-  const formatCurrency = (value: number) => {
-    return value.toLocaleString('pt-BR', { 
-      style: 'currency', 
-      currency: 'BRL',
-      minimumFractionDigits: 2 
-    })
-  }
+  const formatCurrency = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2 })
+  const formatDate = (dateString: string) => new Date(dateString).toLocaleDateString('pt-BR')
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('pt-BR')
-  }
-
-  // Check permissions
   if (user?.role !== 'COMPANY') {
     return (
       <MainLayout>
@@ -171,32 +115,10 @@ export default function EmployeesPage() {
     )
   }
 
-  // Stats for the dashboard-style cards
   const dashboardStats = [
-    {
-      title: 'Total de Funcionários',
-      value: filteredEmployees.length.toString(),
-      change: { value: '+5%', type: 'up' as const },
-      icon: <Users className="w-6 h-6 text-white" />,
-      bgColor: 'from-blue-500 to-indigo-600'
-    },
-    {
-      title: 'Funcionários Ativos',
-      value: filteredEmployees.filter(emp => emp.employment_status === 'active').length.toString(),
-      change: { value: '+8%', type: 'up' as const },
-      icon: <Users className="w-6 h-6 text-white" />,
-      bgColor: 'from-green-500 to-emerald-600'
-    },
-    {
-      title: 'Folha de Pagamento',
-      value: formatCurrency(
-        filteredEmployees
-          .filter(emp => emp.employment_status === 'active')
-          .reduce((total, emp) => total + emp.monthly_salary, 0)
-      ),
-      icon: <DollarSign className="w-6 h-6 text-white" />,
-      bgColor: 'from-emerald-500 to-green-600'
-    }
+    { title: 'Total de Funcionários', value: filteredEmployees.length.toString(), change: { value: '+5%', type: 'up' as const }, icon: <Users className="w-6 h-6 text-white" />, bgColor: 'from-blue-500 to-indigo-600' },
+    { title: 'Funcionários Ativos', value: filteredEmployees.filter(emp => emp.employment_status === 'active').length.toString(), change: { value: '+8%', type: 'up' as const }, icon: <Users className="w-6 h-6 text-white" />, bgColor: 'from-green-500 to-emerald-600' },
+    { title: 'Folha de Pagamento', value: formatCurrency(filteredEmployees.filter(emp => emp.employment_status === 'active').reduce((total, emp) => total + emp.monthly_salary, 0)), icon: <DollarSign className="w-6 h-6 text-white" />, bgColor: 'from-emerald-500 to-green-600' },
   ]
 
   return (

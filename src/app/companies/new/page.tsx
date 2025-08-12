@@ -8,7 +8,7 @@ import { useAuthStore } from '@/stores/auth-store'
 import { Company } from '@/types'
 import { Building2 } from 'lucide-react'
 import CompanyForm from '@/components/forms/company-form'
-import { mockAPI } from '@/lib/mock-data'
+import { companiesAPI } from '@/lib/client'
 
 export default function NewCompanyPage() {
   const router = useRouter()
@@ -31,7 +31,7 @@ export default function NewCompanyPage() {
 
   const handleSave = async (companyData: Company) => {
     try {
-      await mockAPI.companies.create(companyData)
+      await companiesAPI.create(companyData as any)
       router.push('/companies')
     } catch (error) {
       console.error('Erro ao criar empresa:', error)

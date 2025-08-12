@@ -1,8 +1,10 @@
 // Mock data
-import { mockUsers, mockEmployees, mockCompanies, mockAdvances, mockFundings, mockSalaryAdvances } from './mock-data'
+import { mockUsers, mockEmployees, mockCompanies, mockAdvances, mockFundings, mockSalaryAdvances, mockAPI as legacyMockAPI } from './mock-data'
 
 // Inicializar dados mutáveis para simular persistência
 const mockEmployeesData = [...mockEmployees]
+const mockCompaniesData = [...mockCompanies]
+const mockFundingsData = [...mockFundings]
 
 // Função para salvar dados no localStorage
 const saveEmployeesData = () => {
@@ -10,6 +12,20 @@ const saveEmployeesData = () => {
     localStorage.setItem('mockEmployees', JSON.stringify(mockEmployeesData))
   } catch (error) {
     console.warn('Erro ao salvar dados no localStorage:', error)
+  }
+}
+const saveCompaniesData = () => {
+  try {
+    localStorage.setItem('mockCompanies', JSON.stringify(mockCompaniesData))
+  } catch (error) {
+    console.warn('Erro ao salvar companies no localStorage:', error)
+  }
+}
+const saveFundingsData = () => {
+  try {
+    localStorage.setItem('mockFundings', JSON.stringify(mockFundingsData))
+  } catch (error) {
+    console.warn('Erro ao salvar fundings no localStorage:', error)
   }
 }
 
@@ -26,9 +42,35 @@ const loadEmployeesData = () => {
     console.warn('Erro ao carregar dados do localStorage:', error)
   }
 }
+const loadCompaniesData = () => {
+  try {
+    const saved = localStorage.getItem('mockCompanies')
+    if (saved) {
+      const parsed = JSON.parse(saved)
+      mockCompaniesData.length = 0
+      mockCompaniesData.push(...parsed)
+    }
+  } catch (error) {
+    console.warn('Erro ao carregar companies do localStorage:', error)
+  }
+}
+const loadFundingsData = () => {
+  try {
+    const saved = localStorage.getItem('mockFundings')
+    if (saved) {
+      const parsed = JSON.parse(saved)
+      mockFundingsData.length = 0
+      mockFundingsData.push(...parsed)
+    }
+  } catch (error) {
+    console.warn('Erro ao carregar fundings do localStorage:', error)
+  }
+}
 
 // Carregar dados salvos na inicialização
 loadEmployeesData()
+loadCompaniesData()
+loadFundingsData()
 
 // Mock API client
 export const mockAPI = {
@@ -41,8 +83,8 @@ export const mockAPI = {
       return {
         total_employees: mockEmployeesData.length,
         total_advances: mockSalaryAdvances.length,
-        total_companies: mockCompanies.length,
-        total_fundings: mockFundings.length
+        total_companies: mockCompaniesData.length,
+        total_fundings: mockFundingsData.length
       } as T
     }
 
@@ -101,14 +143,14 @@ export const mockAPI = {
 
     // Listar companies
     if (endpoint === '/companies') {
-      return { data: mockCompanies } as T
+      return { data: mockCompaniesData } as T
     }
 
     // Buscar company individual
     const companyMatch = endpoint.match(/\/companies\/([^\/]+)$/)
     if (companyMatch) {
       const [, companyId] = companyMatch
-      const company = mockCompanies.find((comp: any) => comp.id === companyId)
+      const company = mockCompaniesData.find((comp: any) => comp.id === companyId)
       if (company) {
         return { data: company } as T
       } else {
@@ -123,14 +165,14 @@ export const mockAPI = {
 
     // Listar fundings
     if (endpoint === '/fundings') {
-      return { data: mockFundings } as T
+      return { data: mockFundingsData } as T
     }
 
     // Buscar funding individual
     const fundingMatch = endpoint.match(/\/fundings\/([^\/]+)$/)
     if (fundingMatch) {
       const [, fundingId] = fundingMatch
-      const funding = mockFundings.find((fund: any) => fund.id === fundingId)
+      const funding = mockFundingsData.find((fund: any) => fund.id === fundingId)
       if (funding) {
         return { data: funding } as T
       } else {
@@ -146,9 +188,11 @@ export const mockAPI = {
     await new Promise(resolve => setTimeout(resolve, 200))
 
     // Criar employee
-    if (endpoint === '/companies/comp-1/employees') {
+    if (endpoint.match(/^\/companies\/[^\/]+\/employees$/)) {
+      const companyId = endpoint.split('/')[2]
       const newEmployee = {
         ...data,
+        company_id: companyId,
         id: `emp-${Date.now()}`,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
@@ -158,9 +202,35 @@ export const mockAPI = {
       return newEmployee as T
     }
 
+    // Criar company
+    if (endpoint === '/companies') {
+      const newCompany = {
+        ...data,
+        id: `comp-${Date.now()}`,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      }
+      mockCompaniesData.push(newCompany)
+      saveCompaniesData()
+      return newCompany as T
+    }
+
+    // Criar funding
+    if (endpoint === '/fundings') {
+      const newFunding = {
+        ...data,
+        id: `fund-${Date.now()}`,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      }
+      mockFundingsData.push(newFunding)
+      saveFundingsData()
+      return newFunding as T
+    }
+
     // Login
     if (endpoint === '/auth/login') {
-      const { email, password } = data
+      const { email } = data
       const user = Object.values(mockUsers).find((u: any) => u.email === email)
       if (user) {
         return {
@@ -197,6 +267,42 @@ export const mockAPI = {
       }
     }
 
+    // Atualizar company
+    const companyMatch = endpoint.match(/^\/companies\/([^\/]+)$/)
+    if (companyMatch) {
+      const [, companyId] = companyMatch
+      const index = mockCompaniesData.findIndex((c: any) => c.id === companyId)
+      if (index !== -1) {
+        mockCompaniesData[index] = {
+          ...mockCompaniesData[index],
+          ...data,
+          updated_at: new Date().toISOString(),
+        }
+        saveCompaniesData()
+        return mockCompaniesData[index] as T
+      } else {
+        throw new Error(`Company not found: ${companyId}`)
+      }
+    }
+
+    // Atualizar funding
+    const fundingMatch = endpoint.match(/^\/fundings\/([^\/]+)$/)
+    if (fundingMatch) {
+      const [, fundingId] = fundingMatch
+      const index = mockFundingsData.findIndex((f: any) => f.id === fundingId)
+      if (index !== -1) {
+        mockFundingsData[index] = {
+          ...mockFundingsData[index],
+          ...data,
+          updated_at: new Date().toISOString(),
+        }
+        saveFundingsData()
+        return mockFundingsData[index] as T
+      } else {
+        throw new Error(`Funding not found: ${fundingId}`)
+      }
+    }
+
     throw new Error(`Endpoint not found: ${endpoint}`)
   },
 
@@ -215,6 +321,34 @@ export const mockAPI = {
         return { success: true } as T
       } else {
         throw new Error(`Employee not found: ${employeeId}`)
+      }
+    }
+
+    // Deletar company
+    const companyMatch = endpoint.match(/^\/companies\/([^\/]+)$/)
+    if (companyMatch) {
+      const [, companyId] = companyMatch
+      const index = mockCompaniesData.findIndex((c: any) => c.id === companyId)
+      if (index !== -1) {
+        mockCompaniesData.splice(index, 1)
+        saveCompaniesData()
+        return { success: true } as T
+      } else {
+        throw new Error(`Company not found: ${companyId}`)
+      }
+    }
+
+    // Deletar funding
+    const fundingMatch = endpoint.match(/^\/fundings\/([^\/]+)$/)
+    if (fundingMatch) {
+      const [, fundingId] = fundingMatch
+      const index = mockFundingsData.findIndex((f: any) => f.id === fundingId)
+      if (index !== -1) {
+        mockFundingsData.splice(index, 1)
+        saveFundingsData()
+        return { success: true } as T
+      } else {
+        throw new Error(`Funding not found: ${fundingId}`)
       }
     }
 
@@ -247,13 +381,34 @@ export const companiesAPI = {
   },
   async get(companyId: string) {
     return mockAPI.get(`/companies/${companyId}`)
-  }
+  },
+  async create(data: any) {
+    return mockAPI.post('/companies', data)
+  },
+  async update(companyId: string, data: any) {
+    return mockAPI.put(`/companies/${companyId}`, data)
+  },
+  async delete(companyId: string) {
+    return mockAPI.delete(`/companies/${companyId}`)
+  },
 }
 
 export const advancesAPI = {
-  async list() {
+  async list(params?: Record<string, any>) {
     return mockAPI.get('/advances')
-  }
+  },
+  async get(id: string) {
+    return (legacyMockAPI.advances.get(id) as any)
+  },
+  async approve(id: string, notes?: string) {
+    return (legacyMockAPI.advances.approve(id, notes) as any)
+  },
+  async reject(id: string, reason: string) {
+    return (legacyMockAPI.advances.reject(id, reason) as any)
+  },
+  async getStats(params?: any) {
+    return (legacyMockAPI.advances.getStats(params) as any)
+  },
 }
 
 export const fundingsAPI = {
@@ -262,7 +417,16 @@ export const fundingsAPI = {
   },
   async get(fundingId: string) {
     return mockAPI.get(`/fundings/${fundingId}`)
-  }
+  },
+  async create(data: any) {
+    return mockAPI.post('/fundings', data)
+  },
+  async update(fundingId: string, data: any) {
+    return mockAPI.put(`/fundings/${fundingId}`, data)
+  },
+  async delete(fundingId: string) {
+    return mockAPI.delete(`/fundings/${fundingId}`)
+  },
 }
 
 export const dashboardAPI = {
@@ -278,4 +442,23 @@ export const authAPI = {
   async login(email: string, password: string) {
     return mockAPI.post('/auth/login', { email, password })
   }
+}
+
+// Serviços adicionais usados em páginas específicas (delegam para mock-data)
+export const fundingService = {
+  getPerformance: () => legacyMockAPI.funding.getPerformance(),
+  getCompanies: (params?: any) => legacyMockAPI.funding.getCompanies(params),
+  getMonthlyPerformance: () => legacyMockAPI.funding.getMonthlyPerformance(),
+  getInvestmentHistory: () => legacyMockAPI.funding.getInvestmentHistory(),
+  getRiskAlerts: (params?: any) => legacyMockAPI.funding.getRiskAlerts(params),
+  resolveAlert: (alertId: string) => legacyMockAPI.funding.resolveAlert(alertId),
+}
+
+export const cnabAPI = {
+  upload: (file: File, operationType: 'payroll' | 'bill_payment') => legacyMockAPI.cnab.upload(file, operationType),
+  list: () => legacyMockAPI.cnab.list(),
+  get: (id: string) => legacyMockAPI.cnab.get(id),
+  getRecords: (fileId: string) => legacyMockAPI.cnab.getRecords(fileId),
+  reprocess: (id: string) => legacyMockAPI.cnab.reprocess(id),
+  download: (id: string) => legacyMockAPI.cnab.download(id),
 }

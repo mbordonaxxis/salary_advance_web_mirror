@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useAuthStore } from '@/stores/auth-store'
-import { mockAPI } from '@/lib/mock-data'
+import { advancesAPI } from '@/lib/client'
 import { SalaryAdvance, AdvanceStats } from '@/types'
 import { 
   DollarSign,
@@ -55,6 +55,19 @@ export default function AdvancesPage() {
     loadStats()
   }, [user, statusFilter, dateFilter, searchTerm])
 
+  const toArray = (resp: any): any[] => {
+    if (Array.isArray(resp)) return resp
+    if (Array.isArray(resp?.data)) return resp.data
+    if (Array.isArray(resp?.items)) return resp.items
+    if (Array.isArray(resp?.data?.items)) return resp.data.items
+    return []
+  }
+
+  const safeNumber = (v: any, fallback = 0): number => {
+    const n = typeof v === 'number' ? v : Number(v)
+    return Number.isFinite(n) ? n : fallback
+  }
+
   const loadAdvances = async () => {
     setLoading(true)
     try {
@@ -63,18 +76,14 @@ export default function AdvancesPage() {
         search: searchTerm
       }
 
-      // Add role-specific filters
       if (user?.role === 'COMPANY' && user.tenant_id) {
-        // Fix for old cached data
         const companyId = user.tenant_id.startsWith('tenant-') ? user.tenant_id.replace('tenant-', '') : user.tenant_id
         params.company_id = companyId
       } else if (user?.role === 'FUNDING' && user.tenant_id) {
-        // Fix for old cached data
         const fundingId = user.tenant_id.startsWith('tenant-') ? user.tenant_id.replace('tenant-', '') : user.tenant_id
         params.funding_id = fundingId
       }
 
-      // Add date filter
       if (dateFilter !== 'all') {
         const now = new Date()
         switch (dateFilter) {
@@ -95,13 +104,8 @@ export default function AdvancesPage() {
         }
       }
 
-      console.log('🔍 Debug - User:', user)
-      console.log('🔍 Debug - Params:', params)
-      
-      const response = await mockAPI.advances.list(params)
-      console.log('🔍 Debug - Response:', response)
-      
-      setAdvances(response.data)
+      const response: any = await advancesAPI.list(params)
+      setAdvances(toArray(response) as any[])
     } catch (error) {
       console.error('Erro ao carregar adiantamentos:', error)
       toast.error('Erro ao carregar adiantamentos')
@@ -113,19 +117,15 @@ export default function AdvancesPage() {
   const loadStats = async () => {
     try {
       const params: any = {}
-      
       if (user?.role === 'COMPANY' && user.tenant_id) {
-        // Fix for old cached data
         const companyId = user.tenant_id.startsWith('tenant-') ? user.tenant_id.replace('tenant-', '') : user.tenant_id
         params.company_id = companyId
       } else if (user?.role === 'FUNDING' && user.tenant_id) {
-        // Fix for old cached data
         const fundingId = user.tenant_id.startsWith('tenant-') ? user.tenant_id.replace('tenant-', '') : user.tenant_id
         params.funding_id = fundingId
       }
-
-      const response = await mockAPI.advances.getStats(params)
-      setStats(response.data)
+      const response: any = await advancesAPI.getStats(params)
+      setStats((response as any).data || response)
     } catch (error) {
       console.error('Erro ao carregar estatísticas:', error)
     }
@@ -141,7 +141,7 @@ export default function AdvancesPage() {
 
     setActionLoading(approvingAdvanceId)
     try {
-      await mockAPI.advances.approve(approvingAdvanceId, 'Aprovado via confirmação')
+      await advancesAPI.approve(approvingAdvanceId, 'Aprovado via confirmação')
       toast.success('Adiantamento aprovado com sucesso!')
       setShowApproveModal(false)
       setApprovingAdvanceId(null)
@@ -164,7 +164,7 @@ export default function AdvancesPage() {
 
     setActionLoading(rejectingAdvanceId)
     try {
-      await mockAPI.advances.reject(rejectingAdvanceId, rejectionReason.trim())
+      await advancesAPI.reject(rejectingAdvanceId, rejectionReason.trim())
       toast.success('Adiantamento rejeitado')
       setShowRejectModal(false)
       setRejectionReason('')
@@ -180,27 +180,7 @@ export default function AdvancesPage() {
 
   const handleDownloadPDF = async (advance: SalaryAdvance) => {
     try {
-      // Simular geração do PDF
-      const pdfContent = `
-        COMPROVANTE DE ADIANTAMENTO
-        
-        ID: ${advance.id}
-        Funcionário: ${advance.employee_name}
-        CPF: ${advance.employee_cpf}
-        Valor Solicitado: ${formatCurrency(advance.amount)}
-        Valor Total: ${formatCurrency(advance.total_amount)}
-        Status: ${getStatusLabel(advance.status)}
-        Data da Solicitação: ${formatDate(advance.requested_at)}
-        Data de Vencimento: ${formatDate(advance.due_date)}
-        
-        Taxas:
-        - Funding: ${formatCurrency(advance.fee_amount_funding)}
-        - Empresa: ${formatCurrency(advance.fee_amount_company)}
-        - Corporação: ${formatCurrency(advance.fee_amount_corporation)}
-        
-        Observações: ${advance.notes || 'Nenhuma observação'}
-      `
-
+      const pdfContent = `\n        COMPROVANTE DE ADIANTAMENTO\n\n        ID: ${advance.id}\n        Funcionário: ${advance.employee_name}\n        CPF: ${advance.employee_cpf}\n        Valor Solicitado: ${formatCurrency(advance.amount)}\n        Valor Total: ${formatCurrency(advance.total_amount)}\n        Status: ${getStatusLabel(advance.status)}\n        Data da Solicitação: ${formatDate(advance.requested_at)}\n        Data de Vencimento: ${formatDate(advance.due_date)}\n        \n        Taxas:\n        - Funding: ${formatCurrency(advance.fee_amount_funding)}\n        - Empresa: ${formatCurrency(advance.fee_amount_company)}\n        - Corporação: ${formatCurrency(advance.fee_amount_corporation)}\n        \n        Observações: ${advance.notes || 'Nenhuma observação'}\n      `
       const blob = new Blob([pdfContent], { type: 'application/pdf' })
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
@@ -210,7 +190,6 @@ export default function AdvancesPage() {
       link.click()
       document.body.removeChild(link)
       URL.revokeObjectURL(url)
-      
       toast.success('Comprovante PDF baixado com sucesso!')
     } catch (error) {
       toast.error('Erro ao gerar PDF')
@@ -229,7 +208,6 @@ export default function AdvancesPage() {
     return labels[status as keyof typeof labels] || 'Pendente'
   }
 
-  // Check permissions
   if (user?.role !== 'COMPANY' && user?.role !== 'FUNDING' && user?.role !== 'ADMIN') {
     return (
       <MainLayout>
@@ -265,11 +243,9 @@ export default function AdvancesPage() {
     )
   }
 
-  const formatCurrency = (value: number) => {
-    return value.toLocaleString('pt-BR', { 
-      style: 'currency', 
-      currency: 'BRL' 
-    })
+  const formatCurrency = (value: any) => {
+    const n = safeNumber(value, 0)
+    return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
   }
 
   const formatDate = (dateString: string) => {
@@ -569,10 +545,10 @@ export default function AdvancesPage() {
                             </td>
                             <td className="px-6 py-5 whitespace-nowrap">
                               <div className="text-sm font-medium text-gray-900">
-                                {advance.advance_percentage.toFixed(1)}%
+                                {safeNumber(advance.advance_percentage).toFixed(1)}%
                               </div>
                               <div className="text-xs text-gray-500">
-                                de {formatCurrency(advance.monthly_salary)}
+                                de {formatCurrency(safeNumber(advance.monthly_salary))}
                               </div>
                             </td>
                             <td className="px-6 py-5 whitespace-nowrap text-right">

@@ -1,0 +1,1 @@
+// Arquivo removido. A funcionalidade foi consolidada em src/lib/api.ts. 

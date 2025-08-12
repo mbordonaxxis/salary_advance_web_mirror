@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { useAuthStore } from '@/stores/auth-store'
-import { mockAPI } from '@/lib/mock-data'
+import { fundingService } from '@/lib/client'
 import { FundingCompany } from '@/types'
 import { 
   ArrowLeft,
@@ -31,7 +31,6 @@ export default function FundingCompanyDetailsPage() {
   const [company, setCompany] = useState<FundingCompany | null>(null)
   const [loading, setLoading] = useState(true)
 
-  // Verificar permissões
   useEffect(() => {
     if (user && user.role !== 'FUNDING') {
       router.push('/dashboard')
@@ -39,7 +38,6 @@ export default function FundingCompanyDetailsPage() {
     }
   }, [user, router])
 
-  // Carregar dados da empresa
   useEffect(() => {
     if (params.id) {
       loadCompanyDetails(params.id as string)
@@ -49,7 +47,7 @@ export default function FundingCompanyDetailsPage() {
   const loadCompanyDetails = async (companyId: string) => {
     setLoading(true)
     try {
-      const response = await mockAPI.funding.getCompanies({})
+      const response = await fundingService.getCompanies({})
       const company = response.data.find((c: any) => c.id === companyId)
       if (company) {
         setCompany(company)

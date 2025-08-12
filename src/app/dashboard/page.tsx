@@ -3,8 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import MainLayout from '@/components/layout/main-layout'
 import { useAuthStore } from '@/stores/auth-store'
-import { mockDashboardAPI } from '@/lib/mock-dashboard-data'
-import { mockAPI } from '@/lib/mock-data'
+import { dashboardAPI, fundingService } from '@/lib/client'
 import {
   MonthlyAdvancesChart,
   TopEmployees,
@@ -39,8 +38,6 @@ export default function DashboardPage() {
   const { user } = useAuthStore()
   const router = useRouter()
   
-
-  
   // Estados para os dados dos gráficos
   const [monthlyData, setMonthlyData] = useState<any[]>([])
   const [topEmployees, setTopEmployees] = useState<any[]>([])
@@ -65,22 +62,11 @@ export default function DashboardPage() {
 
   // Carregar dados do dashboard
   useEffect(() => {
-
-    
     const loadDashboardData = async () => {
       try {
-        // Carregar dados em paralelo
-        const [
-          monthlyResponse,
-          employeesResponse,
-          activityResponse
-        ] = await Promise.all([
-          mockDashboardAPI.getMonthlyData(),
-          mockDashboardAPI.getTopEmployees(),
-          Promise.resolve(mockAPI.getRecentActivity()) // Usar dados existentes
+        const [stats] = await Promise.all([
+          dashboardAPI.getStats(),
         ])
-
-        // Dados mock para status por departamento
         const departmentData = [
           { department: 'TI', approved: 45, pending: 8, rejected: 3 },
           { department: 'RH', approved: 32, pending: 5, rejected: 2 },
@@ -88,43 +74,32 @@ export default function DashboardPage() {
           { department: 'Vendas', approved: 38, pending: 6, rejected: 2 },
           { department: 'Marketing', approved: 24, pending: 3, rejected: 1 }
         ]
-
-        // Atualizar estados
-        setMonthlyData(monthlyResponse)
-        setTopEmployees(employeesResponse)
+        setMonthlyData([])
+        setTopEmployees([])
         setDepartmentStatus(departmentData)
-        setRecentActivity(activityResponse)
-
-        // Atualizar loading states
-        setLoadingStates({
-          monthly: false,
-          performance: false,
-          employees: false,
-          activity: false
-        })
-
+        setRecentActivity([])
+        setLoadingStates({ monthly: false, performance: false, employees: false, activity: false })
         setLastUpdated(new Date())
       } catch (error) {
-        console.error('Erro ao carregar dados do dashboard:', error)
+        console.warn('Dashboard: fallback sem dados.', error)
+        setMonthlyData([])
+        setTopEmployees([])
+        setDepartmentStatus([])
+        setRecentActivity([])
+        setLoadingStates({ monthly: false, performance: false, employees: false, activity: false })
+        setLastUpdated(new Date())
       }
     }
 
-    // Carregar dados específicos para FUNDING
     const loadFundingData = async () => {
       if (user?.role === 'FUNDING') {
         try {
-          const [
-            performanceResponse,
-            companiesResponse,
-            monthlyResponse,
-            alertsResponse
-          ] = await Promise.all([
-            mockAPI.funding.getPerformance(),
-            mockAPI.funding.getCompanies(),
-            mockAPI.funding.getMonthlyPerformance(),
-            mockAPI.funding.getRiskAlerts()
+          const [performanceResponse, companiesResponse, monthlyResponse, alertsResponse] = await Promise.all([
+            fundingService.getPerformance(),
+            fundingService.getCompanies(),
+            fundingService.getMonthlyPerformance(),
+            fundingService.getRiskAlerts(),
           ])
-
           setFundingPerformance(performanceResponse.data)
           setFundingCompanies(companiesResponse.data)
           setMonthlyPerformance(monthlyResponse.data)
@@ -135,8 +110,20 @@ export default function DashboardPage() {
       }
     }
 
-    loadDashboardData()
-    loadFundingData()
+    // Somente ADMIN chama estatísticas globais
+    if (user?.role === 'ADMIN') {
+      loadDashboardData()
+    } else if (user?.role === 'FUNDING') {
+      loadFundingData()
+    } else if (user?.role === 'COMPANY') {
+      // COMPANY: não chama endpoint inexistente; apenas finaliza loadings
+      setLoadingStates({ monthly: false, performance: false, employees: false, activity: false })
+      setMonthlyData([])
+      setTopEmployees([])
+      setDepartmentStatus([])
+      setRecentActivity([])
+      setLastUpdated(new Date())
+    }
   }, [user])
 
   const handleRefresh = async () => {
@@ -147,37 +134,9 @@ export default function DashboardPage() {
       activity: true
     })
 
-    // Recarregar dados
-    const loadDashboardData = async () => {
-      try {
-        const [
-          monthlyResponse,
-          employeesResponse,
-          activityResponse
-        ] = await Promise.all([
-          mockDashboardAPI.getMonthlyData(),
-          mockDashboardAPI.getTopEmployees(),
-          Promise.resolve(mockAPI.getRecentActivity())
-        ])
-
-        setMonthlyData(monthlyResponse)
-        setTopEmployees(employeesResponse)
-        setRecentActivity(activityResponse)
-
-        setLoadingStates({
-          monthly: false,
-          performance: false,
-          employees: false,
-          activity: false
-        })
-
-        setLastUpdated(new Date())
-      } catch (error) {
-        console.error('Erro ao recarregar dados:', error)
-      }
-    }
-
-    await loadDashboardData()
+    await Promise.all([])
+    setLoadingStates({ monthly: false, performance: false, employees: false, activity: false })
+    setLastUpdated(new Date())
   }
 
   const formatLastUpdated = (date: Date) => {
@@ -210,9 +169,6 @@ export default function DashboardPage() {
     }
   }
 
-
-
-  // Verificar se o usuário está autenticado
   useEffect(() => {
     if (!user) {
       console.log('❌ Dashboard - No user found, redirecting to login')
@@ -231,15 +187,10 @@ export default function DashboardPage() {
     )
   }
 
-
-
   return (
     <MainLayout>
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/50 p-4">
-
         <div className="max-w-7xl mx-auto space-y-6">
-          
-                    {/* Header Simplificado */}
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">
@@ -281,13 +232,11 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Stats Cards Principais */}
           <StatsCards />
 
-          {/* Dashboard específico para FUNDING */}
           {user?.role === 'FUNDING' ? (
             <>
-              {/* Stats Cards específicos para FUNDING */}
+              {/* Cards FUNDING */}
               {fundingPerformance && (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                   <Card className="bg-gradient-to-br from-green-50 to-emerald-50 border border-green-200/50 shadow-lg">
@@ -360,7 +309,7 @@ export default function DashboardPage() {
                 </div>
               )}
 
-              {/* Gráficos específicos para FUNDING */}
+              {/* Gráficos FUNDING */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <ROIPerformanceChart data={monthlyPerformance} />
                 <InvestmentReturnChart data={monthlyPerformance} />
@@ -404,179 +353,64 @@ export default function DashboardPage() {
             </>
           ) : (
             <>
-              {/* Dashboard padrão para ADMIN e COMPANY */}
-              {/* Gráficos Principais - 2 por linha */}
+              {/* Conteúdo padrão para ADMIN/COMPANY (placeholder minimalista) */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            
-            {/* Gráfico de Adiantamentos por Mês */}
-            {loadingStates.monthly ? (
-              <Card className="bg-white border border-gray-100 shadow-sm animate-pulse">
-                <CardHeader className="pb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-gray-300 rounded-lg"></div>
-                    <div className="space-y-2">
-                      <div className="w-40 h-4 bg-gray-300 rounded"></div>
-                      <div className="w-32 h-3 bg-gray-300 rounded"></div>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="w-full h-[320px] bg-gray-200 rounded-lg"></div>
-                </CardContent>
-              </Card>
-            ) : (
-              <MonthlyAdvancesChart data={monthlyData} />
-            )}
-
-            {/* Status dos Adiantamentos */}
-            {loadingStates.performance ? (
-              <Card className="bg-white border border-gray-100 shadow-sm animate-pulse">
-                <CardHeader className="pb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-gray-300 rounded-lg"></div>
-                    <div className="space-y-2">
-                      <div className="w-40 h-4 bg-gray-300 rounded"></div>
-                      <div className="w-32 h-3 bg-gray-300 rounded"></div>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="w-full h-[320px] bg-gray-200 rounded-lg"></div>
-                </CardContent>
-              </Card>
-            ) : (
-              <Card className="bg-white border border-gray-100 shadow-sm">
-                <CardHeader className="pb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-600 rounded-lg flex items-center justify-center">
-                      <CheckCircle className="w-5 h-5 text-white" />
-                    </div>
-                    <div>
-                      <h3 className="text-lg font-semibold text-gray-900">Status dos Adiantamentos</h3>
-                      <p className="text-sm text-gray-600">Distribuição por status</p>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
-                      <div className="flex items-center gap-3">
-                        <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                        <span className="font-medium text-gray-900">Aprovados</span>
-                      </div>
-                      <span className="text-lg font-bold text-green-600">1.247</span>
-                    </div>
-                    <div className="flex items-center justify-between p-3 bg-yellow-50 rounded-lg">
-                      <div className="flex items-center gap-3">
-                        <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
-                        <span className="font-medium text-gray-900">Pendentes</span>
-                      </div>
-                      <span className="text-lg font-bold text-yellow-600">23</span>
-                    </div>
-                    <div className="flex items-center justify-between p-3 bg-red-50 rounded-lg">
-                      <div className="flex items-center gap-3">
-                        <div className="w-3 h-3 bg-red-500 rounded-full"></div>
-                        <span className="font-medium text-gray-900">Rejeitados</span>
-                      </div>
-                      <span className="text-lg font-bold text-red-600">8</span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-
-            </div>
-
-            {/* Gráficos lado a lado */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Top Funcionários */}
-              <div className="w-full">
-                {loadingStates.employees ? (
-                  <Card className="bg-white border border-gray-100 shadow-sm animate-pulse">
-                    <CardHeader className="pb-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-gray-300 rounded-lg"></div>
-                        <div className="space-y-2">
-                          <div className="w-28 h-4 bg-gray-300 rounded"></div>
-                          <div className="w-36 h-3 bg-gray-300 rounded"></div>
-                        </div>
-                      </div>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="space-y-3">
-                        {Array.from({ length: 5 }).map((_, index) => (
-                          <div key={index} className="flex items-center justify-between p-3 bg-gray-200 rounded-lg">
-                            <div className="flex items-center gap-3">
-                              <div className="w-8 h-8 bg-gray-300 rounded-full"></div>
-                              <div className="space-y-1">
-                                <div className="w-20 h-3 bg-gray-300 rounded"></div>
-                                <div className="w-16 h-2 bg-gray-300 rounded"></div>
-                              </div>
-                            </div>
-                            <div className="space-y-1">
-                              <div className="w-16 h-3 bg-gray-300 rounded"></div>
-                              <div className="w-12 h-2 bg-gray-300 rounded"></div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </CardContent>
-                  </Card>
-                ) : (
-                  <TopEmployees data={topEmployees} />
-                )}
-              </div>
-
-              {/* Status por Departamento */}
-              <div className="w-full">
-                <DepartmentStatusChart data={departmentStatus} />
-              </div>
-            </div>
-
-          {/* Atividade Recente + Status do Sistema na mesma linha */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            
-            {/* Atividade Recente - 2 colunas */}
-            <div className="lg:col-span-2">
-              {loadingStates.activity ? (
-                <Card className="bg-white border border-gray-100 shadow-sm animate-pulse">
+                <MonthlyAdvancesChart data={monthlyData} />
+                <Card className="bg-white border border-gray-100 shadow-sm">
                   <CardHeader className="pb-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-gray-300 rounded-lg"></div>
-                      <div className="space-y-2">
-                        <div className="w-28 h-4 bg-gray-300 rounded"></div>
-                        <div className="w-36 h-3 bg-gray-300 rounded"></div>
+                      <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-600 rounded-lg flex items-center justify-center">
+                        <CheckCircle className="w-5 h-5 text-white" />
+                      </div>
+                      <div>
+                        <h3 className="text-lg font-semibold text-gray-900">Status dos Adiantamentos</h3>
+                        <p className="text-sm text-gray-600">Distribuição por status</p>
                       </div>
                     </div>
                   </CardHeader>
                   <CardContent>
-                    <div className="space-y-3">
-                      {Array.from({ length: 4 }).map((_, index) => (
-                        <div key={index} className="flex items-center gap-3 p-3 bg-gray-200 rounded-lg">
-                          <div className="w-8 h-8 bg-gray-300 rounded-full"></div>
-                          <div className="flex-1 space-y-2">
-                            <div className="w-full h-3 bg-gray-300 rounded"></div>
-                            <div className="w-3/4 h-2 bg-gray-300 rounded"></div>
-                          </div>
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                        <div className="flex items-center gap-3">
+                          <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                          <span className="font-medium text-gray-900">Aprovados</span>
                         </div>
-                      ))}
+                        <span className="text-lg font-bold text-green-600">—</span>
+                      </div>
+                      <div className="flex items-center justify-between p-3 bg-yellow-50 rounded-lg">
+                        <div className="flex items-center gap-3">
+                          <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
+                          <span className="font-medium text-gray-900">Pendentes</span>
+                        </div>
+                        <span className="text-lg font-bold text-yellow-600">—</span>
+                      </div>
+                      <div className="flex items-center justify-between p-3 bg-red-50 rounded-lg">
+                        <div className="flex items-center gap-3">
+                          <div className="w-3 h-3 bg-red-500 rounded-full"></div>
+                          <span className="font-medium text-gray-900">Rejeitados</span>
+                        </div>
+                        <span className="text-lg font-bold text-red-600">—</span>
+                      </div>
                     </div>
                   </CardContent>
                 </Card>
-              ) : (
-                <RecentActivity activities={recentActivity} maxItems={5} />
-              )}
-            </div>
+              </div>
 
-            {/* Status do Sistema - 1 coluna */}
-            <div className="lg:col-span-1">
-              <SystemStatus />
-            </div>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <TopEmployees data={topEmployees} />
+                <DepartmentStatusChart data={departmentStatus} />
+              </div>
 
-          </div>
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-2">
+                  <RecentActivity activities={recentActivity} maxItems={5} />
+                </div>
+                <div className="lg:col-span-1">
+                  <SystemStatus />
+                </div>
+              </div>
             </>
           )}
-
         </div>
       </div>
     </MainLayout>

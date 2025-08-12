@@ -21,8 +21,7 @@ import {
   Activity
 } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth-store'
-import { mockAPI } from '@/lib/mock-data'
-import { companiesAPI } from '@/lib/api'
+import { companiesAPI as clientCompanies } from '@/lib/client'
 import { Company, CompanyResponseDTO } from '@/types'
 
 interface CompaniesPageState {
@@ -41,6 +40,17 @@ interface DeleteModalState {
   isOpen: boolean
   company: CompanyResponseDTO | null
   loading: boolean
+}
+
+function asArray(resp: any): any[] {
+  if (Array.isArray(resp)) return resp
+  if (Array.isArray(resp?.data)) return resp.data
+  if (Array.isArray(resp?.items)) return resp.items
+  if (Array.isArray(resp?.data?.items)) return resp.data.items
+  return []
+}
+function asTotal(resp: any, fallbackLen: number): number {
+  return resp?.total ?? resp?.data?.total ?? fallbackLen
 }
 
 export default function CompaniesPage() {
@@ -66,9 +76,7 @@ export default function CompaniesPage() {
 
   const loadCompanies = async () => {
     setState(prev => ({ ...prev, loading: true, error: null }))
-    
     try {
-      // Use only mock API
       const params = {
         search: state.search,
         status: state.statusFilter,
@@ -76,21 +84,12 @@ export default function CompaniesPage() {
         page: state.page,
         pageSize: state.pageSize
       }
-      
-      const mockResponse = await mockAPI.companies.list(params)
-      
-      setState(prev => ({
-        ...prev,
-        companies: mockResponse.data,
-        total: mockResponse.total,
-        loading: false
-      }))
+      const resp: any = await clientCompanies.list(params)
+      const data = asArray(resp)
+      const total = asTotal(resp, data.length)
+      setState(prev => ({ ...prev, companies: data, total, loading: false }))
     } catch (error: any) {
-      setState(prev => ({
-        ...prev,
-        error: error.message,
-        loading: false
-      }))
+      setState(prev => ({ ...prev, error: error.message, loading: false }))
     }
   }
 
@@ -100,57 +99,31 @@ export default function CompaniesPage() {
     }
   }, [state.search, state.statusFilter, state.stateFilter, state.page, user?.role])
 
-  const handleSearch = (value: string) => {
-    setState(prev => ({ ...prev, search: value, page: 1 }))
-  }
+  const handleSearch = (value: string) => setState(prev => ({ ...prev, search: value, page: 1 }))
+  const handleStatusFilter = (status: string) => setState(prev => ({ ...prev, statusFilter: status === prev.statusFilter ? '' : status, page: 1 }))
 
-  const handleStatusFilter = (status: string) => {
-    setState(prev => ({ 
-      ...prev, 
-      statusFilter: status === prev.statusFilter ? '' : status, 
-      page: 1 
-    }))
-  }
-
-  const handleDelete = (company: CompanyResponseDTO) => {
-    setDeleteModal({
-      isOpen: true,
-      company,
-      loading: false
-    })
-  }
+  const handleDelete = (company: CompanyResponseDTO) => setDeleteModal({ isOpen: true, company, loading: false })
 
   const handleConfirmDelete = async () => {
     if (!deleteModal.company) return
-
     setDeleteModal(prev => ({ ...prev, loading: true }))
-    
     try {
-      // Use only mock API
-      await mockAPI.companies.delete(deleteModal.company.id)
-      
+      await clientCompanies.delete(deleteModal.company.id)
       setDeleteModal({ isOpen: false, company: null, loading: false })
-      loadCompanies() // Reload the list
+      loadCompanies()
     } catch (error: any) {
       setDeleteModal(prev => ({ ...prev, loading: false }))
       alert('Erro ao excluir empresa: ' + error.message)
     }
   }
 
-  const handleCloseDeleteModal = () => {
-    if (!deleteModal.loading) {
-      setDeleteModal({ isOpen: false, company: null, loading: false })
-    }
-  }
+  const handleCloseDeleteModal = () => { if (!deleteModal.loading) setDeleteModal({ isOpen: false, company: null, loading: false }) }
 
   const getStatusBadge = (status: string) => {
     switch (status) {
-      case 'active':
-        return <Badge className="bg-green-100 text-green-700 border-green-200">Ativa</Badge>
-      case 'inactive':
-        return <Badge className="bg-red-100 text-red-700 border-red-200">Inativa</Badge>
-      default:
-        return <Badge variant="outline">{status}</Badge>
+      case 'active': return <Badge className="bg-green-100 text-green-700 border-green-200">Ativa</Badge>
+      case 'inactive': return <Badge className="bg-red-100 text-red-700 border-red-200">Inativa</Badge>
+      default: return <Badge variant="outline">{status}</Badge>
     }
   }
 
@@ -169,9 +142,9 @@ export default function CompaniesPage() {
     )
   }
 
-  const uniqueStates = [...new Set((state.companies || []).map(c => c.state))].sort()
-  const activeCompanies = (state.companies || []).filter(c => c.status === 'active').length
-  const inactiveCompanies = (state.companies || []).filter(c => c.status === 'inactive').length
+  const uniqueStates = [...new Set((state.companies || []).map((c: any) => c.state))].sort()
+  const activeCompanies = (state.companies || []).filter((c: any) => c.status === 'active').length
+  const inactiveCompanies = (state.companies || []).filter((c: any) => c.status === 'inactive').length
 
   // Stats for the layout
   const stats = [

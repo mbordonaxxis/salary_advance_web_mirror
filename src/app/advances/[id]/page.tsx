@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useAuthStore } from '@/stores/auth-store'
-import { mockAPI } from '@/lib/mock-data'
+import { advancesAPI } from '@/lib/client'
 import { SalaryAdvance } from '@/types'
 import { 
   ArrowLeft,
@@ -48,11 +48,16 @@ export default function AdvanceDetailsPage() {
     }
   }, [params.id])
 
+  const safeNumber = (v: any, fallback = 0): number => {
+    const n = typeof v === 'number' ? v : Number(v)
+    return Number.isFinite(n) ? n : fallback
+  }
+
   const loadAdvanceDetails = async (advanceId: string) => {
     setLoading(true)
     try {
-      const response = await mockAPI.advances.get(advanceId)
-      setAdvance(response.data)
+      const response: any = await advancesAPI.get(advanceId)
+      setAdvance((response as any)?.data || (response as any) || null)
     } catch (error) {
       console.error('Erro ao carregar detalhes:', error)
       toast.error('Erro ao carregar detalhes do adiantamento')
@@ -71,7 +76,7 @@ export default function AdvanceDetailsPage() {
 
     setActionLoading(true)
     try {
-      await mockAPI.advances.approve(advance.id, 'Aprovado via confirmação')
+      await advancesAPI.approve(advance.id, 'Aprovado via confirmação')
       toast.success('Adiantamento aprovado com sucesso!')
       setShowApproveModal(false)
       loadAdvanceDetails(advance.id)
@@ -92,7 +97,7 @@ export default function AdvanceDetailsPage() {
 
     setActionLoading(true)
     try {
-      await mockAPI.advances.reject(advance.id, rejectionReason.trim())
+      await advancesAPI.reject(advance.id, rejectionReason.trim())
       toast.success('Adiantamento rejeitado')
       setShowRejectModal(false)
       setRejectionReason('')
@@ -108,7 +113,6 @@ export default function AdvanceDetailsPage() {
     if (!advance) return
 
     try {
-      // Simular geração do PDF
       const pdfContent = `
         COMPROVANTE DE ADIANTAMENTO
         
@@ -186,8 +190,9 @@ export default function AdvanceDetailsPage() {
     )
   }
 
-  const formatCurrency = (value: number) => {
-    return value.toLocaleString('pt-BR', { 
+  const formatCurrency = (value: any) => {
+    const n = safeNumber(value, 0)
+    return n.toLocaleString('pt-BR', { 
       style: 'currency', 
       currency: 'BRL' 
     })
@@ -263,15 +268,15 @@ export default function AdvanceDetailsPage() {
         <div className="relative z-10 p-6 space-y-8">
           {/* Back Button */}
           <div className="mb-4">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => router.push('/advances')}
-              className="text-gray-600 hover:text-gray-800"
-            >
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Voltar
-            </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => router.push('/advances')}
+                    className="text-gray-600 hover:text-gray-800"
+                  >
+                    <ArrowLeft className="w-4 h-4 mr-2" />
+                    Voltar
+                  </Button>
           </div>
 
           {/* Header Section */}
@@ -323,7 +328,7 @@ export default function AdvanceDetailsPage() {
                       {actionLoading ? (
                         <Loader className="w-4 h-4 mr-2 animate-spin" />
                       ) : (
-                        <ThumbsDown className="w-4 h-4 mr-2" />
+                      <ThumbsDown className="w-4 h-4 mr-2" />
                       )}
                       Rejeitar
                     </Button>
@@ -448,13 +453,19 @@ export default function AdvanceDetailsPage() {
                       
                       <div className="flex justify-between items-center py-2 border-b border-gray-100">
                         <span className="text-gray-600">% do Salário</span>
-                        <span className="font-semibold text-blue-600">{advance.advance_percentage.toFixed(1)}%</span>
+                        <span className="font-semibold text-blue-600">{safeNumber(advance.advance_percentage).toFixed(1)}%</span>
                       </div>
                       
                       <div className="flex justify-between items-center py-2 border-b border-gray-100">
                         <span className="text-gray-600">Taxa Total</span>
                         <span className="font-semibold text-red-600">
-                          {(((advance.fee_amount_funding + advance.fee_amount_company + advance.fee_amount_corporation) / advance.amount) * 100).toFixed(2)}%
+                          {(
+                            (
+                              safeNumber(advance.fee_amount_funding) +
+                              safeNumber(advance.fee_amount_company) +
+                              safeNumber(advance.fee_amount_corporation)
+                            ) / Math.max(1, safeNumber(advance.amount)) * 100
+                          ).toFixed(2)}%
                         </span>
                       </div>
                       

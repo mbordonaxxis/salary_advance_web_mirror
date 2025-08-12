@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { useAuthStore } from '@/stores/auth-store'
-import { mockAPI } from '@/lib/mock-data'
+import { cnabAPI } from '@/lib/client'
 import { CNABFile } from '@/types'
 import { 
   Upload, 
@@ -56,8 +56,8 @@ export default function CNABUploadPage() {
   const loadFiles = async () => {
     setLoading(true)
     try {
-      const response = await mockAPI.cnab.list()
-      setFiles(response.data)
+      const response: any = await cnabAPI.list()
+      setFiles(((response as any).data || response) as CNABFile[])
     } catch (error) {
       console.error('Erro ao carregar arquivos:', error)
       toast.error('Erro ao carregar histórico de arquivos')
@@ -133,7 +133,7 @@ export default function CNABUploadPage() {
         })
       }, 200)
 
-      const response = await mockAPI.cnab.upload(uploadState.selectedFile, uploadState.operationType)
+      await cnabAPI.upload(uploadState.selectedFile, uploadState.operationType)
       
       toast.success(`Arquivo ${uploadState.selectedFile.name} enviado com sucesso!`)
       
@@ -159,7 +159,7 @@ export default function CNABUploadPage() {
 
   const handleReprocess = async (fileId: string) => {
     try {
-      await mockAPI.cnab.reprocess(fileId)
+      await cnabAPI.reprocess(fileId)
       toast.success('Arquivo enviado para reprocessamento')
       loadFiles()
     } catch (error: any) {
@@ -169,7 +169,7 @@ export default function CNABUploadPage() {
 
   const handleDownload = async (fileId: string) => {
     try {
-      await mockAPI.cnab.download(fileId)
+      await cnabAPI.download(fileId)
       toast.success('Download iniciado')
     } catch (error: any) {
       toast.error(error.message || 'Erro ao fazer download')

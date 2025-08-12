@@ -17,7 +17,7 @@ import {
   Hash
 } from 'lucide-react'
 import { Funding } from '@/types'
-import { mockAPI } from '@/lib/mock-data'
+import { fundingsAPI } from '@/lib/client'
 
 interface FundingFormProps {
   funding?: Funding | null
@@ -111,10 +111,10 @@ export default function FundingForm({ funding, onSave, onCancel, loading }: Fund
 
       if (funding) {
         // Edit existing funding
-        savedFunding = await mockAPI.fundings.update(funding.id, formData)
+        savedFunding = await fundingsAPI.update(funding.id, formData as any)
       } else {
         // Create new funding
-        savedFunding = await mockAPI.fundings.create(formData)
+        savedFunding = await fundingsAPI.create(formData as any)
       }
 
       onSave(savedFunding)

@@ -22,9 +22,8 @@ import {
   Hash
 } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth-store'
-import { mockAPI } from '@/lib/mock-data'
-import { fundingsAPI } from '@/lib/api'
-import { Funding, FundingResponseDTO } from '@/types'
+import { fundingsAPI } from '@/lib/client'
+import { FundingResponseDTO } from '@/types'
 
 interface FundingsPageState {
   fundings: FundingResponseDTO[]
@@ -63,45 +62,36 @@ export default function FundingsPage() {
     loading: false
   })
 
+  const toArray = (resp: any): any[] => {
+    if (Array.isArray(resp)) return resp
+    if (Array.isArray(resp?.data)) return resp.data
+    if (Array.isArray(resp?.items)) return resp.items
+    if (Array.isArray(resp?.data?.items)) return resp.data.items
+    return []
+  }
+  const toTotal = (resp: any, fallbackLen: number): number => resp?.total ?? resp?.data?.total ?? fallbackLen
+
   const loadFundings = async () => {
     setState(prev => ({ ...prev, loading: true, error: null }))
-    
     try {
-      // Use only mock API
-      const params = {
-        search: state.search,
-        status: state.statusFilter,
-        page: state.page,
-        pageSize: state.pageSize
-      }
-      
-      const mockResponse = await mockAPI.fundings.list(params)
-      
-      // Convert mock data to FundingResponseDTO format
-      const convertedFundings: FundingResponseDTO[] = mockResponse.data.map((funding: any) => ({
-        id: funding.id,
-        name: funding.name,
-        code: funding.code,
-        advance_fee: funding.advance_fee,
-        status: funding.status,
-        onz_client_id: funding.onz_client_id || '',
-        pix_key: funding.pix_key || '',
-        created_at: funding.created_at,
-        updated_at: funding.updated_at
+      const params = { search: state.search, status: state.statusFilter, page: state.page, pageSize: state.pageSize } as any
+      const resp: any = await fundingsAPI.list(params)
+      const data = toArray(resp)
+      const converted: FundingResponseDTO[] = (data as any[]).map((f: any) => ({
+        id: f.id,
+        name: f.name,
+        code: f.code,
+        advance_fee: f.advance_fee,
+        status: f.status,
+        onz_client_id: f.onz_client_id || '',
+        pix_key: f.pix_key || '',
+        created_at: f.created_at,
+        updated_at: f.updated_at,
       }))
-      
-      setState(prev => ({
-        ...prev,
-        fundings: convertedFundings,
-        total: mockResponse.total,
-        loading: false
-      }))
+      const total = toTotal(resp, converted.length)
+      setState(prev => ({ ...prev, fundings: converted, total, loading: false }))
     } catch (error: any) {
-      setState(prev => ({
-        ...prev,
-        error: error.message,
-        loading: false
-      }))
+      setState(prev => ({ ...prev, error: error.message, loading: false }))
     }
   }
 
@@ -111,61 +101,34 @@ export default function FundingsPage() {
     }
   }, [state.search, state.statusFilter, state.page, user?.role])
 
-  const handleSearch = (value: string) => {
-    setState(prev => ({ ...prev, search: value, page: 1 }))
-  }
+  const handleSearch = (value: string) => setState(prev => ({ ...prev, search: value, page: 1 }))
+  const handleStatusFilter = (status: string) => setState(prev => ({ ...prev, statusFilter: status === prev.statusFilter ? '' : status, page: 1 }))
 
-  const handleStatusFilter = (status: string) => {
-    setState(prev => ({ 
-      ...prev, 
-      statusFilter: status === prev.statusFilter ? '' : status, 
-      page: 1 
-    }))
-  }
-
-  const handleDelete = (funding: FundingResponseDTO) => {
-    setDeleteModal({
-      isOpen: true,
-      funding,
-      loading: false
-    })
-  }
+  const handleDelete = (funding: FundingResponseDTO) => setDeleteModal({ isOpen: true, funding, loading: false })
 
   const handleConfirmDelete = async () => {
     if (!deleteModal.funding) return
-    
     setDeleteModal(prev => ({ ...prev, loading: true }))
-    
     try {
-      // Use only mock API
-      await mockAPI.fundings.delete(deleteModal.funding.id)
-      
+      await fundingsAPI.delete(deleteModal.funding.id)
       setDeleteModal({ isOpen: false, funding: null, loading: false })
-      loadFundings() // Reload the list
+      loadFundings()
     } catch (error: any) {
       setDeleteModal(prev => ({ ...prev, loading: false }))
       alert('Erro ao excluir funding: ' + error.message)
     }
   }
 
-  const handleCloseDeleteModal = () => {
-    if (!deleteModal.loading) {
-      setDeleteModal({ isOpen: false, funding: null, loading: false })
-    }
-  }
+  const handleCloseDeleteModal = () => { if (!deleteModal.loading) setDeleteModal({ isOpen: false, funding: null, loading: false }) }
 
   const getStatusBadge = (status: string) => {
     switch (status) {
-      case 'active':
-        return <Badge className="bg-green-100 text-green-700 border-green-200">Ativo</Badge>
-      case 'inactive':
-        return <Badge className="bg-red-100 text-red-700 border-red-200">Inativo</Badge>
-      default:
-        return <Badge variant="outline">{status}</Badge>
+      case 'active': return <Badge className="bg-green-100 text-green-700 border-green-200">Ativo</Badge>
+      case 'inactive': return <Badge className="bg-red-100 text-red-700 border-red-200">Inativo</Badge>
+      default: return <Badge variant="outline">{status}</Badge>
     }
   }
 
-  // Check permissions
   if (!user || user.role !== 'ADMIN') {
     return (
       <MainLayout>
@@ -186,70 +149,23 @@ export default function FundingsPage() {
     ? ((state.fundings || []).reduce((sum, f) => sum + f.advance_fee, 0) / (state.fundings || []).length).toFixed(1)
     : '0.0'
 
-  // Stats for the layout
   const stats = [
-    {
-      label: 'TOTAL',
-      value: state.total,
-      icon: <Wallet className="w-8 h-8" />,
-      iconBg: 'bg-gradient-to-br from-purple-500 to-purple-600',
-      iconColor: 'text-white',
-      trend: { value: '+5%', type: 'up' as const, color: 'text-green-600' }
-    },
-    {
-      label: 'ATIVAS',
-      value: activeFundings,
-      icon: <Activity className="w-8 h-8" />,
-      iconBg: 'bg-gradient-to-br from-green-500 to-green-600',
-      iconColor: 'text-white',
-      trend: { value: '+12%', type: 'up' as const, color: 'text-green-600' }
-    },
-    {
-      label: 'INATIVAS',
-      value: inactiveFundings,
-      icon: <div className="w-8 h-8 rounded-full bg-white shadow-inner"></div>,
-      iconBg: 'bg-gradient-to-br from-red-500 to-red-600',
-      iconColor: 'text-white',
-      trend: { value: '-2%', type: 'down' as const, color: 'text-red-600' }
-    },
-    {
-      label: 'TAXA MÉDIA',
-      value: `${averageFee}%`,
-      icon: <Percent className="w-8 h-8" />,
-      iconBg: 'bg-gradient-to-br from-blue-500 to-blue-600',
-      iconColor: 'text-white'
-    }
+    { label: 'TOTAL', value: state.total, icon: <Wallet className="w-8 h-8" />, iconBg: 'bg-gradient-to-br from-purple-500 to-purple-600', iconColor: 'text-white', trend: { value: '+5%', type: 'up' as const, color: 'text-green-600' } },
+    { label: 'ATIVAS', value: activeFundings, icon: <Activity className="w-8 h-8" />, iconBg: 'bg-gradient-to-br from-green-500 to-green-600', iconColor: 'text-white', trend: { value: '+12%', type: 'up' as const, color: 'text-green-600' } },
+    { label: 'INATIVAS', value: inactiveFundings, icon: <div className="w-8 h-8 rounded-full bg-white shadow-inner"></div>, iconBg: 'bg-gradient-to-br from-red-500 to-red-600', iconColor: 'text-white', trend: { value: '-2%', type: 'down' as const, color: 'text-red-600' } },
+    { label: 'TAXA MÉDIA', value: `${averageFee}%`, icon: <Percent className="w-8 h-8" />, iconBg: 'bg-gradient-to-br from-blue-500 to-blue-600', iconColor: 'text-white' },
   ]
 
-  // Filters configuration
   const filters = {
-    search: {
-      placeholder: 'Buscar por nome, código ou email...',
-      value: state.search,
-      onChange: handleSearch
-    },
+    search: { placeholder: 'Buscar por nome, código ou email...', value: state.search, onChange: handleSearch },
     buttons: [
-      {
-        label: 'Ativas',
-        active: state.statusFilter === 'active',
-        onClick: () => handleStatusFilter('active')
-      },
-      {
-        label: 'Inativas',
-        active: state.statusFilter === 'inactive',
-        onClick: () => handleStatusFilter('inactive')
-      }
+      { label: 'Ativas', active: state.statusFilter === 'active', onClick: () => handleStatusFilter('active') },
+      { label: 'Inativas', active: state.statusFilter === 'inactive', onClick: () => handleStatusFilter('inactive') },
     ]
   }
 
-  // Actions configuration
   const actions = [
-    {
-      label: 'Novo Funding',
-      icon: <Plus className="w-4 h-4" />,
-      onClick: () => router.push('/fundings/new'),
-      variant: 'default' as const
-    }
+    { label: 'Novo Funding', icon: <Plus className="w-4 h-4" />, onClick: () => router.push('/fundings/new'), variant: 'default' as const },
   ]
 
   return (
@@ -265,9 +181,7 @@ export default function FundingsPage() {
       >
         <CardHeader>
           <CardTitle className="text-xl font-semibold text-gray-900">Fundings Cadastradas</CardTitle>
-          <CardDescription>
-            Lista completa de empresas de funding com informações detalhadas e controles de gestão
-          </CardDescription>
+          <CardDescription>Lista completa de empresas de funding com informações detalhadas e controles de gestão</CardDescription>
         </CardHeader>
         <CardContent className="p-0">
           {state.loading ? (
@@ -460,11 +374,7 @@ export default function FundingsPage() {
         onClose={handleCloseDeleteModal}
         onConfirm={handleConfirmDelete}
         title="Excluir Funding"
-        description={
-          deleteModal.funding 
-            ? `Tem certeza que deseja excluir a funding "${deleteModal.funding.name}"? Esta ação não pode ser desfeita e todos os dados relacionados serão permanentemente removidos.`
-            : ''
-        }
+        description={deleteModal.funding ? `Tem certeza que deseja excluir a funding "${deleteModal.funding.name}"? Esta ação não pode ser desfeita e todos os dados relacionados serão permanentemente removidos.` : ''}
         confirmText="Excluir Funding"
         cancelText="Cancelar"
         variant="danger"

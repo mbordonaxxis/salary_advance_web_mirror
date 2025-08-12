@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import MainLayout from '@/components/layout/main-layout'
 import { useAuthStore } from '@/stores/auth-store'
-import { mockAPI } from '@/lib/mock-data'
+import { fundingService } from '@/lib/client'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -57,9 +57,9 @@ export default function FundingPerformancePage() {
         historyResponse,
         monthlyResponse
       ] = await Promise.all([
-        mockAPI.funding.getPerformance(),
-        mockAPI.funding.getInvestmentHistory(),
-        mockAPI.funding.getMonthlyPerformance()
+        fundingService.getPerformance(),
+        fundingService.getInvestmentHistory(),
+        fundingService.getMonthlyPerformance()
       ])
 
       setPerformance(performanceResponse.data)

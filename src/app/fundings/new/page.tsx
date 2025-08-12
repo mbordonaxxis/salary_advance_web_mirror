@@ -8,7 +8,7 @@ import { useAuthStore } from '@/stores/auth-store'
 import { Funding } from '@/types'
 import { Wallet } from 'lucide-react'
 import FundingForm from '@/components/forms/funding-form'
-import { mockAPI } from '@/lib/mock-data'
+import { fundingsAPI } from '@/lib/client'
 
 export default function NewFundingPage() {
   const router = useRouter()
@@ -31,7 +31,7 @@ export default function NewFundingPage() {
 
   const handleSave = async (fundingData: Funding) => {
     try {
-      await mockAPI.fundings.create(fundingData)
+      await fundingsAPI.create(fundingData as any)
       router.push('/fundings')
     } catch (error) {
       console.error('Erro ao criar funding:', error)

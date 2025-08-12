@@ -19,7 +19,7 @@ import {
   AlertCircle
 } from 'lucide-react'
 import { Company } from '@/types'
-import { mockAPI } from '@/lib/mock-data'
+import { companiesAPI } from '@/lib/client'
 
 interface CompanyFormProps {
   company?: Company | null
@@ -180,10 +180,10 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
 
       if (company) {
         // Edit existing company
-        savedCompany = await mockAPI.companies.update(company.id, formData)
+        savedCompany = await companiesAPI.update(company.id, formData)
       } else {
         // Create new company
-        savedCompany = await mockAPI.companies.create(formData)
+        savedCompany = await companiesAPI.create(formData)
       }
 
       onSave(savedCompany)
