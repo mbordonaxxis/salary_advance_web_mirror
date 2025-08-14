@@ -48,16 +48,39 @@ export default function CNABUploadPage() {
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('all')
+  const [page, setPage] = useState(1)
+  const pageSize = 10
+  const [total, setTotal] = useState(0)
 
   useEffect(() => {
     loadFiles()
-  }, [])
+  }, [page])
 
   const loadFiles = async () => {
     setLoading(true)
     try {
-      const response: any = await cnabAPI.list()
-      setFiles(((response as any).data || response) as CNABFile[])
+      const response: any = await cnabAPI.list({ page, page_size: pageSize, status: statusFilter, search: searchTerm })
+      const raw = Array.isArray(response?.items) ? response.items : (Array.isArray(response) ? response : (response?.data || []))
+      const mapStatus = (s: string): string => {
+        const v = (s || '').toLowerCase()
+        if (v === 'received') return 'uploaded'
+        if (v === 'completed') return 'processed'
+        if (v === 'error') return 'failed'
+        return v || 'uploaded'
+      }
+      const mapped = (raw as any[]).map((f: any) => ({
+        id: f.id ?? f.ID ?? '',
+        filename: f.filename ?? f.Filename ?? '',
+        status: mapStatus(f.status ?? f.Status ?? ''),
+        total_records: f.record_count ?? f.total_records ?? 0,
+        processed_records: f.processed_records ?? 0,
+        failed_records: f.failed_records ?? 0,
+        created_at: f.created_at ?? f.uploaded_at ?? f.UploadedAt ?? f.CreatedAt ?? null,
+        processed_at: f.processed_at ?? f.ProcessedAt ?? null,
+        operation_type: f.operation_type ?? f.OperationType ?? 'payroll',
+      })) as CNABFile[]
+      setFiles(mapped)
+      setTotal(response?.total ?? mapped.length)
     } catch (error) {
       console.error('Erro ao carregar arquivos:', error)
       toast.error('Erro ao carregar histórico de arquivos')
@@ -217,6 +240,8 @@ export default function CNABUploadPage() {
     
     return matchesSearch && matchesStatus
   })
+  const totalPages = Math.max(1, Math.ceil((filteredFiles.length ? total : total) / pageSize))
+  const pagedFiles = filteredFiles
 
   return (
     <MainLayout>
@@ -470,56 +495,19 @@ export default function CNABUploadPage() {
                       type="text"
                       placeholder="Buscar arquivo..."
                       value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
+                      onChange={(e) => { setSearchTerm(e.target.value); setPage(1) }}
                       className="pl-10 pr-4 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     />
                   </div>
                   
                   <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      onClick={() => setStatusFilter('all')}
-                      className={`px-3 py-2 rounded-lg font-medium transition-all duration-200 ${
-                        statusFilter === 'all'
-                          ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/25 hover:bg-blue-700'
-                          : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 hover:border-gray-300'
-                      }`}
-                    >
-                      Todos
-                    </Button>
-                    <Button
-                      size="sm"
-                      onClick={() => setStatusFilter('processed')}
-                      className={`px-3 py-2 rounded-lg font-medium transition-all duration-200 ${
-                        statusFilter === 'processed'
-                          ? 'bg-green-600 text-white shadow-lg shadow-green-500/25 hover:bg-green-700'
-                          : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 hover:border-gray-300'
-                      }`}
-                    >
-                      Processados
-                    </Button>
-                    <Button
-                      size="sm"
-                      onClick={() => setStatusFilter('processing')}
-                      className={`px-3 py-2 rounded-lg font-medium transition-all duration-200 ${
-                        statusFilter === 'processing'
-                          ? 'bg-amber-600 text-white shadow-lg shadow-amber-500/25 hover:bg-amber-700'
-                          : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 hover:border-gray-300'
-                      }`}
-                    >
-                      Processando
-                    </Button>
-                    <Button
-                      size="sm"
-                      onClick={() => setStatusFilter('failed')}
-                      className={`px-3 py-2 rounded-lg font-medium transition-all duration-200 ${
-                        statusFilter === 'failed'
-                          ? 'bg-red-600 text-white shadow-lg shadow-red-500/25 hover:bg-red-700'
-                          : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 hover:border-gray-300'
-                      }`}
-                    >
-                      Falhas
-                    </Button>
+                    <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1) }} className="px-3 py-2 border border-gray-200 rounded-lg text-sm">
+                      <option value="all">Todos</option>
+                      <option value="uploaded">Enviado</option>
+                      <option value="processing">Processando</option>
+                      <option value="processed">Processado</option>
+                      <option value="failed">Falhou</option>
+                    </select>
                   </div>
                 </div>
               </div>
@@ -570,7 +558,7 @@ export default function CNABUploadPage() {
                         </tr>
                       </thead>
                       <tbody className="bg-white divide-y divide-gray-200">
-                        {filteredFiles.map((file) => (
+                        {pagedFiles.map((file) => (
                           <tr key={file.id} className="hover:bg-gray-50 transition-colors duration-200">
                             <td className="px-6 py-5 whitespace-nowrap">
                               <div className="flex items-center space-x-3">
@@ -652,6 +640,13 @@ export default function CNABUploadPage() {
                         ))}
                       </tbody>
                     </table>
+                  </div>
+                  <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200">
+                    <div className="text-sm text-gray-600">Página {page} de {totalPages} • Total: {total}</div>
+                    <div className="flex gap-2">
+                      <Button variant="outline" size="sm" disabled={page<=1} onClick={() => setPage(p => Math.max(1, p-1))}>Anterior</Button>
+                      <Button variant="outline" size="sm" disabled={page>=totalPages} onClick={() => setPage(p => Math.min(totalPages, p+1))}>Próxima</Button>
+                    </div>
                   </div>
                 </div>
               )}

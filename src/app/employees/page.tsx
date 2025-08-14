@@ -36,31 +36,77 @@ export default function EmployeesPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [deleteModal, setDeleteModal] = useState<DeleteModalState>({ isOpen: false, employee: null, loading: false })
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(10)
+  const [total, setTotal] = useState(0)
+  const [statsTotalEmployees, setStatsTotalEmployees] = useState(0)
+  const [statsActiveEmployees, setStatsActiveEmployees] = useState(0)
+  const [statsTotalPayrollAmount, setStatsTotalPayrollAmount] = useState(0)
 
   const companyId = user?.company_id || user?.tenant_id || ''
 
   useEffect(() => {
     if (companyId) loadEmployees()
     else setLoading(false)
-  }, [companyId])
+  }, [companyId, page, pageSize])
 
   useEffect(() => {
     const handleFocus = () => { if (companyId) loadEmployees() }
     window.addEventListener('focus', handleFocus)
     return () => window.removeEventListener('focus', handleFocus)
+  }, [companyId, page, pageSize])
+
+  useEffect(() => {
+    if (companyId) loadStats()
   }, [companyId])
 
   const loadEmployees = async () => {
     setLoading(true)
     setError(null)
     try {
-      const resp: any = await employeesAPI.list(companyId)
+      const resp: any = await employeesAPI.list(companyId, { page, page_size: pageSize })
       const data = toArray(resp)
       setEmployees(data as any[])
+      if (typeof resp?.total === 'number') setTotal(resp.total)
     } catch (error: any) {
       setError('Erro ao carregar funcionários')
     } finally {
       setLoading(false)
+    }
+  }
+
+  const loadStats = async () => {
+    try {
+      // Buscar primeira página para obter total geral
+      const firstResp: any = await employeesAPI.list(companyId, { page: 1, page_size: 100 })
+      const firstItems = toArray(firstResp)
+      const grandTotal = Number(firstResp?.total || firstItems.length || 0)
+      setStatsTotalEmployees(grandTotal)
+
+      // Agregar ativos e folha percorrendo páginas, se necessário
+      let activeCount = 0
+      let payrollSum = 0
+      const pageSizeAgg = 500
+      const totalPagesAgg = Math.max(1, Math.ceil(grandTotal / pageSizeAgg))
+
+      for (let p = 1; p <= totalPagesAgg; p++) {
+        const resp: any = await employeesAPI.list(companyId, { page: p, page_size: pageSizeAgg })
+        const items = toArray(resp)
+        for (const emp of items) {
+          const status = (emp as any).employment_status ?? 'active'
+          if (status === 'active') {
+            activeCount += 1
+            payrollSum += Number((emp as any).monthly_salary) || 0
+          }
+        }
+      }
+      setStatsActiveEmployees(activeCount)
+      setStatsTotalPayrollAmount(payrollSum)
+    } catch {
+      // Em caso de erro, evitar quebrar a tela e manter zeros
+      setStatsTotalEmployees(0)
+      setStatsActiveEmployees(0)
+      setStatsTotalPayrollAmount(0)
     }
   }
 
@@ -69,9 +115,21 @@ export default function EmployeesPage() {
       employee.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       employee.cpf.includes(searchTerm) ||
       employee.email.toLowerCase().includes(searchTerm.toLowerCase())
-    const matchesStatus = statusFilter === 'all' || employee.employment_status === statusFilter
+    const currentStatus = (employee as any).employment_status ?? 'active'
+    const matchesStatus = statusFilter === 'all' || currentStatus === statusFilter
     return matchesSearch && matchesStatus
   })
+
+  // Totais gerais (independentes de filtros)
+  const allActiveEmployees = employees.filter(emp => ((emp as any).employment_status ?? 'active') === 'active')
+  const allTotalEmployees = employees.length
+  const allTotalPayrollAmount = allActiveEmployees.reduce((total, emp) => total + (Number((emp as any).monthly_salary) || 0), 0)
+   
+  const safeFormatDate = (value?: string) => {
+    if (!value) return '-'
+    const d = new Date(value)
+    return isNaN(d.getTime()) ? '-' : d.toLocaleDateString('pt-BR')
+  }
 
   const handleView = (id: string) => router.push(`/employees/${id}`)
   const handleEdit = (id: string) => router.push(`/employees/${id}/edit`)
@@ -101,6 +159,8 @@ export default function EmployeesPage() {
   const formatCurrency = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2 })
   const formatDate = (dateString: string) => new Date(dateString).toLocaleDateString('pt-BR')
 
+  const noEmployeesAtAll = employees.length === 0
+
   if (user?.role !== 'COMPANY') {
     return (
       <MainLayout>
@@ -116,9 +176,9 @@ export default function EmployeesPage() {
   }
 
   const dashboardStats = [
-    { title: 'Total de Funcionários', value: filteredEmployees.length.toString(), change: { value: '+5%', type: 'up' as const }, icon: <Users className="w-6 h-6 text-white" />, bgColor: 'from-blue-500 to-indigo-600' },
-    { title: 'Funcionários Ativos', value: filteredEmployees.filter(emp => emp.employment_status === 'active').length.toString(), change: { value: '+8%', type: 'up' as const }, icon: <Users className="w-6 h-6 text-white" />, bgColor: 'from-green-500 to-emerald-600' },
-    { title: 'Folha de Pagamento', value: formatCurrency(filteredEmployees.filter(emp => emp.employment_status === 'active').reduce((total, emp) => total + emp.monthly_salary, 0)), icon: <DollarSign className="w-6 h-6 text-white" />, bgColor: 'from-emerald-500 to-green-600' },
+    { title: 'Total de Funcionários', value: (statsTotalEmployees || allTotalEmployees).toString(), change: { value: '+5%', type: 'up' as const }, icon: <Users className="w-6 h-6 text-white" />, bgColor: 'from-blue-500 to-indigo-600' },
+    { title: 'Funcionários Ativos', value: (statsActiveEmployees || allActiveEmployees.length).toString(), change: { value: '+8%', type: 'up' as const }, icon: <Users className="w-6 h-6 text-white" />, bgColor: 'from-green-500 to-emerald-600' },
+    { title: 'Folha de Pagamento', value: formatCurrency(statsTotalPayrollAmount || allTotalPayrollAmount), icon: <DollarSign className="w-6 h-6 text-white" />, bgColor: 'from-emerald-500 to-green-600' },
   ]
 
   return (
@@ -222,7 +282,7 @@ export default function EmployeesPage() {
 
           {/* Table Card */}
           <div className="bg-white rounded-2xl border border-gray-200 shadow-lg overflow-hidden">
-            <CardHeader>
+            <CardHeader className="pt-6">
               <CardTitle className="text-xl font-semibold text-gray-900">Funcionários Cadastrados</CardTitle>
               <CardDescription>
                 Lista completa de funcionários com informações detalhadas e controles de gestão
@@ -246,18 +306,19 @@ export default function EmployeesPage() {
                   </div>
                   <h3 className="text-xl font-semibold text-gray-900 mb-3">Nenhum funcionário encontrado</h3>
                   <p className="text-gray-600 mb-6 max-w-md mx-auto">
-                    {searchTerm || statusFilter !== 'all' ? 
-                      'Tente ajustar os filtros para encontrar funcionários ou limpe a busca para ver todos.' :
-                      'Comece cadastrando seu primeiro funcionário para começar a gerenciar a equipe.'
-                    }
+                    {searchTerm || statusFilter !== 'all'
+                      ? 'Tente ajustar os filtros para encontrar funcionários ou limpe a busca para ver todos.'
+                      : 'Comece cadastrando seu primeiro funcionário para começar a gerenciar a equipe.'}
                   </p>
-                  <Button 
-                    onClick={() => router.push('/employees/new')}
-                    className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white"
-                  >
-                    <Plus className="w-4 h-4 mr-2" />
-                    Cadastrar Primeiro Funcionário
-                  </Button>
+                  {noEmployeesAtAll && (
+                    <Button 
+                      onClick={() => router.push('/employees/new')}
+                      className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white"
+                    >
+                      <Plus className="w-4 h-4 mr-2" />
+                      Cadastrar Primeiro Funcionário
+                    </Button>
+                  )}
                 </div>
               ) : (
                 <div className="overflow-hidden">
@@ -314,21 +375,18 @@ export default function EmployeesPage() {
                             <td className="px-6 py-5 whitespace-nowrap">
                               <div className="space-y-1">
                                 <div className="text-sm font-medium text-gray-900">
-                                  {formatCurrency(employee.monthly_salary)}
-                                </div>
-                                <div className="text-xs text-gray-500">
-                                  PIX: {employee.pix_key}
+                                  {formatCurrency((employee as any).monthly_salary || 0)}
                                 </div>
                               </div>
                             </td>
                             <td className="px-6 py-5 whitespace-nowrap">
                               <div className="flex items-center text-sm text-gray-900">
                                 <Calendar className="w-4 h-4 text-gray-400 mr-2" />
-                                {formatDate(employee.hire_date)}
+                                {safeFormatDate((employee as any).hire_date || (employee as any).created_at)}
                               </div>
                             </td>
                             <td className="px-6 py-5 whitespace-nowrap">
-                              {getStatusBadge(employee.employment_status)}
+                              {getStatusBadge((employee as any).employment_status ?? 'active')}
                             </td>
                             <td className="px-6 py-5 whitespace-nowrap text-right">
                               <div className="flex justify-end space-x-2">
@@ -362,6 +420,32 @@ export default function EmployeesPage() {
                         ))}
                       </tbody>
                     </table>
+                  </div>
+                  <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200">
+                    <div className="text-sm text-gray-600">
+                      Página {page} de {Math.max(1, Math.ceil((total || filteredEmployees.length) / pageSize))}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="outline"
+                        disabled={page <= 1}
+                        onClick={() => setPage(p => Math.max(1, p - 1))}
+                      >Anterior</Button>
+                      <Button
+                        variant="outline"
+                        disabled={page >= Math.max(1, Math.ceil((total || filteredEmployees.length) / pageSize))}
+                        onClick={() => setPage(p => p + 1)}
+                      >Próxima</Button>
+                      <select
+                        value={pageSize}
+                        onChange={(e) => { setPage(1); setPageSize(parseInt(e.target.value, 10) || 10) }}
+                        className="ml-2 border border-gray-300 rounded-md text-sm px-2 py-1"
+                      >
+                        <option value={10}>10</option>
+                        <option value={20}>20</option>
+                        <option value={50}>50</option>
+                      </select>
+                    </div>
                   </div>
                 </div>
               )}

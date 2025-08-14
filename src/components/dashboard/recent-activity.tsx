@@ -17,11 +17,14 @@ import { formatCurrency, formatDate } from '@/lib/utils'
 
 interface ActivityItem {
   id: string
-  type: string
-  description: string
+  type?: string
+  description?: string
+  message?: string
   amount?: number
-  timestamp: string
-  user: string
+  timestamp?: string
+  created_at?: string
+  entity?: string
+  user?: string
 }
 
 interface RecentActivityProps {
@@ -92,8 +95,17 @@ export default function RecentActivity({ activities, maxItems = 8 }: RecentActiv
         ) : (
           <div className="divide-y divide-gray-100">
             {displayedActivities.map((activity, index) => {
-              const { icon: Icon, color, bgColor } = getActivityIcon(activity.type)
-              const badge = getActivityBadge(activity.type)
+              const combinedType = activity.type && activity.type.includes('_')
+                ? activity.type
+                : `${activity.type || 'activity'}${activity.entity ? `_${activity.entity}` : ''}`
+
+              const { icon: Icon, color, bgColor } = getActivityIcon(combinedType)
+              const badge = getActivityBadge(combinedType)
+
+              const description = activity.description || activity.message || combinedType
+              const when = activity.timestamp || activity.created_at || ''
+              const userName = (activity.user && activity.user.trim()) ? activity.user : 'Sistema'
+              const userInitial = userName.charAt(0).toUpperCase()
               
               return (
                 <div 
@@ -113,7 +125,7 @@ export default function RecentActivity({ activities, maxItems = 8 }: RecentActiv
                       <div className="flex items-start justify-between mb-1.5">
                         <div className="flex-1">
                           <p className="text-sm font-semibold text-gray-900 leading-tight">
-                            {activity.description}
+                            {description}
                           </p>
                           <div className="flex items-center space-x-3 mt-1.5">
                             <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${badge.color}`}>
@@ -136,15 +148,15 @@ export default function RecentActivity({ activities, maxItems = 8 }: RecentActiv
                         <div className="flex items-center space-x-2">
                           <Avatar className="w-6 h-6 border-2 border-white shadow-sm">
                             <AvatarFallback className="text-xs bg-gradient-to-br from-blue-100 to-blue-200 text-blue-700 font-semibold">
-                              {activity.user.charAt(0).toUpperCase()}
+                              {userInitial}
                             </AvatarFallback>
                           </Avatar>
                           <span className="font-medium text-gray-600">
-                            {activity.user}
+                            {userName}
                           </span>
                         </div>
                         <span className="text-gray-400 font-medium">
-                          {formatDate(activity.timestamp, 'datetime')}
+                          {when ? formatDate(when, 'datetime') : '—'}
                         </span>
                       </div>
                     </div>

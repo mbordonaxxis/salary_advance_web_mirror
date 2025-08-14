@@ -104,22 +104,22 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
   useEffect(() => {
     if (company) {
       setFormData({
-        name: company.name,
-        cnpj: company.cnpj,
-        email: company.email,
-        phone: company.phone,
-        address: company.address,
-        city: company.city,
-        state: company.state,
-        zip_code: company.zip_code,
-        advance_percentage: company.advance_percentage,
-        fee_percentage: company.fee_percentage,
-        payroll_day: company.payroll_day,
-        status: company.status,
-        responsible_name: company.responsible_name,
-        responsible_email: company.responsible_email,
-        responsible_phone: company.responsible_phone,
-        responsible_role: company.responsible_role
+        name: company.name || '',
+        cnpj: company.cnpj || '',
+        email: company.email || '',
+        phone: company.phone || '',
+        address: company.address || '',
+        city: company.city || '',
+        state: company.state || '',
+        zip_code: company.zip_code || '',
+        advance_percentage: typeof company.advance_percentage === 'number' ? company.advance_percentage : 40,
+        fee_percentage: typeof company.fee_percentage === 'number' ? company.fee_percentage : 2.5,
+        payroll_day: typeof company.payroll_day === 'number' ? company.payroll_day : 5,
+        status: (company.status as any) || 'active',
+        responsible_name: company.responsible_name || '',
+        responsible_email: company.responsible_email || '',
+        responsible_phone: company.responsible_phone || '',
+        responsible_role: company.responsible_role || ''
       })
     }
   }, [company])
@@ -203,12 +203,14 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
   }
 
   const formatCNPJ = (value: string) => {
-    const numbers = value.replace(/\D/g, '')
+    const str = (value ?? '').toString()
+    const numbers = str.replace(/\D/g, '')
     return numbers.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5')
   }
 
   const formatPhone = (value: string) => {
-    const numbers = value.replace(/\D/g, '')
+    const str = (value ?? '').toString()
+    const numbers = str.replace(/\D/g, '')
     if (numbers.length <= 10) {
       return numbers.replace(/(\d{2})(\d{4})(\d{4})/, '($1) $2-$3')
     }
@@ -216,7 +218,8 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
   }
 
   const formatZipCode = (value: string) => {
-    const numbers = value.replace(/\D/g, '')
+    const str = (value ?? '').toString()
+    const numbers = str.replace(/\D/g, '')
     return numbers.replace(/(\d{5})(\d{3})/, '$1-$2')
   }
 
@@ -307,7 +310,7 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
                 <Input
                   id="email"
                   type="email"
-                  value={formData.email}
+                  value={formData.email ?? ''}
                   onChange={(e) => handleInputChange('email', e.target.value)}
                   placeholder="contato@empresa.com"
                   className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.email ? 'border-red-300 focus:border-red-400' : ''}`}
@@ -364,7 +367,7 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
               </Label>
               <Input
                 id="address"
-                value={formData.address}
+                value={formData.address ?? ''}
                 onChange={(e) => handleInputChange('address', e.target.value)}
                 placeholder="Rua, Avenida, número"
                 className="h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200"
@@ -391,7 +394,7 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
               </Label>
               <Input
                 id="city"
-                value={formData.city}
+                value={formData.city ?? ''}
                 onChange={(e) => handleInputChange('city', e.target.value)}
                 placeholder="Nome da cidade"
                 className={`h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.city ? 'border-red-300 focus:border-red-400' : ''}`}
@@ -537,7 +540,7 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
               </Label>
               <Input
                 id="responsible_name"
-                value={formData.responsible_name}
+                value={formData.responsible_name ?? ''}
                 onChange={(e) => handleInputChange('responsible_name', e.target.value)}
                 placeholder="Nome completo"
                 className={`h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.responsible_name ? 'border-red-300 focus:border-red-400' : ''}`}
@@ -556,7 +559,7 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
               </Label>
               <Input
                 id="responsible_role"
-                value={formData.responsible_role}
+                value={formData.responsible_role ?? ''}
                 onChange={(e) => handleInputChange('responsible_role', e.target.value)}
                 placeholder="Ex: Diretor Financeiro"
                 className="h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200"
@@ -572,7 +575,7 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
                 <Input
                   id="responsible_email"
                   type="email"
-                  value={formData.responsible_email}
+                  value={formData.responsible_email ?? ''}
                   onChange={(e) => handleInputChange('responsible_email', e.target.value)}
                   placeholder="responsavel@empresa.com"
                   className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.responsible_email ? 'border-red-300 focus:border-red-400' : ''}`}

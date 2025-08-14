@@ -6,7 +6,7 @@ import MainLayout from '@/components/layout/main-layout'
 import FormLayout from '@/components/layout/form-layout'
 import { useAuthStore } from '@/stores/auth-store'
 import { Funding } from '@/types'
-import { mockAPI } from '@/lib/mock-data'
+import { fundingsAPI } from '@/lib/client'
 import { Wallet } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import FundingForm from '@/components/forms/funding-form'
@@ -29,8 +29,8 @@ export default function EditFundingPage({ params }: EditFundingPageProps) {
       try {
         setLoading(true)
         const resolvedParams = await params
-        const fundingData = await mockAPI.fundings.get(resolvedParams.id)
-        setFunding(fundingData)
+        const resp: any = await fundingsAPI.get(resolvedParams.id)
+        setFunding(resp?.data || resp)
       } catch (err: any) {
         setError(err.message || 'Erro ao carregar funding')
       } finally {
@@ -44,7 +44,7 @@ export default function EditFundingPage({ params }: EditFundingPageProps) {
   const handleSave = async (fundingData: Funding) => {
     try {
       const resolvedParams = await params
-      await mockAPI.fundings.update(resolvedParams.id, fundingData)
+      await fundingsAPI.update(resolvedParams.id, fundingData)
       router.push('/fundings')
     } catch (error) {
       console.error('Erro ao atualizar funding:', error)

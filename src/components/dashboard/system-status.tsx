@@ -13,6 +13,8 @@ import {
   AlertTriangle,
   Activity
 } from 'lucide-react'
+import { useAuthStore } from '@/stores/auth-store'
+import { dashboardAdminAPI } from '@/lib/client'
 
 interface SystemStatus {
   service: string
@@ -22,48 +24,49 @@ interface SystemStatus {
 }
 
 export default function SystemStatus() {
-  const [systemStatus, setSystemStatus] = useState<SystemStatus[]>([
-    {
-      service: 'API Principal',
-      status: 'online',
-      lastCheck: 'Há 1min',
-      responseTime: '124ms'
-    },
-    {
-      service: 'Base de Dados',
-      status: 'online',
-      lastCheck: 'Há 1min',
-      responseTime: '199ms'
-    },
-    {
-      service: 'CNAB',
-      status: 'online',
-      lastCheck: 'Há 3min',
-      responseTime: '175ms'
-    },
-    {
-      service: 'Pagamentos',
-      status: 'warning',
-      lastCheck: 'Há 5min',
-      responseTime: '194ms'
-    }
-  ])
-
+  const { user } = useAuthStore()
+  const [systemStatus, setSystemStatus] = useState<SystemStatus[]>([])
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date())
 
-  useEffect(() => {
-    // Simular atualizações periódicas do status
-    const interval = setInterval(() => {
-      setSystemStatus(prev => prev.map(status => ({
-        ...status,
-        lastCheck: `Há ${Math.floor(Math.random() * 5) + 1}min`,
-        responseTime: `${Math.floor(Math.random() * 200) + 10}ms`
-      })))
-      setLastUpdated(new Date())
-    }, 30000) // Atualiza a cada 30 segundos
+  const mapUpDown = (value: any): 'online' | 'offline' => {
+    return String(value).toLowerCase() === 'up' ? 'online' : 'offline'
+  }
 
+  useEffect(() => {
+    const load = async () => {
+      try {
+        if (user?.role === 'ADMIN') {
+          const resp = await dashboardAdminAPI.getSystemStatus()
+          const now = new Date()
+          const items: SystemStatus[] = [
+            { service: 'BFF', status: mapUpDown(resp?.bff), lastCheck: now.toLocaleTimeString('pt-BR') },
+            { service: 'API SalaryAdvance', status: mapUpDown(resp?.salary_advance_api), lastCheck: now.toLocaleTimeString('pt-BR') },
+            { service: 'Base de Dados', status: mapUpDown(resp?.db), lastCheck: now.toLocaleTimeString('pt-BR') },
+            { service: 'Kafka', status: mapUpDown(resp?.kafka), lastCheck: now.toLocaleTimeString('pt-BR') },
+            { service: 'S3', status: mapUpDown(resp?.s3), lastCheck: now.toLocaleTimeString('pt-BR') },
+          ]
+          setSystemStatus(items)
+          setLastUpdated(now)
+        } else {
+          // Fallback simples para não ADMIN
+          setSystemStatus([
+            { service: 'Portal Web', status: 'online', lastCheck: new Date().toLocaleTimeString('pt-BR'), responseTime: '—' }
+          ])
+          setLastUpdated(new Date())
+        }
+      } catch {
+        // Em erro, manter estado mínimo
+        setSystemStatus([
+          { service: 'Status indisponível', status: 'offline', lastCheck: new Date().toLocaleTimeString('pt-BR') }
+        ])
+        setLastUpdated(new Date())
+      }
+    }
+    load()
+
+    const interval = setInterval(load, 30000)
     return () => clearInterval(interval)
-  }, [])
+  }, [user])
 
   const getStatusIcon = (status: SystemStatus['status']) => {
     switch (status) {
@@ -107,12 +110,12 @@ export default function SystemStatus() {
   const getServiceIcon = (service: string) => {
     if (service.includes('API')) return <Wifi className="w-3 h-3 text-blue-600" />
     if (service.includes('Base de Dados')) return <Database className="w-3 h-3 text-purple-600" />
-    if (service.includes('CNAB')) return <Activity className="w-3 h-3 text-green-600" />
-    if (service.includes('Pagamentos')) return <Shield className="w-3 h-3 text-orange-600" />
+    if (service.includes('Kafka')) return <Activity className="w-3 h-3 text-green-600" />
+    if (service.includes('S3')) return <Shield className="w-3 h-3 text-orange-600" />
     return <Settings className="w-3 h-3 text-gray-600" />
   }
 
-  const overallStatus = systemStatus.every(s => s.status === 'online') 
+  const overallStatus = systemStatus.length > 0 && systemStatus.every(s => s.status === 'online') 
     ? 'online' 
     : systemStatus.some(s => s.status === 'offline') 
     ? 'offline' 
@@ -140,8 +143,6 @@ export default function SystemStatus() {
         </div>
       </CardHeader>
       <CardContent className="space-y-2.5 h-[calc(100%-80px)] overflow-y-auto">
-        
-        {/* Status Geral */}
         <div className="flex items-center justify-between p-2 bg-white/60 rounded-lg border border-white/40">
           <div className="flex items-center gap-2">
             <div className={`w-2 h-2 rounded-full ${
@@ -158,7 +159,6 @@ export default function SystemStatus() {
           </Badge>
         </div>
 
-        {/* Serviços Individuais */}
         <div className="space-y-1">
           {systemStatus.map((status, index) => (
             <div key={index} className="flex items-center justify-between p-2 bg-white/40 rounded-lg border border-white/30 hover:bg-white/60 transition-all duration-200">
@@ -167,7 +167,7 @@ export default function SystemStatus() {
                 <div>
                   <p className="text-xs font-medium text-gray-900">{status.service}</p>
                   <p className="text-xs text-gray-600">
-                    {status.lastCheck} • {status.responseTime}
+                    {status.lastCheck}{status.responseTime ? ` • ${status.responseTime}` : ''}
                   </p>
                 </div>
               </div>
@@ -181,63 +181,14 @@ export default function SystemStatus() {
           ))}
         </div>
 
-        {/* Informações do Sistema */}
         <div className="pt-2 border-t border-white/40 space-y-1">
-          {/* Última Verificação */}
           <div className="flex items-center justify-between p-2 bg-white/40 rounded-lg border border-white/30 hover:bg-white/60 transition-all duration-200">
             <div className="flex items-center gap-2">
               <Clock className="w-3 h-3 text-blue-600" />
               <div>
                 <p className="text-xs font-medium text-gray-900">Última Verificação</p>
-                <p className="text-xs text-gray-600">Monitoramento ativo</p>
+                <p className="text-xs text-gray-600">{lastUpdated.toLocaleString('pt-BR')}</p>
               </div>
-            </div>
-            <div className="flex items-center gap-1">
-              <span className="text-xs text-gray-600">18:48</span>
-            </div>
-          </div>
-
-          {/* Versão */}
-          <div className="flex items-center justify-between p-2 bg-white/40 rounded-lg border border-white/30 hover:bg-white/60 transition-all duration-200">
-            <div className="flex items-center gap-2">
-              <Settings className="w-3 h-3 text-purple-600" />
-              <div>
-                <p className="text-xs font-medium text-gray-900">Versão</p>
-                <p className="text-xs text-gray-600">Sistema atual</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-1">
-              <span className="text-xs text-gray-600 font-mono">v2.1.0</span>
-            </div>
-          </div>
-
-          {/* Ambiente */}
-          <div className="flex items-center justify-between p-2 bg-white/40 rounded-lg border border-white/30 hover:bg-white/60 transition-all duration-200">
-            <div className="flex items-center gap-2">
-              <Database className="w-3 h-3 text-green-600" />
-              <div>
-                <p className="text-xs font-medium text-gray-900">Ambiente</p>
-                <p className="text-xs text-gray-600">Configuração</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-1">
-              <Badge className="text-xs bg-blue-100 text-blue-700 border-blue-200">
-                Desenvolvimento
-              </Badge>
-            </div>
-          </div>
-
-          {/* Uptime */}
-          <div className="flex items-center justify-between p-2 bg-white/40 rounded-lg border border-white/30 hover:bg-white/60 transition-all duration-200">
-            <div className="flex items-center gap-2">
-              <Activity className="w-3 h-3 text-orange-600" />
-              <div>
-                <p className="text-xs font-medium text-gray-900">Uptime</p>
-                <p className="text-xs text-gray-600">Disponibilidade</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-1">
-              <span className="text-xs text-gray-600 font-mono">99.9%</span>
             </div>
           </div>
         </div>

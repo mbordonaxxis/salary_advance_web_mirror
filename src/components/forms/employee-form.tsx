@@ -21,11 +21,20 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
   const [formData, setFormData] = useState({
     name: employee?.name || '',
     email: employee?.email || '',
-    cpf: employee?.cpf || '',
+    cpf: employee?.cpf ? employee.cpf.replace(/\D/g, '').replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : '',
     phone: employee?.phone || '',
     monthly_salary: employee?.monthly_salary ?? 0,
     employment_status: employee?.employment_status || 'active',
-    hire_date: employee?.hire_date || '',
+    hire_date: (() => {
+      const v = (employee as any)?.hire_date
+      if (!v) return ''
+      const d = new Date(v)
+      if (isNaN(d.getTime())) return ''
+      const yyyy = d.getFullYear()
+      const mm = String(d.getMonth() + 1).padStart(2, '0')
+      const dd = String(d.getDate()).padStart(2, '0')
+      return `${yyyy}-${mm}-${dd}`
+    })(),
     pix_key: employee?.pix_key || '',
     bank_account: employee?.bank_account || '',
     bank_agency: employee?.bank_agency || '',
@@ -62,9 +71,7 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
       newErrors.cpf = 'CPF deve estar no formato 000.000.000-00'
     }
 
-    if (!formData.phone.trim()) {
-      newErrors.phone = 'Telefone é obrigatório'
-    } else if (!/^\(\d{2}\) \d{4,5}-\d{4}$/.test(formData.phone)) {
+    if (formData.phone && formData.phone.trim() && !/^\(\d{2}\) \d{4,5}-\d{4}$/.test(formData.phone)) {
       newErrors.phone = 'Telefone deve estar no formato (00) 00000-0000'
     }
 
@@ -72,20 +79,17 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
       newErrors.monthly_salary = 'Salário deve ser maior ou igual a zero'
     }
 
-    if (!formData.hire_date) {
-      newErrors.hire_date = 'Data de contratação é obrigatória'
+    // hire_date pode ser opcional na edição; se vier, validar formato yyyy-MM-dd
+    if (formData.hire_date && !/^\d{4}-\d{2}-\d{2}$/.test(formData.hire_date)) {
+      newErrors.hire_date = 'Data de contratação inválida'
     }
 
-    if (!formData.bank_code.trim()) {
-      newErrors.bank_code = 'Código do banco é obrigatório'
+    // Campos bancários não obrigatórios
+    if (formData.bank_agency && formData.bank_agency.trim() && !/^\d{3,5}$/.test(formData.bank_agency)) {
+      newErrors.bank_agency = 'Agência inválida'
     }
-
-    if (!formData.bank_agency.trim()) {
-      newErrors.bank_agency = 'Agência é obrigatória'
-    }
-
-    if (!formData.bank_account.trim()) {
-      newErrors.bank_account = 'Conta é obrigatória'
+    if (formData.bank_account && formData.bank_account.trim() && !/^\d{5,}$/.test(formData.bank_account.replace(/\D/g, ''))) {
+      newErrors.bank_account = 'Conta inválida'
     }
 
     setErrors(newErrors)
@@ -212,7 +216,7 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
 
                   <div className="space-y-2">
                     <Label htmlFor="phone" className="text-sm font-medium text-gray-700">
-                      Telefone *
+                      Telefone
                     </Label>
                     <div className="relative">
                       <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
@@ -232,7 +236,7 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
                 <div className="grid md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="hire_date" className="text-sm font-medium text-gray-700">
-                      Data de Contratação *
+                      Data de Contratação
                     </Label>
                     <div className="relative">
                       <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
@@ -329,7 +333,7 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
                 <div className="grid md:grid-cols-3 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="bank_code" className="text-sm font-medium text-gray-700">
-                      Código do Banco *
+                      Código do Banco
                     </Label>
                     <Select value={formData.bank_code} onValueChange={(value) => handleInputChange('bank_code', value)}>
                       <SelectTrigger className="bg-white/60 border-white/20 backdrop-blur-sm focus:bg-white/80 transition-all duration-200">
@@ -350,7 +354,7 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
 
                   <div className="space-y-2">
                     <Label htmlFor="bank_agency" className="text-sm font-medium text-gray-700">
-                      Agência *
+                      Agência
                     </Label>
                     <Input
                       id="bank_agency"
@@ -364,7 +368,7 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
 
                   <div className="space-y-2">
                     <Label htmlFor="bank_account" className="text-sm font-medium text-gray-700">
-                      Conta *
+                      Conta
                     </Label>
                     <Input
                       id="bank_account"

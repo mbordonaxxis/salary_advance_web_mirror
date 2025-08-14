@@ -48,12 +48,16 @@ export default function AdvancesPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [dateFilter, setDateFilter] = useState<string>('all')
-  const [showFilters, setShowFilters] = useState(false)
+  // Paginação
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(10)
+  const [total, setTotal] = useState(0)
 
   useEffect(() => {
+    // Aguarda usuário carregado para evitar chamada dupla (sem e com company)
+    if (!user) return
     loadAdvances()
-    loadStats()
-  }, [user, statusFilter, dateFilter, searchTerm])
+  }, [user, statusFilter, dateFilter, searchTerm, page, pageSize])
 
   const toArray = (resp: any): any[] => {
     if (Array.isArray(resp)) return resp
@@ -68,44 +72,35 @@ export default function AdvancesPage() {
     return Number.isFinite(n) ? n : fallback
   }
 
+  // Cards agora usam endpoint /companies/{id}/advances/stats (totais independentes de filtros)
+  const loadStatsFromServer = async () => {
+    try {
+      const s: any = await advancesAPI.getCompanyStats()
+      setStats({
+        total: s.total || 0,
+        totalAmount: s.total_amount ?? s.totalAmount ?? 0,
+        averageAmount: s.average_amount ?? s.averageAmount ?? 0,
+        approvalRate: s.approval_rate ?? s.approvalRate ?? 0,
+        pending: s.pending ?? 0,
+        totalFees: s.total_fees ?? s.totalFees ?? 0,
+      } as any)
+    } catch (e) {
+      // mantém silencioso; cards ficam ocultos se stats nulas
+    }
+  }
+
   const loadAdvances = async () => {
     setLoading(true)
     try {
-      const params: any = {
-        status: statusFilter,
-        search: searchTerm
-      }
-
-      if (user?.role === 'COMPANY' && user.tenant_id) {
-        const companyId = user.tenant_id.startsWith('tenant-') ? user.tenant_id.replace('tenant-', '') : user.tenant_id
-        params.company_id = companyId
-      } else if (user?.role === 'FUNDING' && user.tenant_id) {
-        const fundingId = user.tenant_id.startsWith('tenant-') ? user.tenant_id.replace('tenant-', '') : user.tenant_id
-        params.funding_id = fundingId
-      }
-
-      if (dateFilter !== 'all') {
-        const now = new Date()
-        switch (dateFilter) {
-          case 'today':
-            params.date_from = new Date(now.setHours(0, 0, 0, 0)).toISOString()
-            params.date_to = new Date(now.setHours(23, 59, 59, 999)).toISOString()
-            break
-          case 'week':
-            const weekAgo = new Date()
-            weekAgo.setDate(weekAgo.getDate() - 7)
-            params.date_from = weekAgo.toISOString()
-            break
-          case 'month':
-            const monthAgo = new Date()
-            monthAgo.setMonth(monthAgo.getMonth() - 1)
-            params.date_from = monthAgo.toISOString()
-            break
-        }
-      }
-
+      const params: any = { page, page_size: pageSize }
+      // Não enviar company_id nos params: o path já usa a company do usuário
       const response: any = await advancesAPI.list(params)
-      setAdvances(toArray(response) as any[])
+      const items = toArray(response) as any[]
+      if (typeof response?.total === 'number') setTotal(response.total)
+
+      // Backend já envia employee_name, employee_cpf e monthly_salary no próprio item
+      setAdvances(items as any[])
+      loadStatsFromServer()
     } catch (error) {
       console.error('Erro ao carregar adiantamentos:', error)
       toast.error('Erro ao carregar adiantamentos')
@@ -113,23 +108,8 @@ export default function AdvancesPage() {
       setLoading(false)
     }
   }
-
-  const loadStats = async () => {
-    try {
-      const params: any = {}
-      if (user?.role === 'COMPANY' && user.tenant_id) {
-        const companyId = user.tenant_id.startsWith('tenant-') ? user.tenant_id.replace('tenant-', '') : user.tenant_id
-        params.company_id = companyId
-      } else if (user?.role === 'FUNDING' && user.tenant_id) {
-        const fundingId = user.tenant_id.startsWith('tenant-') ? user.tenant_id.replace('tenant-', '') : user.tenant_id
-        params.funding_id = fundingId
-      }
-      const response: any = await advancesAPI.getStats(params)
-      setStats((response as any).data || response)
-    } catch (error) {
-      console.error('Erro ao carregar estatísticas:', error)
-    }
-  }
+ 
+  // Removido fetch remoto de stats (/advances/stats). Cards são calculados localmente.
 
   const handleApprove = async (advanceId: string) => {
     setApprovingAdvanceId(advanceId)
@@ -146,7 +126,7 @@ export default function AdvancesPage() {
       setShowApproveModal(false)
       setApprovingAdvanceId(null)
       loadAdvances()
-      loadStats()
+      // loadStats() // Stats são calculados localmente
     } catch (error: any) {
       toast.error(error.message || 'Erro ao aprovar adiantamento')
     } finally {
@@ -170,7 +150,7 @@ export default function AdvancesPage() {
       setRejectionReason('')
       setRejectingAdvanceId(null)
       loadAdvances()
-      loadStats()
+      // loadStats() // Stats são calculados localmente
     } catch (error: any) {
       toast.error(error.message || 'Erro ao rejeitar adiantamento')
     } finally {
@@ -203,7 +183,9 @@ export default function AdvancesPage() {
       processing: 'Processando',
       completed: 'Concluído',
       rejected: 'Rejeitado',
-      failed: 'Falhou'
+      failed: 'Falhou',
+      paid: 'Pago',
+      settled: 'Liquidado',
     }
     return labels[status as keyof typeof labels] || 'Pendente'
   }
@@ -229,7 +211,9 @@ export default function AdvancesPage() {
       processing: { label: 'Processando', className: 'bg-purple-100 text-purple-800', icon: Loader },
       completed: { label: 'Concluído', className: 'bg-green-100 text-green-800', icon: CheckCircle },
       rejected: { label: 'Rejeitado', className: 'bg-red-100 text-red-800', icon: XCircle },
-      failed: { label: 'Falhou', className: 'bg-red-100 text-red-800', icon: AlertTriangle }
+      failed: { label: 'Falhou', className: 'bg-red-100 text-red-800', icon: AlertTriangle },
+      paid: { label: 'Pago', className: 'bg-emerald-100 text-emerald-800', icon: CheckCircle },
+      settled: { label: 'Liquidado', className: 'bg-slate-100 text-slate-800', icon: CheckCircle },
     }
     
     const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.pending
@@ -258,10 +242,79 @@ export default function AdvancesPage() {
     })
   }
 
-  const canApproveReject = (advance: SalaryAdvance) => {
-    return user?.role === 'COMPANY' && advance.status === 'pending'
+  const canApproveReject = (advance: any) => {
+    const roleOk = (user?.role || '').toUpperCase() === 'COMPANY'
+    const statusOk = (advance._status || '').toLowerCase() === 'pending'
+    return roleOk && statusOk
   }
 
+  const getEmployeeName = (a: any) => a.employee_name || a.employeeName || a.employee_full_name || a.employeeFullName || a.employee?.name || a.name || '-'
+  const getEmployeeCPF = (a: any) => a.employee_cpf || a.employeeCPF || a.employee?.cpf || a.cpf || '-'
+  const getMonthlySalary = (a: any) => safeNumber(a.monthly_salary ?? a.employee_monthly_salary ?? a.employee?.monthly_salary ?? a.salary ?? a.employee_salary, 0)
+  const getAdvancePercentage = (a: any) => {
+    const salary = getMonthlySalary(a)
+    const amount = safeNumber(a.amount, 0)
+    if (!salary || salary <= 0) return 0
+    return (amount / salary) * 100
+  }
+  const normalizeStatus = (s: any) => {
+    const v = String(s || '').trim().toLowerCase()
+    if (['pendente', 'pending'].includes(v)) return 'pending'
+    if (['aprovado', 'approved'].includes(v)) return 'approved'
+    if (['processando', 'processing'].includes(v)) return 'processing'
+    if (['concluído', 'concluido', 'completed'].includes(v)) return 'completed'
+    if (['rejeitado', 'rejected'].includes(v)) return 'rejected'
+    if (['falhou', 'failed'].includes(v)) return 'failed'
+    if (['pago', 'paid'].includes(v)) return 'paid'
+    if (['liquidado', 'settled'].includes(v)) return 'settled'
+    return v
+  }
+
+  // Normalização e filtros client-side (sem afetar cards)
+  const normalized = (advances || []).map(a => ({
+    ...a,
+    _name: getEmployeeName(a),
+    _cpf: getEmployeeCPF(a),
+    _salary: getMonthlySalary(a),
+    _pct: getAdvancePercentage(a),
+    _status: normalizeStatus((a as any).status),
+  }))
+
+  const matchesSearch = (a: any) => {
+    const q = searchTerm.trim().toLowerCase()
+    if (!q) return true
+    return (
+      a._name.toLowerCase().includes(q) ||
+      a._cpf.toLowerCase().includes(q) ||
+      String(a.id).toLowerCase().includes(q)
+    )
+  }
+  const matchesStatus = (a: any) => statusFilter === 'all' || a._status === statusFilter
+  const matchesDate = (a: any) => {
+    if (dateFilter === 'all') return true
+    const ts = new Date(a.requested_at).getTime()
+    const now = new Date()
+    if (dateFilter === 'today') {
+      const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+      const end = start + 24 * 60 * 60 * 1000 - 1
+      return ts >= start && ts <= end
+    }
+    if (dateFilter === 'week') {
+      const start = new Date(now)
+      start.setDate(start.getDate() - 7)
+      return ts >= start.getTime()
+    }
+    if (dateFilter === 'month') {
+      const start = new Date(now)
+      start.setMonth(start.getMonth() - 1)
+      return ts >= start.getTime()
+    }
+    return true
+  }
+  const filtered = normalized.filter(a => matchesSearch(a) && matchesStatus(a) && matchesDate(a))
+  const totalPages = Math.max(1, Math.ceil((total || filtered.length) / pageSize))
+  const paged = filtered
+ 
   return (
     <MainLayout>
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/50">
@@ -293,17 +346,8 @@ export default function AdvancesPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setShowFilters(!showFilters)}
-                  className="border-gray-200 hover:border-gray-300 hover:bg-gray-50"
-                >
-                  <Filter className="w-4 h-4 mr-2" />
-                  Filtros
-                </Button>
-                
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => { loadAdvances(); loadStats() }}
+                  onClick={() => { loadAdvances(); // loadStats() // Stats são calculados localmente
+                  }}
                   disabled={loading}
                   className="border-gray-200 hover:border-gray-300 hover:bg-gray-50"
                 >
@@ -393,59 +437,57 @@ export default function AdvancesPage() {
             </div>
           )}
 
-          {/* Filters Panel */}
-          {showFilters && (
-            <Card className="bg-white/80 backdrop-blur-sm border-white/20 shadow-lg shadow-blue-500/5">
-              <CardHeader>
-                <CardTitle>Filtros Avançados</CardTitle>
-                <CardDescription>
-                  Refine sua busca por adiantamentos
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {/* Search */}
-                  <div className="relative">
-                    <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-                    <input
-                      type="text"
-                      placeholder="Buscar por funcionário, CPF ou ID..."
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      className="pl-10 pr-4 py-2 w-full border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    />
-                  </div>
-
-                  {/* Status Filter */}
-                  <select
-                    value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value)}
-                    className="px-4 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  >
-                    <option value="all">Todos os Status</option>
-                    <option value="pending">Pendentes</option>
-                    <option value="approved">Aprovados</option>
-                    <option value="processing">Processando</option>
-                    <option value="completed">Concluídos</option>
-                    <option value="rejected">Rejeitados</option>
-                    <option value="failed">Falharam</option>
-                  </select>
-
-                  {/* Date Filter */}
-                  <select
-                    value={dateFilter}
-                    onChange={(e) => setDateFilter(e.target.value)}
-                    className="px-4 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  >
-                    <option value="all">Todos os Períodos</option>
-                    <option value="today">Hoje</option>
-                    <option value="week">Última Semana</option>
-                    <option value="month">Último Mês</option>
-                  </select>
+          {/* Filters (sempre visíveis) */}
+          <Card className="bg-white/80 backdrop-blur-sm border-white/20 shadow-lg shadow-blue-500/5">
+            <CardHeader>
+              <CardTitle>Filtros</CardTitle>
+              <CardDescription>Refine sua busca por adiantamentos</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {/* Search */}
+                <div className="relative">
+                  <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                  <input
+                    type="text"
+                    placeholder="Buscar por funcionário, CPF ou ID..."
+                    value={searchTerm}
+                    onChange={(e) => { setSearchTerm(e.target.value); setPage(1) }}
+                    className="pl-10 pr-4 py-2 w-full border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  />
                 </div>
-              </CardContent>
-            </Card>
-          )}
+
+                {/* Status Filter */}
+                <select
+                  value={statusFilter}
+                  onChange={(e) => { setStatusFilter(e.target.value); setPage(1) }}
+                  className="px-4 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="all">Todos os Status</option>
+                  <option value="pending">Pendentes</option>
+                  <option value="approved">Aprovados</option>
+                  <option value="processing">Processando</option>
+                  <option value="completed">Concluídos</option>
+                  <option value="rejected">Rejeitados</option>
+                  <option value="failed">Falharam</option>
+                  <option value="paid">Pagos</option>
+                  <option value="settled">Liquidados</option>
+                </select>
+
+                {/* Date Filter */}
+                <select
+                  value={dateFilter}
+                  onChange={(e) => { setDateFilter(e.target.value); setPage(1) }}
+                  className="px-4 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="all">Todos os Períodos</option>
+                  <option value="today">Hoje</option>
+                  <option value="week">Última Semana</option>
+                  <option value="month">Último Mês</option>
+                </select>
+              </div>
+            </CardContent>
+          </Card>
 
           {/* Advances Table */}
           <Card className="bg-white/80 backdrop-blur-sm border-white/20 shadow-lg shadow-blue-500/5">
@@ -454,7 +496,7 @@ export default function AdvancesPage() {
                 <div>
                   <CardTitle>Lista de Adiantamentos</CardTitle>
                   <CardDescription>
-                    {advances.length} adiantamento(s) encontrado(s)
+                    {total || filtered.length} adiantamento(s) no total
                   </CardDescription>
                 </div>
                 
@@ -470,7 +512,7 @@ export default function AdvancesPage() {
                   <div className="inline-block animate-spin rounded-full h-12 w-12 border-4 border-blue-600 border-t-transparent"></div>
                   <p className="mt-4 text-gray-600 text-lg">Carregando adiantamentos...</p>
                 </div>
-              ) : advances.length === 0 ? (
+              ) : filtered.length === 0 ? (
                 <div className="p-12 text-center">
                   <DollarSign className="w-16 h-16 text-gray-400 mx-auto mb-4" />
                   <h3 className="text-lg font-semibold text-gray-900 mb-2">
@@ -510,7 +552,7 @@ export default function AdvancesPage() {
                         </tr>
                       </thead>
                       <tbody className="bg-white divide-y divide-gray-200">
-                        {advances.map((advance) => (
+                        {paged.map((advance: any) => (
                           <tr key={advance.id} className="hover:bg-gray-50 transition-colors duration-200">
                             <td className="px-6 py-5 whitespace-nowrap">
                               <div className="flex items-center space-x-3">
@@ -519,10 +561,10 @@ export default function AdvancesPage() {
                                 </div>
                                 <div>
                                   <div className="text-sm font-medium text-gray-900">
-                                    {advance.employee_name}
+                                    {advance._name}
                                   </div>
                                   <div className="text-sm text-gray-500 font-mono">
-                                    {advance.employee_cpf}
+                                    {advance._cpf}
                                   </div>
                                 </div>
                               </div>
@@ -536,7 +578,7 @@ export default function AdvancesPage() {
                               </div>
                             </td>
                             <td className="px-6 py-5 whitespace-nowrap">
-                              {getStatusBadge(advance.status)}
+                              {getStatusBadge(advance._status)}
                             </td>
                             <td className="px-6 py-5 whitespace-nowrap">
                               <div className="text-sm text-gray-900">
@@ -545,10 +587,10 @@ export default function AdvancesPage() {
                             </td>
                             <td className="px-6 py-5 whitespace-nowrap">
                               <div className="text-sm font-medium text-gray-900">
-                                {safeNumber(advance.advance_percentage).toFixed(1)}%
+                                {advance._pct.toFixed(1)}%
                               </div>
                               <div className="text-xs text-gray-500">
-                                de {formatCurrency(safeNumber(advance.monthly_salary))}
+                                de {formatCurrency(advance._salary)}
                               </div>
                             </td>
                             <td className="px-6 py-5 whitespace-nowrap text-right">
@@ -608,6 +650,30 @@ export default function AdvancesPage() {
                         ))}
                       </tbody>
                     </table>
+                  </div>
+                  <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200">
+                    <div className="text-sm text-gray-600">Página {page} de {Math.max(1, Math.ceil((total || filtered.length) / pageSize))} • Total: {total || filtered.length}</div>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="outline"
+                        disabled={page <= 1}
+                        onClick={() => setPage(p => Math.max(1, p - 1))}
+                      >Anterior</Button>
+                      <Button
+                        variant="outline"
+                        disabled={page >= Math.max(1, Math.ceil((total || filtered.length) / pageSize))}
+                        onClick={() => setPage(p => p + 1)}
+                      >Próxima</Button>
+                      <select
+                        value={pageSize}
+                        onChange={(e) => { setPage(1); setPageSize(parseInt(e.target.value, 10) || 10) }}
+                        className="ml-2 border border-gray-300 rounded-md text-sm px-2 py-1"
+                      >
+                        <option value={10}>10</option>
+                        <option value={20}>20</option>
+                        <option value={50}>50</option>
+                      </select>
+                    </div>
                   </div>
                 </div>
               )}

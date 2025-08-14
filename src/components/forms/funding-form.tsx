@@ -54,13 +54,13 @@ export default function FundingForm({ funding, onSave, onCancel, loading }: Fund
   useEffect(() => {
     if (funding) {
       setFormData({
-        name: funding.name,
-        code: funding.code,
-        advance_fee: funding.advance_fee,
-        status: funding.status,
-        contact_email: funding.contact_email,
-        contact_phone: funding.contact_phone,
-        bns_funding_id: funding.bns_funding_id
+        name: funding.name || '',
+        code: (funding.code || '').toString().toUpperCase(),
+        advance_fee: typeof funding.advance_fee === 'number' ? funding.advance_fee : 3.0,
+        status: (funding.status as any) || 'active',
+        contact_email: funding.contact_email || '',
+        contact_phone: funding.contact_phone || '',
+        bns_funding_id: typeof funding.bns_funding_id === 'number' ? funding.bns_funding_id : undefined,
       })
     }
   }, [funding])
@@ -134,7 +134,8 @@ export default function FundingForm({ funding, onSave, onCancel, loading }: Fund
   }
 
   const formatPhone = (value: string) => {
-    const numbers = value.replace(/\D/g, '')
+    const str = (value ?? '').toString()
+    const numbers = str.replace(/\D/g, '')
     if (numbers.length <= 10) {
       return numbers.replace(/(\d{2})(\d{4})(\d{4})/, '($1) $2-$3')
     }
@@ -142,8 +143,7 @@ export default function FundingForm({ funding, onSave, onCancel, loading }: Fund
   }
 
   const handleCodeChange = (value: string) => {
-    // Auto-uppercase and remove invalid characters
-    const cleanCode = value.toUpperCase().replace(/[^A-Z0-9]/g, '')
+    const cleanCode = (value ?? '').toString().toUpperCase().replace(/[^A-Z0-9]/g, '')
     handleInputChange('code', cleanCode)
   }
 
@@ -177,7 +177,7 @@ export default function FundingForm({ funding, onSave, onCancel, loading }: Fund
               </Label>
               <Input
                 id="name"
-                value={formData.name}
+                value={formData.name ?? ''}
                 onChange={(e) => handleInputChange('name', e.target.value)}
                 placeholder="Digite o nome do funding"
                 className={`h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.name ? 'border-red-300 focus:border-red-400' : ''}`}
@@ -198,7 +198,7 @@ export default function FundingForm({ funding, onSave, onCancel, loading }: Fund
                 <Code className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
                 <Input
                   id="code"
-                  value={formData.code}
+                  value={formData.code ?? ''}
                   onChange={(e) => handleCodeChange(e.target.value)}
                   placeholder="FUNDING001"
                   maxLength={10}
@@ -320,7 +320,7 @@ export default function FundingForm({ funding, onSave, onCancel, loading }: Fund
                 <Input
                   id="contact_email"
                   type="email"
-                  value={formData.contact_email}
+                  value={formData.contact_email ?? ''}
                   onChange={(e) => handleInputChange('contact_email', e.target.value)}
                   placeholder="contato@funding.com"
                   className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.contact_email ? 'border-red-300 focus:border-red-400' : ''}`}

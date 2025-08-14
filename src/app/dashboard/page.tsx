@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import MainLayout from '@/components/layout/main-layout'
 import { useAuthStore } from '@/stores/auth-store'
-import { dashboardAPI, fundingService } from '@/lib/client'
+import { dashboardAdminAPI, dashboardCompanyAPI, dashboardFundingAPI } from '@/lib/client'
 import {
   MonthlyAdvancesChart,
   TopEmployees,
@@ -38,19 +38,23 @@ export default function DashboardPage() {
   const { user } = useAuthStore()
   const router = useRouter()
   
-  // Estados para os dados dos gráficos
   const [monthlyData, setMonthlyData] = useState<any[]>([])
   const [topEmployees, setTopEmployees] = useState<any[]>([])
   const [departmentStatus, setDepartmentStatus] = useState<any[]>([])
   const [recentActivity, setRecentActivity] = useState<any[]>([])
 
-  // Estados específicos para FUNDING
-  const [fundingPerformance, setFundingPerformance] = useState<any>(null)
+  // FUNDING
+  const [fundingStats, setFundingStats] = useState<any>(null)
   const [fundingCompanies, setFundingCompanies] = useState<any[]>([])
-  const [monthlyPerformance, setMonthlyPerformance] = useState<any[]>([])
+  const [fundingMonthly, setFundingMonthly] = useState<any[]>([])
   const [riskAlerts, setRiskAlerts] = useState<any[]>([])
 
-  // Estados de loading
+  // COMPANY
+  const [companyStats, setCompanyStats] = useState<any>(null)
+
+  // ADMIN
+  const [adminStats, setAdminStats] = useState<any>(null)
+
   const [loadingStates, setLoadingStates] = useState({
     monthly: true,
     performance: true,
@@ -60,83 +64,105 @@ export default function DashboardPage() {
 
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date())
 
-  // Carregar dados do dashboard
   useEffect(() => {
-    const loadDashboardData = async () => {
-      try {
-        const [stats] = await Promise.all([
-          dashboardAPI.getStats(),
-        ])
-        const departmentData = [
-          { department: 'TI', approved: 45, pending: 8, rejected: 3 },
-          { department: 'RH', approved: 32, pending: 5, rejected: 2 },
-          { department: 'Financeiro', approved: 28, pending: 4, rejected: 1 },
-          { department: 'Vendas', approved: 38, pending: 6, rejected: 2 },
-          { department: 'Marketing', approved: 24, pending: 3, rejected: 1 }
-        ]
-        setMonthlyData([])
-        setTopEmployees([])
-        setDepartmentStatus(departmentData)
-        setRecentActivity([])
-        setLoadingStates({ monthly: false, performance: false, employees: false, activity: false })
-        setLastUpdated(new Date())
-      } catch (error) {
-        console.warn('Dashboard: fallback sem dados.', error)
-        setMonthlyData([])
-        setTopEmployees([])
-        setDepartmentStatus([])
-        setRecentActivity([])
-        setLoadingStates({ monthly: false, performance: false, employees: false, activity: false })
-        setLastUpdated(new Date())
-      }
-    }
-
-    const loadFundingData = async () => {
-      if (user?.role === 'FUNDING') {
-        try {
-          const [performanceResponse, companiesResponse, monthlyResponse, alertsResponse] = await Promise.all([
-            fundingService.getPerformance(),
-            fundingService.getCompanies(),
-            fundingService.getMonthlyPerformance(),
-            fundingService.getRiskAlerts(),
-          ])
-          setFundingPerformance(performanceResponse.data)
-          setFundingCompanies(companiesResponse.data)
-          setMonthlyPerformance(monthlyResponse.data)
-          setRiskAlerts(alertsResponse.data)
-        } catch (error) {
-          console.error('Erro ao carregar dados do funding:', error)
-        }
-      }
-    }
-
-    // Somente ADMIN chama estatísticas globais
-    if (user?.role === 'ADMIN') {
-      loadDashboardData()
-    } else if (user?.role === 'FUNDING') {
-      loadFundingData()
-    } else if (user?.role === 'COMPANY') {
-      // COMPANY: não chama endpoint inexistente; apenas finaliza loadings
-      setLoadingStates({ monthly: false, performance: false, employees: false, activity: false })
-      setMonthlyData([])
-      setTopEmployees([])
+    const loadAdmin = async () => {
+      const [stats, monthly, top, activity] = await Promise.all([
+        dashboardAdminAPI.getStats(),
+        dashboardAdminAPI.getMonthly({ months: 12 }),
+        dashboardAdminAPI.getTopCompanies({ limit: 10 }),
+        dashboardAdminAPI.getRecentActivity({ limit: 10 }),
+      ])
+      setAdminStats(stats)
+      setMonthlyData(monthly)
       setDepartmentStatus([])
-      setRecentActivity([])
-      setLastUpdated(new Date())
+      setTopEmployees([])
+      setRecentActivity(activity)
     }
+
+    const loadCompany = async () => {
+      const [stats, monthly, top, activity] = await Promise.all([
+        dashboardCompanyAPI.getStats(),
+        dashboardCompanyAPI.getMonthly({ months: 12 }),
+        dashboardCompanyAPI.getTopEmployees({ limit: 10 }),
+        dashboardCompanyAPI.getRecentActivity({ limit: 10 }),
+      ])
+      setCompanyStats(stats)
+      setMonthlyData(monthly)
+      setTopEmployees(top)
+      setRecentActivity(activity)
+      setDepartmentStatus([])
+    }
+
+    const loadFunding = async () => {
+      const [stats, monthly, companies, activity] = await Promise.all([
+        dashboardFundingAPI.getStats(),
+        dashboardFundingAPI.getMonthly({ months: 12 }),
+        dashboardFundingAPI.getCompanies({ limit: 10 }),
+        dashboardFundingAPI.getRecentActivity({ limit: 10 }),
+      ])
+      setFundingStats(stats)
+      setFundingMonthly(monthly)
+      setFundingCompanies(companies)
+      setRecentActivity(activity)
+      setRiskAlerts([])
+    }
+
+    const run = async () => {
+      try {
+        if (user?.role === 'ADMIN') await loadAdmin()
+        if (user?.role === 'COMPANY') await loadCompany()
+        if (user?.role === 'FUNDING') await loadFunding()
+      } catch (e) {
+        console.warn('Erro ao carregar dados do dashboard:', e)
+      } finally {
+        setLoadingStates({ monthly: false, performance: false, employees: false, activity: false })
+        setLastUpdated(new Date())
+      }
+    }
+
+    if (!user) return
+    run()
   }, [user])
 
   const handleRefresh = async () => {
-    setLoadingStates({
-      monthly: true,
-      performance: true,
-      employees: true,
-      activity: true
-    })
-
-    await Promise.all([])
-    setLoadingStates({ monthly: false, performance: false, employees: false, activity: false })
-    setLastUpdated(new Date())
+    setLoadingStates({ monthly: true, performance: true, employees: true, activity: true })
+    try {
+      if (user?.role === 'ADMIN') {
+        const [stats, monthly, activity] = await Promise.all([
+          dashboardAdminAPI.getStats(),
+          dashboardAdminAPI.getMonthly({ months: 12 }),
+          dashboardAdminAPI.getRecentActivity({ limit: 10 }),
+        ])
+        setAdminStats(stats)
+        setMonthlyData(monthly)
+        setRecentActivity(activity)
+      }
+      if (user?.role === 'COMPANY') {
+        const [stats, monthly, activity] = await Promise.all([
+          dashboardCompanyAPI.getStats(),
+          dashboardCompanyAPI.getMonthly({ months: 12 }),
+          dashboardCompanyAPI.getRecentActivity({ limit: 10 }),
+        ])
+        setCompanyStats(stats)
+        setMonthlyData(monthly)
+        setRecentActivity(activity)
+      }
+      if (user?.role === 'FUNDING') {
+        const [stats, monthly, companies, activity] = await Promise.all([
+          dashboardFundingAPI.getStats(),
+          dashboardFundingAPI.getMonthly({ months: 12 }),
+          dashboardFundingAPI.getCompanies({ limit: 10 }),
+          dashboardFundingAPI.getRecentActivity({ limit: 10 }),
+        ])
+        setFundingStats(stats)
+        setFundingMonthly(monthly)
+        setFundingCompanies(companies)
+        setRecentActivity(activity)
+      }
+    } finally {
+      setLoadingStates({ monthly: false, performance: false, employees: false, activity: false })
+      setLastUpdated(new Date())
+    }
   }
 
   const formatLastUpdated = (date: Date) => {
@@ -149,29 +175,8 @@ export default function DashboardPage() {
     })
   }
 
-  const getWelcomeMessage = () => {
-    const hour = new Date().getHours()
-    if (hour < 12) return 'Bom dia'
-    if (hour < 18) return 'Boa tarde'
-    return 'Boa noite'
-  }
-
-  const getRoleLabel = () => {
-    switch (user?.role) {
-      case 'ADMIN':
-        return 'Administrador AxxisPay'
-      case 'COMPANY':
-        return 'Empresa'
-      case 'FUNDING':
-        return 'Funding Partner'
-      default:
-        return user?.role || 'Usuário'
-    }
-  }
-
   useEffect(() => {
     if (!user) {
-      console.log('❌ Dashboard - No user found, redirecting to login')
       router.replace('/login')
     }
   }, [user, router])
@@ -199,11 +204,8 @@ export default function DashboardPage() {
                 </div>
                 <div>
                   <h1 className="text-2xl font-bold text-gray-900">
-                    {getWelcomeMessage()}, {user.name}!
+                    Dashboard
                   </h1>
-                  <p className="text-gray-600 text-sm">
-                    {getRoleLabel()} • Dashboard
-                  </p>
                   <p className="text-xs text-gray-500 flex items-center gap-2 mt-1">
                     <Calendar className="w-3 h-3" />
                     Última atualização: {formatLastUpdated(lastUpdated)}
@@ -211,20 +213,11 @@ export default function DashboardPage() {
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <Button
-                  onClick={handleRefresh}
-                  variant="outline"
-                  size="sm"
-                  className="bg-white border-gray-200 hover:bg-gray-50"
-                  disabled={Object.values(loadingStates).some(loading => loading)}
-                >
-                  <RotateCw className={`w-4 h-4 mr-2 ${Object.values(loadingStates).some(loading => loading) ? 'animate-spin' : ''}`} />
+                <Button onClick={handleRefresh} variant="outline" size="sm" className="bg-white border-gray-200 hover:bg-gray-50" disabled={Object.values(loadingStates).some(Boolean)}>
+                  <RotateCw className={`w-4 h-4 mr-2 ${Object.values(loadingStates).some(Boolean) ? 'animate-spin' : ''}`} />
                   Atualizar
                 </Button>
-                <Button 
-                  size="sm"
-                  className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-lg shadow-blue-500/25"
-                >
+                <Button size="sm" className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-lg shadow-blue-500/25">
                   <Download className="w-4 h-4 mr-2" />
                   Exportar Relatório
                 </Button>
@@ -232,128 +225,35 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <StatsCards />
+          {/* Cards dinâmicos por papel */}
+          {user.role === 'ADMIN' && (
+            <StatsCards roleOverride="ADMIN" admin={adminStats} />
+          )}
+          {user.role === 'COMPANY' && (
+            <StatsCards roleOverride="COMPANY" company={companyStats} />
+          )}
+          {user.role === 'FUNDING' && (
+            <StatsCards roleOverride="FUNDING" funding={fundingStats} />
+          )}
 
-          {user?.role === 'FUNDING' ? (
+          {user.role === 'FUNDING' ? (
             <>
-              {/* Cards FUNDING */}
-              {fundingPerformance && (
+              {fundingStats && (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <Card className="bg-gradient-to-br from-green-50 to-emerald-50 border border-green-200/50 shadow-lg">
-                    <CardContent className="p-4">
-                      <div className="flex items-center justify-between mb-3">
-                        <div className="w-10 h-10 bg-green-500 rounded-lg flex items-center justify-center">
-                          <TrendingUp className="w-5 h-5 text-white" />
-                        </div>
-                        <span className="text-xs font-medium text-green-600 bg-green-100 px-2 py-1 rounded-full">
-                          +{fundingPerformance.roi.toFixed(1)}%
-                        </span>
-                      </div>
-                      <p className="text-sm text-gray-600 mb-1">ROI Total</p>
-                      <p className="text-2xl font-bold text-gray-900">
-                        {fundingPerformance.roi.toFixed(1)}%
-                      </p>
-                    </CardContent>
-                  </Card>
-
-                  <Card className="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200/50 shadow-lg">
-                    <CardContent className="p-4">
-                      <div className="flex items-center justify-between mb-3">
-                        <div className="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center">
-                          <Wallet className="w-5 h-5 text-white" />
-                        </div>
-                        <span className="text-xs font-medium text-blue-600 bg-blue-100 px-2 py-1 rounded-full">
-                          Investido
-                        </span>
-                      </div>
-                      <p className="text-sm text-gray-600 mb-1">Total Investido</p>
-                      <p className="text-2xl font-bold text-gray-900">
-                        R$ {(fundingPerformance.totalInvested / 1000000).toFixed(1)}M
-                      </p>
-                    </CardContent>
-                  </Card>
-
-                  <Card className="bg-gradient-to-br from-purple-50 to-violet-50 border border-purple-200/50 shadow-lg">
-                    <CardContent className="p-4">
-                      <div className="flex items-center justify-between mb-3">
-                        <div className="w-10 h-10 bg-purple-500 rounded-lg flex items-center justify-center">
-                          <BarChart3 className="w-5 h-5 text-white" />
-                        </div>
-                        <span className="text-xs font-medium text-purple-600 bg-purple-100 px-2 py-1 rounded-full">
-                          Ativos
-                        </span>
-                      </div>
-                      <p className="text-sm text-gray-600 mb-1">Adiantamentos Ativos</p>
-                      <p className="text-2xl font-bold text-gray-900">
-                        {fundingPerformance.activeAdvances}
-                      </p>
-                    </CardContent>
-                  </Card>
-
-                  <Card className="bg-gradient-to-br from-orange-50 to-amber-50 border border-orange-200/50 shadow-lg">
-                    <CardContent className="p-4">
-                      <div className="flex items-center justify-between mb-3">
-                        <div className="w-10 h-10 bg-orange-500 rounded-lg flex items-center justify-center">
-                          <Eye className="w-5 h-5 text-white" />
-                        </div>
-                        <span className="text-xs font-medium text-orange-600 bg-orange-100 px-2 py-1 rounded-full">
-                          {fundingPerformance.defaultRate.toFixed(1)}%
-                        </span>
-                      </div>
-                      <p className="text-sm text-gray-600 mb-1">Taxa de Inadimplência</p>
-                      <p className="text-2xl font-bold text-gray-900">
-                        {fundingPerformance.defaultRate.toFixed(1)}%
-                      </p>
-                    </CardContent>
-                  </Card>
+                  {/* Cards já cobertos por StatsCards; esta grade pode ser removida ou mantida como complementar */}
                 </div>
               )}
 
-              {/* Gráficos FUNDING */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <ROIPerformanceChart data={monthlyPerformance} />
-                <InvestmentReturnChart data={monthlyPerformance} />
+                <ROIPerformanceChart data={fundingMonthly} />
+                <InvestmentReturnChart data={fundingMonthly} />
                 <CompanyRiskChart companies={fundingCompanies} />
-                <AdvancesVolumeChart data={monthlyPerformance} />
+                <AdvancesVolumeChart data={fundingMonthly} />
                 <TopCompaniesChart companies={fundingCompanies} />
               </div>
-
-              {/* Alertas de Risco */}
-              {riskAlerts.length > 0 && (
-                <Card className="bg-white/40 backdrop-blur-sm border border-white/20 shadow-lg">
-                  <CardHeader>
-                    <CardTitle className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-                      <Eye className="w-5 h-5 text-orange-500" />
-                      Alertas de Risco
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-3">
-                      {riskAlerts.slice(0, 5).map((alert) => (
-                        <div key={alert.id} className="flex items-center justify-between p-3 bg-white/60 rounded-lg border border-gray-200/50">
-                          <div className="flex items-center gap-3">
-                            <div className={`w-3 h-3 rounded-full ${
-                              alert.severity === 'high' ? 'bg-red-500' :
-                              alert.severity === 'medium' ? 'bg-yellow-500' : 'bg-green-500'
-                            }`}></div>
-                            <div>
-                              <p className="font-medium text-gray-900">{alert.company_name}</p>
-                              <p className="text-sm text-gray-600">{alert.message}</p>
-                            </div>
-                          </div>
-                          <Button size="sm" variant="outline">
-                            Resolver
-                          </Button>
-                        </div>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
             </>
           ) : (
             <>
-              {/* Conteúdo padrão para ADMIN/COMPANY (placeholder minimalista) */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <MonthlyAdvancesChart data={monthlyData} />
                 <Card className="bg-white border border-gray-100 shadow-sm">

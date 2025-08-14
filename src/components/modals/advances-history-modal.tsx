@@ -35,8 +35,15 @@ export default function AdvancesHistoryModal({ isOpen, onClose, employee }: Adva
     const load = async () => {
       if (employee && isOpen) {
         const response: any = await advancesAPI.list({ employee_id: employee.id })
-        const data = (response as any).data || response
-        setAdvances(data)
+        const toArray = (resp: any): any[] => {
+          if (Array.isArray(resp)) return resp
+          if (Array.isArray(resp?.data)) return resp.data
+          if (Array.isArray(resp?.items)) return resp.items
+          if (Array.isArray(resp?.data?.items)) return resp.data.items
+          return []
+        }
+        const data = toArray(response)
+        setAdvances(data as any[])
       }
     }
     load()
@@ -111,14 +118,15 @@ export default function AdvancesHistoryModal({ isOpen, onClose, employee }: Adva
     })
   }
 
-  const filteredAdvances = advances.filter(advance => {
+  const list = Array.isArray(advances) ? advances : []
+  const filteredAdvances = list.filter(advance => {
     return statusFilter === 'all' || advance.status === statusFilter
   })
 
-  const totalAdvances = advances.length
-  const totalAmount = advances.reduce((sum, advance) => sum + advance.total_amount, 0)
-  const approvedAdvances = advances.filter(advance => advance.status === 'approved' || advance.status === 'completed').length
-  const rejectedAdvances = advances.filter(advance => advance.status === 'rejected').length
+  const totalAdvances = list.length
+  const totalAmount = list.reduce((sum, advance) => sum + (Number((advance as any).total_amount) || 0), 0)
+  const approvedAdvances = list.filter(advance => advance.status === 'approved' || advance.status === 'completed').length
+  const rejectedAdvances = list.filter(advance => advance.status === 'rejected').length
 
   if (!employee) return null
 

@@ -35,8 +35,10 @@ export default function EditEmployeePage() {
         return
       }
       
-      const response = await employeesAPI.get('comp-1', params.id as string) as any
-      const foundEmployee = response.data
+      const companyId = (user as any)?.company_id || (user as any)?.tenant_id
+      if (!companyId) return
+      const response = await employeesAPI.get(companyId, params.id as string) as any
+      const foundEmployee = response?.data ?? response
       
       console.log('🔍 EditEmployeePage - Funcionário encontrado:', foundEmployee)
       console.log('🔍 EditEmployeePage - User:', user)
@@ -76,13 +78,9 @@ export default function EditEmployeePage() {
   const handleSave = async (data: Partial<Employee>) => {
     try {
       setIsLoading(true)
-      
-      // Usar a API mock para atualizar o funcionário
-      await employeesAPI.update('comp-1', params.id as string, data)
-      
-      console.log('Funcionário atualizado:', { id: params.id, ...data })
-      
-      // Redirecionar para a visualização após salvar
+      const companyId = (user as any)?.company_id || (user as any)?.tenant_id
+      if (!companyId) throw new Error('CompanyId não encontrado')
+      await employeesAPI.update(companyId, params.id as string, data)
       router.push(`/employees/${params.id}`)
     } catch (error) {
       console.error('Erro ao atualizar funcionário:', error)

@@ -45,8 +45,10 @@ export default function EmployeeDetailsPage() {
     
     try {
       setLoading(true)
-      const response = await employeesAPI.get('comp-1', params.id as string) as any
-      const foundEmployee = response.data
+      const companyId = (user as any)?.company_id || (user as any)?.tenant_id
+      if (!companyId) return
+      const response = await employeesAPI.get(companyId, params.id as string) as any
+      const foundEmployee = response?.data ?? response
       if (foundEmployee && user?.role === 'COMPANY' && user?.company_id) {
         if (foundEmployee.company_id !== user.company_id) {
           router.push('/employees')

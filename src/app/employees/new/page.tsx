@@ -17,20 +17,16 @@ export default function NewEmployeePage() {
   const handleSave = async (data: Partial<Employee>) => {
     try {
       setIsLoading(true)
-      
-      // Usar a API mock para criar o funcionário
       const { employeesAPI } = await import('@/lib/api')
       const { user } = useAuthStore.getState()
-      
-      const newEmployee = await employeesAPI.create('comp-1', {
+      const companyId = (user as any)?.company_id || (user as any)?.tenant_id
+      if (!companyId) throw new Error('CompanyId não encontrado')
+      const newEmployee = await employeesAPI.create(companyId, {
         ...data,
-        company_id: 'comp-1',
-        tenant_id: 'comp-1'
+        company_id: companyId,
+        tenant_id: companyId,
       })
-      
       console.log('Funcionário criado:', newEmployee)
-      
-      // Redirecionar para a lista após salvar
       router.push('/employees')
     } catch (error) {
       console.error('Erro ao salvar funcionário:', error)

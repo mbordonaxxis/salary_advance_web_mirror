@@ -89,10 +89,17 @@ class APIClient {
         headers[key] = value
       })
     }
+
+    // Se for FormData, não definir Content-Type (o browser define com boundary)
+    const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData
+    if (isFormData && headers['Content-Type']) {
+      delete headers['Content-Type']
+    }
     
-    // Add authorization header
+    // Add authorization header (padronizar em lowercase para evitar duplicado)
     if (token) {
-      headers.Authorization = `Bearer ${token}`
+      headers['authorization'] = `Bearer ${token}`
+      if ((headers as any)['Authorization']) delete (headers as any)['Authorization']
     }
     
     // Add tenant header (usar do usuário quando disponível)
@@ -106,38 +113,12 @@ class APIClient {
       
       // Handle 401 - Token expired
       if (response.status === 401) {
-        const refreshToken = tokenManager.getRefreshToken()
-        if (refreshToken) {
-          try {
-            const refreshResponse = await this.refreshAuthToken(refreshToken)
-            tokenManager.setToken(refreshResponse.token)
-            tokenManager.setRefreshToken(refreshResponse.refresh_token)
-            
-            // Retry original request with new token
-            headers.Authorization = `Bearer ${refreshResponse.token}`
-            const retryResponse = await fetch(url, { ...options, headers: headers as HeadersInit })
-            
-            if (!retryResponse.ok) {
-              throw new Error(`HTTP ${retryResponse.status}: ${retryResponse.statusText}`)
-            }
-            
-            return await retryResponse.json()
-          } catch (refreshError) {
-            // Refresh failed, redirect to login
-            tokenManager.clearTokens()
-            if (typeof window !== 'undefined') {
-              window.location.href = '/login'
-            }
-            throw refreshError
-          }
-        } else {
-          // No refresh token, redirect to login
-          tokenManager.clearTokens()
-          if (typeof window !== 'undefined') {
-            window.location.href = '/login'
-          }
-          throw new Error('Authentication required')
-        }
+        let message = '401 Unauthorized'
+        try {
+          const data = await response.json()
+          if (data?.message) message = data.message
+        } catch {}
+        throw new Error(message)
       }
       
       if (!response.ok) {
@@ -226,24 +207,8 @@ class APIClient {
       })
     }
     
-    const token = tokenManager.getToken()
-    const user = tokenManager.getUser()
-    
-    const headers: Record<string, string> = {}
-    
-    if (token) {
-      headers.Authorization = `Bearer ${token}`
-    }
-    
-    if (user && (user.role === 'COMPANY' || user.role === 'FUNDING') && (user as any).tenant_id) {
-      headers['x-tenantId'] = (user as any).tenant_id
-    } else {
-      headers['x-tenantId'] = this.tenantId
-    }
-    
     return this.request<T>(endpoint, {
       method: 'POST',
-      headers: headers as HeadersInit,
       body: formData,
     })
   }
@@ -261,8 +226,8 @@ export const realAPI = {
 
 // Domain adapters (reais)
 export const employeesAPI = {
-  list(companyId: string) {
-    return http.get(`/companies/${companyId}/employees`)
+  list(companyId: string, params?: { page?: number; page_size?: number }) {
+    return http.get(`/companies/${companyId}/employees`, params as any)
   },
   get(companyId: string, employeeId: string) {
     return http.get(`/companies/${companyId}/employees/${employeeId}`)
@@ -333,6 +298,12 @@ export const advancesAPI = {
     // Fallback para perfis sem company_id: retorna vazio
     return []
   },
+  async getCompanyStats() {
+    const user = tokenManager.getUser() as any
+    const companyId = (user && user.company_id) ? user.company_id : (user && user.tenant_id) ? user.tenant_id : undefined
+    if (!companyId) return { total: 0, totalAmount: 0, averageAmount: 0, approvalRate: 0, pending: 0 }
+    return http.get(`/companies/${companyId}/advances/stats`)
+  },
   get(id: string) {
     // Não há rota genérica mapeada no backend; manter assinatura por compatibilidade
     return http.get(`/advances/${id}`)
@@ -342,14 +313,6 @@ export const advancesAPI = {
   },
   reject(id: string, reason: string) {
     return http.post(`/advances/${id}/reject`, { reason })
-  },
-  async getStats(params?: Record<string, any>) {
-    // Não há rota explícita de stats no back; retornar vazio para não quebrar tela
-    try {
-      return await http.get('/advances/stats', params)
-    } catch {
-      return { total: 0, totalAmount: 0, averageAmount: 0, approvalRate: 0, pending: 0 }
-    }
   },
 }
 
@@ -362,9 +325,101 @@ export const dashboardAPI = {
   },
 }
 
+// Dashboards segmentados
+export const dashboardCompanyAPI = {
+  async getStats() {
+    const user = tokenManager.getUser() as any
+    const companyId = (user && user.company_id) ? user.company_id : (user && user.tenant_id) ? user.tenant_id : TENANT_ID
+    return http.get(`/companies/${companyId}/dashboard/stats`)
+  },
+  async getMonthly(params?: { months?: number }) {
+    const user = tokenManager.getUser() as any
+    const companyId = user?.company_id || user?.tenant_id || TENANT_ID
+    return http.get(`/companies/${companyId}/dashboard/monthly`, params as any)
+  },
+  async getTopEmployees(params?: { limit?: number }) {
+    const user = tokenManager.getUser() as any
+    const companyId = user?.company_id || user?.tenant_id || TENANT_ID
+    return http.get(`/companies/${companyId}/dashboard/top-employees`, params as any)
+  },
+  async getRecentActivity(params?: { limit?: number }) {
+    const user = tokenManager.getUser() as any
+    const companyId = user?.company_id || user?.tenant_id || TENANT_ID
+    return http.get(`/companies/${companyId}/dashboard/recent-activity`, params as any)
+  },
+}
+
+export const dashboardAdminAPI = {
+  getStats() { return http.get('/admin/dashboard/stats') },
+  getMonthly(params?: { months?: number }) { return http.get('/admin/dashboard/monthly', params as any) },
+  getTopCompanies(params?: { limit?: number }) { return http.get('/admin/dashboard/top-companies', params as any) },
+  getRecentActivity(params?: { limit?: number }) { return http.get('/admin/dashboard/recent-activity', params as any) },
+  getSystemStatus() { return http.get('/admin/system/status') },
+}
+
+export const dashboardFundingAPI = {
+  getStats() {
+    const user = tokenManager.getUser() as any
+    const fundingId = user?.funding_id || user?.tenant_id || ''
+    return http.get(`/fundings/${fundingId}/dashboard/stats`)
+  },
+  getMonthly(params?: { months?: number }) {
+    const user = tokenManager.getUser() as any
+    const fundingId = user?.funding_id || user?.tenant_id || ''
+    return http.get(`/fundings/${fundingId}/dashboard/monthly`, params as any)
+  },
+  getCompanies(params?: { limit?: number }) {
+    const user = tokenManager.getUser() as any
+    const fundingId = user?.funding_id || user?.tenant_id || ''
+    return http.get(`/fundings/${fundingId}/dashboard/companies`, params as any)
+  },
+  getRecentActivity(params?: { limit?: number }) {
+    const user = tokenManager.getUser() as any
+    const fundingId = user?.funding_id || user?.tenant_id || ''
+    return http.get(`/fundings/${fundingId}/dashboard/recent-activity`, params as any)
+  },
+}
+
 export const authAPI = {
   login(email: string, password: string) {
     return http.post('/auth/login', { email, password })
+  },
+}
+
+// Employees Import (CSV)
+export const employeesImportAPI = {
+  upload(file: File) {
+    const user = tokenManager.getUser() as any
+    const companyId = (user && user.company_id) ? user.company_id : (user && user.tenant_id) ? user.tenant_id : TENANT_ID
+    return http.upload(`/companies/${companyId}/employees/upload`, file)
+  },
+  async list(params?: { page?: number; page_size?: number; }) {
+    const user = tokenManager.getUser() as any
+    const companyId = (user && user.company_id) ? user.company_id : (user && user.tenant_id) ? user.tenant_id : TENANT_ID
+    const resp: any = await http.get(`/companies/${companyId}/employees/import/files`, params as any)
+    const rawItems = Array.isArray(resp?.items) ? resp.items : (Array.isArray(resp) ? resp : (resp?.data || []))
+    const mapStatus = (s: string): string => {
+      const v = (s || '').toLowerCase()
+      if (v === 'received') return 'uploaded'
+      return v || 'uploaded'
+    }
+    const items = (rawItems as any[]).map((f: any) => ({
+      id: f.id ?? f.ID ?? '',
+      filename: f.filename ?? f.Filename ?? '',
+      status: mapStatus(f.status ?? f.Status ?? ''),
+      total_records: f.total_records ?? 0,
+      processed_records: f.processed_records ?? 0,
+      failed_records: f.failed_records ?? 0,
+      created_at: f.created_at ?? f.uploaded_at ?? f.UploadedAt ?? f.CreatedAt ?? null,
+      processed_at: f.processed_at ?? ((f.status ?? f.Status) === 'processed' ? (f.updated_at ?? f.UpdatedAt ?? null) : null),
+    }))
+    return {
+      items,
+      total: resp?.total ?? items.length,
+      page: resp?.page ?? (params?.page ?? 1),
+      page_size: resp?.page_size ?? (params?.page_size ?? items.length),
+      total_pages: resp?.total_pages ?? 1,
+    }
   },
 }
 
@@ -378,17 +433,35 @@ export const cnabAPI = {
       : `/companies/${companyId}/cnab/upload`
     return http.upload(path, file)
   },
-  async list() {
+  async list(params?: { page?: number; page_size?: number; status?: string; search?: string; }) {
     const user = tokenManager.getUser() as any
     const companyId = (user && user.company_id) ? user.company_id : (user && user.tenant_id) ? user.tenant_id : TENANT_ID
-    try {
-      return await http.get(`/companies/${companyId}/cnab/files`)
-    } catch (e: any) {
-      const msg = String(e?.message || '').toLowerCase()
-      if (msg.includes('not found') || msg.includes('404')) {
-        return []
-      }
-      throw e
+    const resp: any = await http.get(`/companies/${companyId}/cnab/files`, params as any)
+    const rawItems = Array.isArray(resp?.items) ? resp.items : (Array.isArray(resp) ? resp : (resp?.data || []))
+    const mapStatus = (s: string): string => {
+      const v = (s || '').toLowerCase()
+      if (v === 'received') return 'uploaded'
+      if (v === 'completed') return 'processed'
+      if (v === 'error') return 'failed'
+      return v || 'uploaded'
+    }
+    const items = (rawItems as any[]).map((f: any) => ({
+      id: f.id ?? f.ID ?? '',
+      filename: f.filename ?? f.Filename ?? '',
+      status: mapStatus(f.status ?? f.Status ?? ''),
+      total_records: f.record_count ?? f.total_records ?? 0,
+      processed_records: f.processed_records ?? 0,
+      failed_records: f.failed_records ?? 0,
+      created_at: f.created_at ?? f.uploaded_at ?? f.UploadedAt ?? f.CreatedAt ?? null,
+      processed_at: f.processed_at ?? f.ProcessedAt ?? null,
+      operation_type: f.operation_type ?? f.OperationType ?? 'payroll',
+    }))
+    return {
+      items,
+      total: resp?.total ?? items.length,
+      page: resp?.page ?? (params?.page ?? 1),
+      page_size: resp?.page_size ?? (params?.page_size ?? items.length),
+      total_pages: resp?.total_pages ?? 1,
     }
   },
   get(id: string) {

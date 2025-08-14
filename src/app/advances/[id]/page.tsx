@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useAuthStore } from '@/stores/auth-store'
 import { advancesAPI } from '@/lib/client'
+import { employeesAPI } from '@/lib/client'
 import { SalaryAdvance } from '@/types'
 import { 
   ArrowLeft,
@@ -57,7 +58,38 @@ export default function AdvanceDetailsPage() {
     setLoading(true)
     try {
       const response: any = await advancesAPI.get(advanceId)
-      setAdvance((response as any)?.data || (response as any) || null)
+      let data: any = (response as any)?.data || (response as any) || null
+
+      // Enriquecer com dados do funcionário: nome, cpf, salário mensal
+      if (data && (!data.employee_name || !data.employee_cpf || !data.monthly_salary)) {
+        const companyId = user?.company_id || user?.tenant_id || ''
+        if (companyId && data.employee_id) {
+          try {
+            const empResp: any = await employeesAPI.get(companyId, data.employee_id)
+            const emp = (empResp && (empResp.data || empResp)) || null
+            if (emp) {
+              data = {
+                ...data,
+                employee_name: data.employee_name || emp.name || '-',
+                employee_cpf: data.employee_cpf || emp.cpf || '-',
+                monthly_salary: data.monthly_salary ?? emp.monthly_salary,
+              }
+            }
+          } catch {}
+        }
+      }
+
+      // Calcular % salário quando possível
+      const amountNum = Number.isFinite(Number(data?.amount)) ? Number(data.amount) : 0
+      const salaryNum = Number.isFinite(Number(data?.monthly_salary)) ? Number(data.monthly_salary) : 0
+      const advancePct = salaryNum > 0 ? (amountNum / salaryNum) * 100 : 0
+
+      data = {
+        ...data,
+        advance_percentage: data?.advance_percentage ?? advancePct,
+      }
+
+      setAdvance(data)
     } catch (error) {
       console.error('Erro ao carregar detalhes:', error)
       toast.error('Erro ao carregar detalhes do adiantamento')
@@ -176,7 +208,9 @@ export default function AdvanceDetailsPage() {
       processing: { label: 'Processando', className: 'bg-purple-100 text-purple-800', icon: Loader },
       completed: { label: 'Concluído', className: 'bg-green-100 text-green-800', icon: CheckCircle },
       rejected: { label: 'Rejeitado', className: 'bg-red-100 text-red-800', icon: XCircle },
-      failed: { label: 'Falhou', className: 'bg-red-100 text-red-800', icon: AlertTriangle }
+      failed: { label: 'Falhou', className: 'bg-red-100 text-red-800', icon: AlertTriangle },
+      paid: { label: 'Pago', className: 'bg-emerald-100 text-emerald-800', icon: CheckCircle },
+      settled: { label: 'Liquidado', className: 'bg-slate-100 text-slate-800', icon: CheckCircle },
     }
     
     const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.pending
@@ -199,7 +233,10 @@ export default function AdvanceDetailsPage() {
   }
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('pt-BR', {
+    if (!dateString) return '—'
+    const d = new Date(dateString)
+    if (isNaN(d.getTime())) return '—'
+    return d.toLocaleDateString('pt-BR', {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
@@ -215,7 +252,9 @@ export default function AdvanceDetailsPage() {
       processing: 'Processando',
       completed: 'Concluído',
       rejected: 'Rejeitado',
-      failed: 'Falhou'
+      failed: 'Falhou',
+      paid: 'Pago',
+      settled: 'Liquidado',
     }
     return labels[status as keyof typeof labels] || 'Pendente'
   }
@@ -378,7 +417,7 @@ export default function AdvanceDetailsPage() {
                     
                     <div>
                       <label className="text-sm font-medium text-gray-500">Data de Vencimento</label>
-                      <p className="text-lg font-semibold text-gray-900">{formatDate(advance.due_date)}</p>
+                      <p className="text-lg font-semibold text-gray-900">{formatDate((advance as any).due_date || (advance as any).payroll_deduction_date)}</p>
                     </div>
                   </div>
                   

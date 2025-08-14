@@ -69,6 +69,13 @@ const menuItems: MenuItem[] = [
     roles: ['COMPANY']
   },
   {
+    id: 'employees-upload',
+    label: 'Upload Funcionários (CSV)',
+    icon: Upload,
+    href: '/employees/upload',
+    roles: ['COMPANY']
+  },
+  {
     id: 'advances',
     label: 'Adiantamentos',
     icon: DollarSign,

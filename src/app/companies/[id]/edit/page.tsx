@@ -6,7 +6,7 @@ import MainLayout from '@/components/layout/main-layout'
 import FormLayout from '@/components/layout/form-layout'
 import { useAuthStore } from '@/stores/auth-store'
 import { Company } from '@/types'
-import { mockAPI } from '@/lib/mock-data'
+import { companiesAPI } from '@/lib/client'
 import { Building2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import CompanyForm from '@/components/forms/company-form'
@@ -29,8 +29,8 @@ export default function EditCompanyPage({ params }: EditCompanyPageProps) {
       try {
         setLoading(true)
         const resolvedParams = await params
-        const companyData = await mockAPI.companies.get(resolvedParams.id)
-        setCompany(companyData)
+        const resp: any = await companiesAPI.get(resolvedParams.id)
+        setCompany(resp?.data || resp)
       } catch (err: any) {
         setError(err.message || 'Erro ao carregar empresa')
       } finally {
@@ -44,7 +44,7 @@ export default function EditCompanyPage({ params }: EditCompanyPageProps) {
   const handleSave = async (companyData: Company) => {
     try {
       const resolvedParams = await params
-      await mockAPI.companies.update(resolvedParams.id, companyData)
+      await companiesAPI.update(resolvedParams.id, companyData)
       router.push('/companies')
     } catch (error) {
       console.error('Erro ao atualizar empresa:', error)
