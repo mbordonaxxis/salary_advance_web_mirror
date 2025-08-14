@@ -1,27 +1,19 @@
+import * as real from './api'
+import * as mock from './mock-api'
 import { USE_MOCK } from './config'
 
-// Carregamento condicional sem importar o módulo mock em SSR quando não usado
-let apiMod: any
-if (USE_MOCK) {
-	apiMod = await import('./mock-api')
-} else {
-	apiMod = await import('./api')
-}
+const mod = USE_MOCK ? mock : real
 
-export const api = apiMod
-
-// Exportar superfícies compatíveis (nomes usados pelas telas)
-export const employeesAPI = apiMod.employeesAPI
-export const companiesAPI = apiMod.companiesAPI
-export const advancesAPI = apiMod.advancesAPI
-export const fundingsAPI = apiMod.fundingsAPI
-export const dashboardAPI = apiMod.dashboardAPI
-export const dashboardCompanyAPI = apiMod.dashboardCompanyAPI
-export const dashboardAdminAPI = apiMod.dashboardAdminAPI
-export const dashboardFundingAPI = apiMod.dashboardFundingAPI
-export const authAPI = apiMod.authAPI
-export const fundingService = (apiMod as any).fundingService
-export const cnabAPI = (apiMod as any).cnabAPI
-
-// Cliente genérico (get/post/put/delete) caso necessário
-export const http = USE_MOCK ? apiMod.mockAPI : (apiMod as any).realAPI 
+export const api = mod
+export const employeesAPI = mod.employeesAPI
+export const companiesAPI = mod.companiesAPI
+export const advancesAPI = mod.advancesAPI
+export const fundingsAPI = mod.fundingsAPI
+export const dashboardAPI = (mod as any).dashboardAPI
+export const dashboardCompanyAPI = (mod as any).dashboardCompanyAPI
+export const dashboardAdminAPI = (mod as any).dashboardAdminAPI
+export const dashboardFundingAPI = (mod as any).dashboardFundingAPI
+export const authAPI = mod.authAPI
+export const fundingService = (mod as any).fundingService
+export const cnabAPI = (mod as any).cnabAPI
+export const http = (USE_MOCK ? (mock as any).mockAPI : (real as any).realAPI) 

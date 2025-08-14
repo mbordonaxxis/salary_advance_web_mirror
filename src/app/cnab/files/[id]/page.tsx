@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { useAuthStore } from '@/stores/auth-store'
-import { mockAPI } from '@/lib/mock-data'
+import { cnabAPI } from '@/lib/client'
 import { CNABFile, CNABRecord } from '@/types'
 import { 
   ArrowLeft,
@@ -46,12 +46,12 @@ export default function CNABFileDetailsPage() {
     setLoading(true)
     try {
       const [fileResponse, recordsResponse] = await Promise.all([
-        mockAPI.cnab.get(fileId),
-        mockAPI.cnab.getRecords(fileId)
+        cnabAPI.get(fileId),
+        cnabAPI.getRecords(fileId)
       ])
       
-      setFile(fileResponse.data)
-      setRecords(recordsResponse.data)
+      setFile((fileResponse as any)?.data || (fileResponse as any))
+      setRecords((recordsResponse as any)?.data || (recordsResponse as any) || [])
     } catch (error) {
       console.error('Erro ao carregar detalhes:', error)
       toast.error('Erro ao carregar detalhes do arquivo')
@@ -64,7 +64,7 @@ export default function CNABFileDetailsPage() {
     if (!file) return
 
     try {
-      await mockAPI.cnab.reprocess(file.id)
+      await cnabAPI.reprocess(file.id)
       toast.success('Arquivo enviado para reprocessamento')
       loadFileDetails(file.id)
     } catch (error: any) {
@@ -76,7 +76,7 @@ export default function CNABFileDetailsPage() {
     if (!file) return
 
     try {
-      await mockAPI.cnab.download(file.id)
+      await cnabAPI.download(file.id)
       toast.success('Download iniciado')
     } catch (error: any) {
       toast.error(error.message || 'Erro ao fazer download')

@@ -1,4 +1,4 @@
-import { APIResponse, PaginatedResponse, APIError, User, UserRole, ListCompanyResponse, CompanyResponseDTO, CompanyCreateDTO, CompanyUpdateDTO, ListFundingResponse, FundingResponseDTO, CreateFundingRequest, UpdateFundingRequest, ListEmployeeResponse, EmployeeResponseDTO, EmployeeCreateDTO, EmployeeUpdateDTO } from '@/types'
+import { APIResponse, PaginatedResponse, APIError, User, UserRole, ListCompanyResponse, CompanyResponseDTO, CompanyCreateDTO, CompanyUpdateDTO, ListFundingResponse, FundingResponseDTO, CreateFundingRequest, UpdateFundingRequest, ListEmployeeResponse, EmployeeResponseDTO, EmployeeCreateDTO, EmployeeUpdateDTO, Company, Funding } from '@/types'
 import { getFromStorage, removeFromStorage, setToStorage } from './utils'
 
 // API Configuration
@@ -248,13 +248,13 @@ export const companiesAPI = {
     return http.get('/companies', params)
   },
   get(companyId: string) {
-    return http.get(`/companies/${companyId}`)
+    return http.get<Company>(`/companies/${companyId}`)
   },
   create(data: any) {
-    return http.post('/companies', data)
+    return http.post<Company>('/companies', data)
   },
   update(companyId: string, data: any) {
-    return http.put(`/companies/${companyId}`, data)
+    return http.put<Company>(`/companies/${companyId}`, data)
   },
   delete(companyId: string) {
     return http.delete(`/companies/${companyId}`)
@@ -266,13 +266,13 @@ export const fundingsAPI = {
     return http.get('/fundings', params)
   },
   get(fundingId: string) {
-    return http.get(`/fundings/${fundingId}`)
+    return http.get<Funding>(`/fundings/${fundingId}`)
   },
   create(data: any) {
-    return http.post('/fundings', data)
+    return http.post<Funding>('/fundings', data)
   },
   update(fundingId: string, data: any) {
-    return http.put(`/fundings/${fundingId}`, data)
+    return http.put<Funding>(`/fundings/${fundingId}`, data)
   },
   delete(fundingId: string) {
     return http.delete(`/fundings/${fundingId}`)
