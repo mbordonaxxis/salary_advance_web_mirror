@@ -1,9 +1,6 @@
 import { APIResponse, PaginatedResponse, APIError, User, UserRole, ListCompanyResponse, CompanyResponseDTO, CompanyCreateDTO, CompanyUpdateDTO, ListFundingResponse, FundingResponseDTO, CreateFundingRequest, UpdateFundingRequest, ListEmployeeResponse, EmployeeResponseDTO, EmployeeCreateDTO, EmployeeUpdateDTO, Company, Funding } from '@/types'
 import { getFromStorage, removeFromStorage, setToStorage } from './utils'
-
-// API Configuration
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8082/api/v1'
-const TENANT_ID = process.env.NEXT_PUBLIC_TENANT_ID || 'a5e2a598-d165-4be7-94f9-bfd347704a7f' // INNOVA Atualizada
+import { API_BASE_URL, TENANT_ID } from './config'
 
 // Cookie utilities
 const setCookie = (name: string, value: string, days: number = 7) => {
@@ -139,7 +136,7 @@ class APIClient {
   }
 
   private async refreshAuthToken(refreshToken: string): Promise<{ token: string; refresh_token: string }> {
-    const response = await fetch(`${this.baseURL}/auth/refresh`, {
+    const response = await fetch(`${this.baseURL}/salary-advance/auth/refresh`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -382,7 +379,10 @@ export const dashboardFundingAPI = {
 
 export const authAPI = {
   login(email: string, password: string) {
-    return http.post('/auth/login', { email, password })
+    return http.post('/salary-advance/auth/login', { email, password })
+  },
+  register(data: { email: string; password: string; name: string; company_name?: string }) {
+    return http.post('/salary-advance/auth/register', data)
   },
 }
 
