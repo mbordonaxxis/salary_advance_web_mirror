@@ -1,12 +1,13 @@
 "use client"
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/stores/auth-store'
 
 export default function Home() {
   const router = useRouter()
   const { checkAuth, isAuthenticated, loading } = useAuthStore()
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     console.log('🏠 Home page mounted')
@@ -29,7 +30,11 @@ export default function Home() {
         }, 200)
       } catch (error) {
         console.error('❌ Auth check error:', error)
-        router.replace('/login')
+        setError('Erro ao verificar autenticação')
+        // Em caso de erro, redirecionar para login após um delay
+        setTimeout(() => {
+          router.replace('/login')
+        }, 2000)
       }
     }
     
@@ -37,6 +42,20 @@ export default function Home() {
   }, [checkAuth, router])
 
   console.log('🎨 Rendering home page:', { isAuthenticated, loading })
+
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-red-50 to-pink-100">
+        <div className="text-center">
+          <div className="w-12 h-12 bg-red-500 rounded-full flex items-center justify-center mx-auto mb-4">
+            <span className="text-white text-xl">!</span>
+          </div>
+          <p className="text-red-600 mb-2">Erro de autenticação</p>
+          <p className="text-gray-600 text-sm">Redirecionando para login...</p>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100">

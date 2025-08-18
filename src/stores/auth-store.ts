@@ -17,29 +17,63 @@ interface AuthState {
 
 function decodeJWT(token: string): any | null {
   try {
-    const base64Url = token.split('.')[1]
+    if (!token || typeof token !== 'string') {
+      return null
+    }
+    
+    const parts = token.split('.')
+    if (parts.length !== 3) {
+      return null
+    }
+    
+    const base64Url = parts[1]
     const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/')
-    const jsonPayload = decodeURIComponent(atob(base64).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join(''))
+    
+    // Verificar se a string base64 é válida
+    if (!base64 || base64.length === 0) {
+      return null
+    }
+    
+    const jsonPayload = decodeURIComponent(
+      atob(base64).split('').map(c => 
+        '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)
+      ).join('')
+    )
+    
     return JSON.parse(jsonPayload)
-  } catch {
+  } catch (error) {
+    console.error('Erro ao decodificar JWT:', error)
     return null
   }
 }
 
 function buildUserFromToken(token: string): any | null {
-  const claims = decodeJWT(token)
-  if (!claims) return null
-  const role = (claims.role || '').toString().toUpperCase()
-  const user = {
-    id: claims.sub || '',
-    name: claims.name || '',
-    email: claims.email || '',
-    role,
-    tenant_id: claims.tenant_id || claims.company_id || claims.funding_id || '',
-    company_id: claims.company_id || '',
-    funding_id: claims.funding_id || '',
+  try {
+    const claims = decodeJWT(token)
+    if (!claims) return null
+    
+    const role = (claims.role || '').toString().toUpperCase()
+    const user = {
+      id: claims.sub || claims.id || '',
+      name: claims.name || '',
+      email: claims.email || '',
+      role,
+      tenant_id: claims.tenant_id || claims.company_id || claims.funding_id || '',
+      company_id: claims.company_id || '',
+      funding_id: claims.funding_id || '',
+    }
+    
+    // Verificar se temos pelo menos um ID válido
+    if (!user.id) {
+      console.warn('Token não contém ID de usuário válido')
+      return null
+    }
+    
+    return user
+  } catch (error) {
+    console.error('Erro ao construir usuário do token:', error)
+    return null
   }
-  return user
 }
 
 export const useAuthStore = create<AuthState>()(persist(
@@ -79,18 +113,36 @@ export const useAuthStore = create<AuthState>()(persist(
     },
 
     checkAuth: async () => {
-      set({ loading: true })
-      const token = tokenManager.getToken()
-      let user = tokenManager.getUser()
-      if (token && !user) {
-        user = buildUserFromToken(token)
-        if (user) tokenManager.setUser(user)
+      try {
+        set({ loading: true })
+        const token = tokenManager.getToken()
+        let user = tokenManager.getUser()
+        
+        if (token && !user) {
+          try {
+            user = buildUserFromToken(token)
+            if (user) tokenManager.setUser(user)
+          } catch (error) {
+            console.error('Erro ao decodificar token:', error)
+            // Se não conseguir decodificar o token, limpar tudo
+            tokenManager.clearTokens()
+            set({ isAuthenticated: false, user: null, token: null, loading: false })
+            return
+          }
+        }
+        
+        if (!token || !user) {
+          set({ isAuthenticated: false, user: null, token: null, loading: false })
+          return
+        }
+        
+        set({ user, token, isAuthenticated: true, loading: false, error: null })
+      } catch (error) {
+        console.error('Erro na verificação de autenticação:', error)
+        // Em caso de erro, limpar estado e não quebrar a aplicação
+        tokenManager.clearTokens()
+        set({ isAuthenticated: false, user: null, token: null, loading: false, error: null })
       }
-      if (!token || !user) {
-        set({ isAuthenticated: false, user: null, token: null, loading: false })
-        return
-      }
-      set({ user, token, isAuthenticated: true, loading: false, error: null })
     },
   }),
   { name: 'auth-store' }

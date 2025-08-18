@@ -65,6 +65,17 @@ export default function DashboardPage() {
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date())
 
   useEffect(() => {
+    // Debug: mostrar informações do usuário
+    console.log('Dashboard - User info:', {
+      id: user?.id,
+      name: user?.name,
+      email: user?.email,
+      role: user?.role,
+      tenant_id: user?.tenant_id,
+      company_id: user?.company_id,
+      funding_id: user?.funding_id
+    })
+
     const loadAdmin = async () => {
       const [stats, monthly, top, activity] = await Promise.all([
         dashboardAdminAPI.getStats(),
@@ -109,9 +120,17 @@ export default function DashboardPage() {
 
     const run = async () => {
       try {
-        if (user?.role === 'ADMIN') await loadAdmin()
-        if (user?.role === 'COMPANY') await loadCompany()
-        if (user?.role === 'FUNDING') await loadFunding()
+        if (user?.role === 'ADMIN') {
+          await loadAdmin()
+        } else if (user?.role === 'COMPANY') {
+          await loadCompany()
+        } else if (user?.role === 'FUNDING') {
+          await loadFunding()
+        } else {
+          // Fallback: tentar carregar dados de company por padrão
+          console.warn('Role não reconhecido:', user?.role, '- tentando carregar dados de company')
+          await loadCompany()
+        }
       } catch (e) {
         console.warn('Erro ao carregar dados do dashboard:', e)
       } finally {
@@ -136,8 +155,7 @@ export default function DashboardPage() {
         setAdminStats(stats)
         setMonthlyData(monthly)
         setRecentActivity(activity)
-      }
-      if (user?.role === 'COMPANY') {
+      } else if (user?.role === 'COMPANY') {
         const [stats, monthly, activity] = await Promise.all([
           dashboardCompanyAPI.getStats(),
           dashboardCompanyAPI.getMonthly({ months: 12 }),
@@ -146,8 +164,7 @@ export default function DashboardPage() {
         setCompanyStats(stats)
         setMonthlyData(monthly)
         setRecentActivity(activity)
-      }
-      if (user?.role === 'FUNDING') {
+      } else if (user?.role === 'FUNDING') {
         const [stats, monthly, companies, activity] = await Promise.all([
           dashboardFundingAPI.getStats(),
           dashboardFundingAPI.getMonthly({ months: 12 }),
@@ -157,6 +174,17 @@ export default function DashboardPage() {
         setFundingStats(stats)
         setFundingMonthly(monthly)
         setFundingCompanies(companies)
+        setRecentActivity(activity)
+      } else {
+        // Fallback: tentar carregar dados de company por padrão
+        console.warn('Role não reconhecido no refresh:', user?.role, '- tentando carregar dados de company')
+        const [stats, monthly, activity] = await Promise.all([
+          dashboardCompanyAPI.getStats(),
+          dashboardCompanyAPI.getMonthly({ months: 12 }),
+          dashboardCompanyAPI.getRecentActivity({ limit: 10 }),
+        ])
+        setCompanyStats(stats)
+        setMonthlyData(monthly)
         setRecentActivity(activity)
       }
     } finally {
