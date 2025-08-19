@@ -23,8 +23,6 @@ interface TimelineStep {
 interface AdvanceTimelineProps {
   currentStatus: AdvanceStatus
   requestedAt: string
-  approvedAt?: string
-  rejectedAt?: string
   paidAt?: string
   settledAt?: string
   failedAt?: string
@@ -33,7 +31,7 @@ interface AdvanceTimelineProps {
 
 const timelineSteps: TimelineStep[] = [
   {
-    status: 'pending',
+    status: 'solicitado',
     label: 'Solicitado',
     description: 'Adiantamento solicitado pelo funcionário',
     icon: Clock,
@@ -41,15 +39,7 @@ const timelineSteps: TimelineStep[] = [
     bgColor: 'bg-blue-100'
   },
   {
-    status: 'approved',
-    label: 'Aprovado',
-    description: 'Adiantamento aprovado pela empresa',
-    icon: CheckCircle,
-    color: 'text-green-600',
-    bgColor: 'bg-green-100'
-  },
-  {
-    status: 'processing',
+    status: 'processando',
     label: 'Processando',
     description: 'Pagamento sendo processado',
     icon: Loader,
@@ -57,26 +47,26 @@ const timelineSteps: TimelineStep[] = [
     bgColor: 'bg-amber-100'
   },
   {
-    status: 'completed',
-    label: 'Concluído',
-    description: 'Adiantamento pago e liquidado',
+    status: 'pago',
+    label: 'Pago',
+    description: 'Adiantamento pago com sucesso',
     icon: DollarSign,
     color: 'text-emerald-600',
     bgColor: 'bg-emerald-100'
+  },
+  {
+    status: 'liquidado',
+    label: 'Liquidado',
+    description: 'Adiantamento liquidado na folha de pagamento',
+    icon: CheckCircle,
+    color: 'text-green-600',
+    bgColor: 'bg-green-100'
   }
 ]
 
 const errorSteps: TimelineStep[] = [
   {
-    status: 'rejected',
-    label: 'Rejeitado',
-    description: 'Adiantamento rejeitado pela empresa',
-    icon: XCircle,
-    color: 'text-red-600',
-    bgColor: 'bg-red-100'
-  },
-  {
-    status: 'failed',
+    status: 'falha',
     label: 'Falhou',
     description: 'Erro no processamento do pagamento',
     icon: AlertTriangle,
@@ -88,8 +78,6 @@ const errorSteps: TimelineStep[] = [
 export default function AdvanceTimeline({
   currentStatus,
   requestedAt,
-  approvedAt,
-  rejectedAt,
   paidAt,
   settledAt,
   failedAt,
@@ -108,24 +96,23 @@ export default function AdvanceTimeline({
 
   const getStepDate = (status: AdvanceStatus) => {
     switch (status) {
-      case 'pending': return requestedAt
-      case 'approved': return approvedAt
-      case 'rejected': return rejectedAt
-      case 'processing': return paidAt
-      case 'completed': return settledAt
-      case 'failed': return failedAt
+      case 'solicitado': return requestedAt
+      case 'processando': return paidAt
+      case 'pago': return settledAt
+      case 'liquidado': return null // No specific date for liquidado
+      case 'falha': return failedAt
       default: return null
     }
   }
 
   const isStepCompleted = (status: AdvanceStatus) => {
-    const statusOrder = ['pending', 'approved', 'processing', 'completed']
+    const statusOrder = ['solicitado', 'processando', 'pago', 'liquidado']
     const currentIndex = statusOrder.indexOf(currentStatus)
     const stepIndex = statusOrder.indexOf(status)
     
     // Handle error states
-    if (currentStatus === 'rejected' || currentStatus === 'failed') {
-      return status === 'pending' || status === currentStatus
+    if (currentStatus === 'falha') {
+      return status === 'solicitado' || status === currentStatus
     }
     
     return stepIndex <= currentIndex
@@ -136,7 +123,7 @@ export default function AdvanceTimeline({
   }
 
   // Determine which steps to show
-  const stepsToShow = currentStatus === 'rejected' || currentStatus === 'failed'
+  const stepsToShow = currentStatus === 'falha'
     ? [timelineSteps[0], ...errorSteps.filter(step => step.status === currentStatus)]
     : timelineSteps
 
@@ -201,14 +188,13 @@ export default function AdvanceTimeline({
                     step.bgColor
                   } ${step.color}`}>
                     <div className={`w-2 h-2 rounded-full mr-2 ${
-                      step.status === 'processing' ? 'animate-pulse' : ''
+                      step.status === 'processando' ? 'animate-pulse' : ''
                     } bg-current`} />
-                    {step.status === 'pending' && 'Aguardando aprovação'}
-                    {step.status === 'approved' && 'Aprovado - Aguardando pagamento'}
-                    {step.status === 'processing' && 'Processando pagamento...'}
-                    {step.status === 'completed' && 'Finalizado com sucesso'}
-                    {step.status === 'rejected' && 'Solicitação rejeitada'}
-                    {step.status === 'failed' && 'Erro no processamento'}
+                    {step.status === 'solicitado' && 'Aguardando aprovação'}
+                    {step.status === 'processando' && 'Processando pagamento...'}
+                    {step.status === 'pago' && 'Finalizado com sucesso'}
+                    {step.status === 'liquidado' && 'Liquidado na folha'}
+                    {step.status === 'falha' && 'Erro no processamento'}
                   </div>
                 )}
               </div>
@@ -222,21 +208,19 @@ export default function AdvanceTimeline({
         <div className="flex justify-between text-sm text-gray-600 mb-2">
           <span>Progresso</span>
           <span>
-            {currentStatus === 'completed' ? '100%' : 
-             currentStatus === 'processing' ? '75%' :
-             currentStatus === 'approved' ? '50%' :
-             currentStatus === 'pending' ? '25%' :
-             currentStatus === 'rejected' || currentStatus === 'failed' ? '0%' : '0%'}
+            {currentStatus === 'pago' || currentStatus === 'liquidado' ? '100%' : 
+             currentStatus === 'processando' ? '75%' :
+             currentStatus === 'solicitado' ? '25%' :
+             currentStatus === 'falha' ? '0%' : '0%'}
           </span>
         </div>
         <div className="w-full bg-gray-200 rounded-full h-2">
           <div
             className={`h-2 rounded-full transition-all duration-500 ${
-              currentStatus === 'completed' ? 'bg-green-500 w-full' :
-              currentStatus === 'processing' ? 'bg-amber-500 w-3/4' :
-              currentStatus === 'approved' ? 'bg-blue-500 w-1/2' :
-              currentStatus === 'pending' ? 'bg-blue-500 w-1/4' :
-              'bg-red-500 w-0'
+              currentStatus === 'pago' || currentStatus === 'liquidado' ? 'bg-green-500 w-full' :
+              currentStatus === 'processando' ? 'bg-amber-500 w-3/4' :
+              currentStatus === 'solicitado' ? 'bg-blue-500 w-1/4' :
+              currentStatus === 'falha' ? 'bg-red-500 w-0' : 'bg-gray-200 w-0'
             }`}
           />
         </div>

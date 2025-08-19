@@ -259,14 +259,11 @@ export default function AdvancesPage() {
   }
   const normalizeStatus = (s: any) => {
     const v = String(s || '').trim().toLowerCase()
-    if (['pendente', 'pending'].includes(v)) return 'pending'
-    if (['aprovado', 'approved'].includes(v)) return 'approved'
-    if (['processando', 'processing'].includes(v)) return 'processing'
-    if (['concluído', 'concluido', 'completed'].includes(v)) return 'completed'
-    if (['rejeitado', 'rejected'].includes(v)) return 'rejected'
-    if (['falhou', 'failed'].includes(v)) return 'failed'
-    if (['pago', 'paid'].includes(v)) return 'paid'
-    if (['liquidado', 'settled'].includes(v)) return 'settled'
+    if (['solicitado', 'pending'].includes(v)) return 'solicitado'
+    if (['processando', 'processing'].includes(v)) return 'processando'
+    if (['pago', 'paid', 'completed'].includes(v)) return 'pago'
+    if (['falha', 'failed', 'error'].includes(v)) return 'falha'
+    if (['liquidado', 'settled'].includes(v)) return 'liquidado'
     return v
   }
 

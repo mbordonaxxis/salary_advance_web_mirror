@@ -331,25 +331,25 @@ export const advancesAPI = {
     const arr = mockSalaryAdvances as any[]
     const idx = arr.findIndex((a: any) => a.id === id)
     if (idx === -1) throw new Error('Advance not found')
-    arr[idx] = { ...arr[idx], status: 'approved', approved_at: new Date().toISOString(), notes: notes ?? '' } as any
+    arr[idx] = { ...arr[idx], status: 'processando', notes: notes ?? '' } as any
     return arr[idx] as any
   },
   async reject(id: string, reason: string) {
     const arr = mockSalaryAdvances as any[]
     const idx = arr.findIndex((a: any) => a.id === id)
     if (idx === -1) throw new Error('Advance not found')
-    arr[idx] = { ...arr[idx], status: 'rejected', rejected_at: new Date().toISOString(), rejection_reason: reason ?? '' } as any
+    arr[idx] = { ...arr[idx], status: 'falha', failure_reason: reason ?? '' } as any
     return arr[idx] as any
   },
   async getStats(params?: any) {
     const arr = mockSalaryAdvances as any[]
     const total = arr.length
     const totalAmount = arr.reduce((sum: number, a: any) => sum + (Number(a.amount) || 0), 0)
-    const approved = arr.filter((a: any) => a.status === 'approved').length
-    const approvalRate = total > 0 ? (approved / total) * 100 : 0
-    const pending = arr.filter((a: any) => a.status === 'pending').length
+    const pago = arr.filter((a: any) => a.status === 'pago').length
+    const approvalRate = total > 0 ? (pago / total) * 100 : 0
+    const solicitado = arr.filter((a: any) => a.status === 'solicitado').length
     const totalFees = arr.reduce((sum: number, a: any) => sum + ((Number(a.fee_amount_funding)||0) + (Number(a.fee_amount_company)||0) + (Number(a.fee_amount_corporation)||0)), 0)
-    return { total, total_amount: totalAmount, average_amount: total > 0 ? totalAmount / total : 0, approval_rate: approvalRate, pending, total_fees: totalFees } as any
+    return { total, total_amount: totalAmount, average_amount: total > 0 ? totalAmount / total : 0, approval_rate: approvalRate, pending: solicitado, total_fees: totalFees } as any
   },
   async getCompanyStats() {
     return this.getStats()

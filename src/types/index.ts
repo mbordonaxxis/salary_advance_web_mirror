@@ -86,7 +86,7 @@ export interface Employee {
 }
 
 // Salary Advance Types
-export type AdvanceStatus = 'pending' | 'approved' | 'rejected' | 'processing' | 'completed' | 'failed';
+export type AdvanceStatus = 'solicitado' | 'processando' | 'pago' | 'falha' | 'liquidado';
 
 export interface SalaryAdvance {
   id: string;
@@ -100,8 +100,6 @@ export interface SalaryAdvance {
   total_amount: number;
   status: AdvanceStatus;
   requested_at: string;
-  approved_at?: string;
-  rejected_at?: string;
   paid_at?: string;
   settled_at?: string;
   failed_at?: string;
@@ -112,8 +110,6 @@ export interface SalaryAdvance {
   monthly_salary: number;
   advance_percentage: number;
   notes?: string;
-  approval_notes?: string;
-  rejection_reason?: string;
   failure_reason?: string;
 }
 

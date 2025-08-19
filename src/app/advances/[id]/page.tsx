@@ -203,22 +203,19 @@ export default function AdvanceDetailsPage() {
 
   const getStatusBadge = (status: string) => {
     const statusConfig = {
-      pending: { label: 'Pendente', className: 'bg-yellow-100 text-yellow-800', icon: Clock },
-      approved: { label: 'Aprovado', className: 'bg-blue-100 text-blue-800', icon: CheckCircle },
-      processing: { label: 'Processando', className: 'bg-purple-100 text-purple-800', icon: Loader },
-      completed: { label: 'Concluído', className: 'bg-green-100 text-green-800', icon: CheckCircle },
-      rejected: { label: 'Rejeitado', className: 'bg-red-100 text-red-800', icon: XCircle },
-      failed: { label: 'Falhou', className: 'bg-red-100 text-red-800', icon: AlertTriangle },
-      paid: { label: 'Pago', className: 'bg-emerald-100 text-emerald-800', icon: CheckCircle },
-      settled: { label: 'Liquidado', className: 'bg-slate-100 text-slate-800', icon: CheckCircle },
+      solicitado: { label: 'Solicitado', className: 'bg-yellow-100 text-yellow-800', icon: Clock },
+      processando: { label: 'Processando', className: 'bg-purple-100 text-purple-800', icon: Loader },
+      pago: { label: 'Pago', className: 'bg-green-100 text-green-800', icon: CheckCircle },
+      falha: { label: 'Falhou', className: 'bg-red-100 text-red-800', icon: XCircle },
+      liquidado: { label: 'Liquidado', className: 'bg-slate-100 text-slate-800', icon: CheckCircle },
     }
     
-    const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.pending
+    const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.solicitado
     const Icon = config.icon
     
     return (
       <Badge variant="outline" className={config.className}>
-        <Icon className={`w-3 h-3 mr-1 ${status === 'processing' ? 'animate-spin' : ''}`} />
+        <Icon className={`w-3 h-3 mr-1 ${status === 'processando' ? 'animate-spin' : ''}`} />
         {config.label}
       </Badge>
     )
@@ -247,20 +244,17 @@ export default function AdvanceDetailsPage() {
 
   const getStatusLabel = (status: string) => {
     const labels = {
-      pending: 'Pendente',
-      approved: 'Aprovado',
-      processing: 'Processando',
-      completed: 'Concluído',
-      rejected: 'Rejeitado',
-      failed: 'Falhou',
-      paid: 'Pago',
-      settled: 'Liquidado',
+      solicitado: 'Solicitado',
+      processando: 'Processando',
+      pago: 'Pago',
+      falha: 'Falhou',
+      liquidado: 'Liquidado',
     }
-    return labels[status as keyof typeof labels] || 'Pendente'
+    return labels[status as keyof typeof labels] || 'Solicitado'
   }
 
   const canApproveReject = () => {
-    return (user?.role === 'COMPANY' || user?.role === 'ADMIN') && advance?.status === 'pending'
+    return false // Removido pois não há mais aprovação manual
   }
 
   if (loading) {
@@ -417,7 +411,7 @@ export default function AdvanceDetailsPage() {
                     
                     <div>
                       <label className="text-sm font-medium text-gray-500">Data de Vencimento</label>
-                      <p className="text-lg font-semibold text-gray-900">{formatDate((advance as any).due_date || (advance as any).payroll_deduction_date)}</p>
+                      <p className="text-lg font-semibold text-gray-900">{formatDate(advance.due_date)}</p>
                     </div>
                   </div>
                   
@@ -428,12 +422,7 @@ export default function AdvanceDetailsPage() {
                     </div>
                   )}
                   
-                  {advance.rejection_reason && (
-                    <div>
-                      <label className="text-sm font-medium text-gray-500">Motivo da Rejeição</label>
-                      <p className="text-red-700 bg-red-50 p-3 rounded-lg border border-red-200">{advance.rejection_reason}</p>
-                    </div>
-                  )}
+
                   
                   {advance.failure_reason && (
                     <div>
@@ -536,8 +525,6 @@ export default function AdvanceDetailsPage() {
                   <AdvanceTimeline
                     currentStatus={advance.status}
                     requestedAt={advance.requested_at}
-                    approvedAt={advance.approved_at}
-                    rejectedAt={advance.rejected_at}
                     paidAt={advance.paid_at}
                     settledAt={advance.settled_at}
                     failedAt={advance.failed_at}
