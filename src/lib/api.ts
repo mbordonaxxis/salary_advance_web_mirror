@@ -295,6 +295,10 @@ export const advancesAPI = {
     // Fallback para perfis sem company_id: retorna vazio
     return []
   },
+  async listGlobal(params?: Record<string, any>) {
+    // Endpoint global para advances (sem tenant específico)
+    return http.get('/advances/global', params)
+  },
   async getCompanyStats() {
     const user = tokenManager.getUser() as any
     const companyId = (user && user.company_id) ? user.company_id : (user && user.tenant_id) ? user.tenant_id : undefined

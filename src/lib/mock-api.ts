@@ -321,6 +321,9 @@ export const advancesAPI = {
   async list(params?: Record<string, any>) {
     return { data: [...(mockSalaryAdvances as any[])], total: (mockSalaryAdvances as any[]).length } as any
   },
+  async listGlobal(params?: Record<string, any>) {
+    return { data: [...(mockSalaryAdvances as any[])], total: (mockSalaryAdvances as any[]).length } as any
+  },
   async get(id: string) {
     const arr = mockSalaryAdvances as any[]
     const adv = arr.find((a: any) => a.id === id)

@@ -30,6 +30,7 @@ import {
   Download
 } from 'lucide-react'
 import { toast } from 'react-hot-toast'
+import { tokenManager } from '@/lib/api'
 
 export default function AdvancesPage() {
   const router = useRouter()
@@ -93,8 +94,17 @@ export default function AdvancesPage() {
     setLoading(true)
     try {
       const params: any = { page, page_size: pageSize }
-      // Não enviar company_id nos params: o path já usa a company do usuário
-      const response: any = await advancesAPI.list(params)
+      const user = tokenManager.getUser() as any
+      
+      let response: any
+      if (user?.role === 'FUNDING') {
+        // Para funding, usar endpoint global
+        response = await advancesAPI.listGlobal(params)
+      } else {
+        // Para company/admin, usar endpoint por empresa
+        response = await advancesAPI.list(params)
+      }
+      
       const items = toArray(response) as any[]
       if (typeof response?.total === 'number') setTotal(response.total)
 
