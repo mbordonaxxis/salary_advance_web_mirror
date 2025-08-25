@@ -125,8 +125,8 @@ export default function AdvancesHistoryModal({ isOpen, onClose, employee }: Adva
 
   const totalAdvances = list.length
   const totalAmount = list.reduce((sum, advance) => sum + (Number((advance as any).total_amount) || 0), 0)
-  const approvedAdvances = list.filter(advance => advance.status === 'approved' || advance.status === 'completed').length
-  const rejectedAdvances = list.filter(advance => advance.status === 'rejected').length
+  const approvedAdvances = list.filter(advance => advance.status === 'pago' || advance.status === 'liquidado').length
+  const rejectedAdvances = list.filter(advance => advance.status === 'falha').length
 
   if (!employee) return null
 

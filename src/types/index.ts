@@ -86,7 +86,7 @@ export interface Employee {
 }
 
 // Salary Advance Types
-export type AdvanceStatus = 'solicitado' | 'processando' | 'pago' | 'falha' | 'liquidado' | 'pending' | 'approved' | 'rejected' | 'processing' | 'completed' | 'failed' | 'paid' | 'settled';
+export type AdvanceStatus = 'solicitado' | 'processando' | 'pago' | 'falha' | 'liquidado';
 
 export interface SalaryAdvance {
   id: string;

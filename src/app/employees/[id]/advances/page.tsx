@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge'
 import { useAuthStore } from '@/stores/auth-store'
 import { mockEmployees, mockSalaryAdvances } from '@/lib/mock-data'
-import { Employee, SalaryAdvance } from '@/types'
+import { Employee, SalaryAdvance, AdvanceStatus } from '@/types'
 import { 
   ArrowLeft, 
   Calendar, 
@@ -56,10 +56,13 @@ export default function EmployeeAdvancesPage() {
       setEmployee(foundEmployee || null)
       
       if (foundEmployee) {
-        // Filtrar adiantamentos do funcionário
-        const employeeAdvances = mockSalaryAdvances.filter(
-          advance => advance.employee_id === foundEmployee.id
-        )
+        // Filtrar adiantamentos do funcionário e normalizar status
+        const employeeAdvances = mockSalaryAdvances
+          .filter(advance => advance.employee_id === foundEmployee.id)
+          .map(advance => ({
+            ...advance,
+            status: normalizeStatus(advance.status)
+          }))
         setAdvances(employeeAdvances)
       }
     } catch (error) {
@@ -67,6 +70,16 @@ export default function EmployeeAdvancesPage() {
     } finally {
       setLoading(false)
     }
+  }
+
+  const normalizeStatus = (s: any): AdvanceStatus => {
+    const v = String(s || '').trim().toLowerCase()
+    if (['solicitado', 'pending'].includes(v)) return 'solicitado'
+    if (['processando', 'processing'].includes(v)) return 'processando'
+    if (['pago', 'paid', 'completed'].includes(v)) return 'pago'
+    if (['falha', 'failed', 'error'].includes(v)) return 'falha'
+    if (['liquidado', 'settled'].includes(v)) return 'liquidado'
+    return 'solicitado' // default
   }
 
   const handleBack = () => {
@@ -104,15 +117,14 @@ export default function EmployeeAdvancesPage() {
 
   const getStatusBadge = (status: string) => {
     const statusConfig = {
-      pending: { label: 'Pendente', className: 'bg-yellow-100 text-yellow-800 border-yellow-200' },
-      approved: { label: 'Aprovado', className: 'bg-blue-100 text-blue-800 border-blue-200' },
-      processing: { label: 'Processando', className: 'bg-purple-100 text-purple-800 border-purple-200' },
-      completed: { label: 'Concluído', className: 'bg-green-100 text-green-800 border-green-200' },
-      rejected: { label: 'Rejeitado', className: 'bg-red-100 text-red-800 border-red-200' },
-      failed: { label: 'Falhou', className: 'bg-gray-100 text-gray-800 border-gray-200' }
+      solicitado: { label: 'Solicitado', className: 'bg-yellow-100 text-yellow-800 border-yellow-200' },
+      processando: { label: 'Processando', className: 'bg-purple-100 text-purple-800 border-purple-200' },
+      pago: { label: 'Pago', className: 'bg-green-100 text-green-800 border-green-200' },
+      falha: { label: 'Falhou', className: 'bg-red-100 text-red-800 border-red-200' },
+      liquidado: { label: 'Liquidado', className: 'bg-blue-100 text-blue-800 border-blue-200' }
     }
     
-    const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.pending
+    const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.solicitado
     return (
       <Badge variant="outline" className={config.className}>
         {config.label}
@@ -122,14 +134,13 @@ export default function EmployeeAdvancesPage() {
 
   const getStatusLabel = (status: string) => {
     const labels = {
-      pending: 'Pendente',
-      approved: 'Aprovado',
-      processing: 'Processando',
-      completed: 'Concluído',
-      rejected: 'Rejeitado',
-      failed: 'Falhou'
+      solicitado: 'Solicitado',
+      processando: 'Processando',
+      pago: 'Pago',
+      falha: 'Falhou',
+      liquidado: 'Liquidado'
     }
-    return labels[status as keyof typeof labels] || 'Pendente'
+    return labels[status as keyof typeof labels] || 'Solicitado'
   }
 
   const formatCurrency = (value: number) => {
@@ -202,9 +213,9 @@ export default function EmployeeAdvancesPage() {
 
   const totalAdvances = advances.length
   const totalAmount = advances.reduce((sum, advance) => sum + advance.amount, 0)
-  const approvedAdvances = advances.filter(advance => advance.status === 'approved' || advance.status === 'completed').length
-  const pendingAdvances = advances.filter(advance => advance.status === 'pending').length
-  const rejectedAdvances = advances.filter(advance => advance.status === 'rejected').length
+  const approvedAdvances = advances.filter(advance => advance.status === 'pago' || advance.status === 'liquidado').length
+  const pendingAdvances = advances.filter(advance => advance.status === 'solicitado').length
+  const rejectedAdvances = advances.filter(advance => advance.status === 'falha').length
 
   return (
     <MainLayout>

@@ -479,7 +479,7 @@ export const mockAdvances: SalaryAdvance[] = [
     fee_amount_company: 30,
     fee_amount_corporation: 15,
     total_amount: 1590,
-    status: 'approved',
+    status: 'pago',
     requested_at: '2024-01-20T10:00:00Z',
     paid_at: '2024-01-20T14:30:00Z',
     due_date: '2024-02-20T00:00:00Z',
@@ -498,7 +498,7 @@ export const mockAdvances: SalaryAdvance[] = [
     fee_amount_company: 40,
     fee_amount_corporation: 20,
     total_amount: 2120,
-    status: 'pending',
+    status: 'solicitado',
     requested_at: '2024-01-22T09:15:00Z',
     due_date: '2024-02-22T00:00:00Z',
     employee_name: 'Maria Santos',
@@ -675,7 +675,7 @@ export const mockInvestmentHistory = [
     amount: 1500000.00,
     type: 'reinvestment' as const,
     description: 'Reinvestimento dos retornos obtidos',
-    status: 'pending' as const
+    status: 'solicitado' as const
   }
 ]
 
@@ -908,7 +908,7 @@ export const mockSalaryAdvances = [
     fee_amount_company: 9.00,
     fee_amount_corporation: 4.50,
     total_amount: 940.50,
-    status: 'pending' as const,
+    status: 'solicitado' as const,
     requested_at: '2024-01-25T09:15:00Z',
     due_date: '2024-02-25T00:00:00Z',
     payroll_deduction_date: '2024-02-25T00:00:00Z',
@@ -928,7 +928,7 @@ export const mockSalaryAdvances = [
     fee_amount_company: 11.00,
     fee_amount_corporation: 5.50,
     total_amount: 1160.50,
-    status: 'approved' as const,
+    status: 'pago' as const,
     requested_at: '2024-01-24T16:30:00Z',
     approved_at: '2024-01-25T10:15:00Z',
     due_date: '2024-02-24T00:00:00Z',
@@ -949,7 +949,7 @@ export const mockSalaryAdvances = [
     fee_amount_company: 25.00,
     fee_amount_corporation: 12.50,
     total_amount: 2612.50,
-    status: 'rejected' as const,
+    status: 'rejeitado' as const,
     requested_at: '2024-01-15T13:45:00Z',
     rejected_at: '2024-01-16T09:30:00Z',
     due_date: '2024-02-15T00:00:00Z',
@@ -970,7 +970,7 @@ export const mockSalaryAdvances = [
     fee_amount_company: 30.00,
     fee_amount_corporation: 15.00,
     total_amount: 3165.00,
-    status: 'rejected' as const,
+    status: 'rejeitado' as const,
     requested_at: '2024-01-12T10:20:00Z',
     rejected_at: '2024-01-13T14:15:00Z',
     due_date: '2024-02-12T00:00:00Z',
