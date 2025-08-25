@@ -532,7 +532,7 @@ export default function AdvancesPage() {
                     <table className="w-full">
                       <thead className="bg-gradient-to-r from-gray-50 to-gray-100 border-b border-gray-200">
                         <tr>
-                          {user?.role !== 'COMPANY' && (
+                          {user?.role === 'ADMIN' && (
                             <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                               Funcionário
                             </th>
@@ -546,7 +546,7 @@ export default function AdvancesPage() {
                           <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                             Data Solicitação
                           </th>
-                          {user?.role !== 'COMPANY' && (
+                          {user?.role === 'ADMIN' && (
                             <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                               % Salário
                             </th>
@@ -559,7 +559,7 @@ export default function AdvancesPage() {
                       <tbody className="bg-white divide-y divide-gray-200">
                         {paged.map((advance: any) => (
                           <tr key={advance.id} className="hover:bg-gray-50 transition-colors duration-200">
-                            {user?.role !== 'COMPANY' && (
+                            {user?.role === 'ADMIN' && (
                               <td className="px-6 py-5 whitespace-nowrap">
                                 <div className="flex items-center space-x-3">
                                   <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center">
@@ -592,7 +592,7 @@ export default function AdvancesPage() {
                                 {formatDate(advance.requested_at)}
                               </div>
                             </td>
-                            {user?.role !== 'COMPANY' && (
+                            {user?.role === 'ADMIN' && (
                               <td className="px-6 py-5 whitespace-nowrap">
                                 <div className="text-sm font-medium text-gray-900">
                                   {advance._pct.toFixed(1)}%

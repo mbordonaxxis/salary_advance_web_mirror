@@ -306,8 +306,14 @@ export const advancesAPI = {
     return http.get(`/companies/${companyId}/advances/stats`)
   },
   get(id: string) {
-    // Não há rota genérica mapeada no backend; manter assinatura por compatibilidade
-    return http.get(`/advances/${id}`)
+    const user = tokenManager.getUser() as any
+    if (user?.role === 'FUNDING') {
+      // Para funding, usar endpoint global
+      return http.get(`/advances/global/${id}`)
+    } else {
+      // Para company/admin, usar endpoint por tenant
+      return http.get(`/advances/${id}`)
+    }
   },
   approve(id: string, notes?: string) {
     return http.post(`/advances/${id}/approve`, { notes })

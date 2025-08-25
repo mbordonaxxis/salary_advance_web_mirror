@@ -3,6 +3,7 @@
 import React, { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { 
   LayoutDashboard, 
   Building2, 
@@ -133,6 +134,7 @@ const menuItems: MenuItem[] = [
 ]
 
 export default function Sidebar() {
+  const router = useRouter()
   const { user, logout } = useAuthStore()
   const { collapsed, toggle } = useSidebar()
   const pathname = usePathname()
@@ -150,6 +152,7 @@ export default function Sidebar() {
 
   const handleLogout = () => {
     logout()
+    router.push('/login')
   }
 
   return (
