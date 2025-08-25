@@ -206,22 +206,19 @@ export default function AdvancesPage() {
 
   const getStatusBadge = (status: string) => {
     const statusConfig = {
-      pending: { label: 'Pendente', className: 'bg-yellow-100 text-yellow-800', icon: Clock },
-      approved: { label: 'Aprovado', className: 'bg-blue-100 text-blue-800', icon: CheckCircle },
-      processing: { label: 'Processando', className: 'bg-purple-100 text-purple-800', icon: Loader },
-      completed: { label: 'Concluído', className: 'bg-green-100 text-green-800', icon: CheckCircle },
-      rejected: { label: 'Rejeitado', className: 'bg-red-100 text-red-800', icon: XCircle },
-      failed: { label: 'Falhou', className: 'bg-red-100 text-red-800', icon: AlertTriangle },
-      paid: { label: 'Pago', className: 'bg-emerald-100 text-emerald-800', icon: CheckCircle },
-      settled: { label: 'Liquidado', className: 'bg-slate-100 text-slate-800', icon: CheckCircle },
+      solicitado: { label: 'Solicitado', className: 'bg-yellow-100 text-yellow-800', icon: Clock },
+      processando: { label: 'Processando', className: 'bg-purple-100 text-purple-800', icon: Loader },
+      pago: { label: 'Pago', className: 'bg-green-100 text-green-800', icon: CheckCircle },
+      falha: { label: 'Falhou', className: 'bg-red-100 text-red-800', icon: XCircle },
+      liquidado: { label: 'Liquidado', className: 'bg-blue-100 text-blue-800', icon: CheckCircle },
     }
     
-    const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.pending
+    const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.solicitado
     const Icon = config.icon
     
     return (
       <Badge variant="outline" className={config.className}>
-        <Icon className={`w-3 h-3 mr-1 ${status === 'processing' ? 'animate-spin' : ''}`} />
+        <Icon className={`w-3 h-3 mr-1 ${status === 'processando' ? 'animate-spin' : ''}`} />
         {config.label}
       </Badge>
     )
@@ -244,7 +241,7 @@ export default function AdvancesPage() {
 
   const canApproveReject = (advance: any) => {
     const roleOk = (user?.role || '').toUpperCase() === 'COMPANY'
-    const statusOk = (advance._status || '').toLowerCase() === 'pending'
+    const statusOk = (advance._status || '').toLowerCase() === 'solicitado'
     return roleOk && statusOk
   }
 
@@ -461,14 +458,11 @@ export default function AdvancesPage() {
                   className="px-4 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 >
                   <option value="all">Todos os Status</option>
-                  <option value="pending">Pendentes</option>
-                  <option value="approved">Aprovados</option>
-                  <option value="processing">Processando</option>
-                  <option value="completed">Concluídos</option>
-                  <option value="rejected">Rejeitados</option>
-                  <option value="failed">Falharam</option>
-                  <option value="paid">Pagos</option>
-                  <option value="settled">Liquidados</option>
+                  <option value="solicitado">Solicitados</option>
+                  <option value="processando">Processando</option>
+                  <option value="pago">Pagos</option>
+                  <option value="falha">Falharam</option>
+                  <option value="liquidado">Liquidados</option>
                 </select>
 
                 {/* Date Filter */}
