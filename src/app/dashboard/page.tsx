@@ -55,6 +55,7 @@ export default function DashboardPage() {
   const [fundingStats, setFundingStats] = useState<any>(null)
   const [fundingCompanies, setFundingCompanies] = useState<any[]>([])
   const [fundingMonthly, setFundingMonthly] = useState<any[]>([])
+  const [fundingRecentActivity, setFundingRecentActivity] = useState<any[]>([])
   const [riskAlerts, setRiskAlerts] = useState<any[]>([])
 
   // COMPANY
@@ -90,15 +91,43 @@ export default function DashboardPage() {
     try {
       setLoadingStates(prev => ({ ...prev, monthly: true, performance: true }))
       
-      const [statsRes, monthlyRes, companiesRes] = await Promise.all([
+      const [statsRes, monthlyRes, companiesRes, recentActivityRes] = await Promise.all([
         dashboardFundingAPI.getStats(),
         dashboardFundingAPI.getMonthly({ months: 12 }),
-        dashboardFundingAPI.getTopCompanies({ limit: 10 })
+        dashboardFundingAPI.getTopCompanies({ limit: 10 }),
+        dashboardFundingAPI.getRecentActivity({ limit: 10 })
       ])
 
       setFundingStats(statsRes)
-      setFundingMonthly(monthlyRes || [])
-      setFundingCompanies(companiesRes || [])
+      
+      // Transformar dados mensais para o formato esperado pelos gráficos
+      const transformedMonthly = (monthlyRes || []).map((item: any) => ({
+        month: item.month,
+        invested: item.amount || 0,
+        returned: 0, // Backend não retorna dados de retorno ainda
+        advances: item.advances || 0,
+        roi: 0 // Backend não retorna ROI por mês ainda
+      }))
+      setFundingMonthly(transformedMonthly)
+      
+      // Transformar dados de empresas para o formato esperado pelos gráficos
+      const transformedCompanies = (companiesRes || []).map((item: any) => ({
+        id: item.company_id,
+        name: item.name,
+        cnpj: '', // Backend não retorna CNPJ
+        totalAdvances: item.advances || 0,
+        totalAmount: item.amount || 0,
+        averageTicket: item.avg_ticket || 0,
+        defaultRate: 0, // Backend não retorna default rate por empresa
+        roi: 0, // Backend não retorna ROI por empresa
+        status: 'active' as const, // Assumir ativo
+        riskLevel: 'low' as const, // Assumir baixo risco por enquanto
+        lastAdvance: new Date().toISOString() // Placeholder
+      }))
+      setFundingCompanies(transformedCompanies)
+      
+      // Processar dados de atividades recentes
+      setFundingRecentActivity(recentActivityRes || [])
       
       // Mock data para performance metrics
       setPerformanceMetrics({
