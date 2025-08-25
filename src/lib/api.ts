@@ -355,25 +355,17 @@ export const dashboardAdminAPI = {
 }
 
 export const dashboardFundingAPI = {
-  getStats() {
-    const user = tokenManager.getUser() as any
-    const fundingId = user?.funding_id || user?.tenant_id || ''
-    return http.get(`/fundings/${fundingId}/dashboard/stats`)
+  async getStats() {
+    return http.get('/funding/dashboard/stats')
   },
-  getMonthly(params?: { months?: number }) {
-    const user = tokenManager.getUser() as any
-    const fundingId = user?.funding_id || user?.tenant_id || ''
-    return http.get(`/fundings/${fundingId}/dashboard/monthly`, params as any)
+  async getMonthly(params?: { months?: number }) {
+    return http.get('/funding/dashboard/monthly', params as any)
   },
-  getCompanies(params?: { limit?: number }) {
-    const user = tokenManager.getUser() as any
-    const fundingId = user?.funding_id || user?.tenant_id || ''
-    return http.get(`/fundings/${fundingId}/dashboard/companies`, params as any)
+  async getTopCompanies(params?: { limit?: number }) {
+    return http.get('/funding/dashboard/companies', params as any)
   },
-  getRecentActivity(params?: { limit?: number }) {
-    const user = tokenManager.getUser() as any
-    const fundingId = user?.funding_id || user?.tenant_id || ''
-    return http.get(`/fundings/${fundingId}/dashboard/recent-activity`, params as any)
+  async getRecentActivity(params?: { limit?: number }) {
+    return http.get('/funding/dashboard/recent-activity', params as any)
   },
 }
 

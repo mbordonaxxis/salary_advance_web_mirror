@@ -86,7 +86,7 @@ export interface Employee {
 }
 
 // Salary Advance Types
-export type AdvanceStatus = 'solicitado' | 'processando' | 'pago' | 'falha' | 'liquidado';
+export type AdvanceStatus = 'solicitado' | 'processando' | 'pago' | 'falha' | 'liquidado' | 'pending' | 'approved' | 'rejected' | 'processing' | 'completed' | 'failed' | 'paid' | 'settled';
 
 export interface SalaryAdvance {
   id: string;
@@ -103,6 +103,8 @@ export interface SalaryAdvance {
   paid_at?: string;
   settled_at?: string;
   failed_at?: string;
+  approved_at?: string;
+  rejected_at?: string;
   due_date: string;
   payroll_deduction_date?: string;
   employee_name: string;
@@ -111,6 +113,10 @@ export interface SalaryAdvance {
   advance_percentage: number;
   notes?: string;
   failure_reason?: string;
+  rejection_reason?: string;
+  transaction_reference?: string;
+  created_at?: string;
+  updated_at?: string;
 }
 
 // CNAB Types

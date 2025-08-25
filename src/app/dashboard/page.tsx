@@ -7,7 +7,8 @@ import { dashboardAdminAPI, dashboardCompanyAPI, dashboardFundingAPI } from '@/l
 import {
   MonthlyAdvancesChart,
   TopEmployees,
-  DepartmentStatusChart
+  DepartmentStatusChart,
+  PerformanceMetrics
 } from '@/components/dashboard/advanced-charts'
 import {
   ROIPerformanceChart,
@@ -42,6 +43,13 @@ export default function DashboardPage() {
   const [topEmployees, setTopEmployees] = useState<any[]>([])
   const [departmentStatus, setDepartmentStatus] = useState<any[]>([])
   const [recentActivity, setRecentActivity] = useState<any[]>([])
+  const [performanceMetrics, setPerformanceMetrics] = useState<any>({
+    avgProcessingTime: '2.4h',
+    approvalRate: 94.5,
+    totalVolume: 14500000,
+    growthRate: 12.3,
+    customerSatisfaction: 4.8
+  })
 
   // FUNDING
   const [fundingStats, setFundingStats] = useState<any>(null)
@@ -66,82 +74,104 @@ export default function DashboardPage() {
 
   useEffect(() => {
     // Debug: mostrar informações do usuário
-    console.log('Dashboard - User info:', {
-      id: user?.id,
-      name: user?.name,
-      email: user?.email,
-      role: user?.role,
-      tenant_id: user?.tenant_id,
-      company_id: user?.company_id,
-      funding_id: user?.funding_id
-    })
+    console.log('User role:', user?.role)
+    console.log('User data:', user)
 
-    const loadAdmin = async () => {
-      const [stats, monthly, top, activity] = await Promise.all([
-        dashboardAdminAPI.getStats(),
-        dashboardAdminAPI.getMonthly({ months: 12 }),
-        dashboardAdminAPI.getTopCompanies({ limit: 10 }),
-        dashboardAdminAPI.getRecentActivity({ limit: 10 }),
-      ])
-      setAdminStats(stats)
-      setMonthlyData(monthly)
-      setDepartmentStatus([])
-      setTopEmployees([])
-      setRecentActivity(activity)
+    if (user?.role === 'FUNDING') {
+      loadFundingData()
+    } else if (user?.role === 'COMPANY') {
+      loadCompanyData()
+    } else if (user?.role === 'ADMIN') {
+      loadAdminData()
     }
+  }, [user])
 
-    const loadCompany = async () => {
-      const [stats, monthly, top, activity] = await Promise.all([
+  const loadFundingData = async () => {
+    try {
+      setLoadingStates(prev => ({ ...prev, monthly: true, performance: true }))
+      
+      const [statsRes, monthlyRes, companiesRes] = await Promise.all([
+        dashboardFundingAPI.getStats(),
+        dashboardFundingAPI.getMonthly({ months: 12 }),
+        dashboardFundingAPI.getTopCompanies({ limit: 10 })
+      ])
+
+      setFundingStats(statsRes)
+      setFundingMonthly(monthlyRes || [])
+      setFundingCompanies(companiesRes || [])
+      
+      // Mock data para performance metrics
+      setPerformanceMetrics({
+        avgProcessingTime: '2.4h',
+        approvalRate: 94.5,
+        totalVolume: statsRes?.total_invested || 14500000,
+        growthRate: 12.3,
+        customerSatisfaction: 4.8
+      })
+    } catch (error) {
+      console.error('Erro ao carregar dados de funding:', error)
+    } finally {
+      setLoadingStates(prev => ({ ...prev, monthly: false, performance: false }))
+    }
+  }
+
+  const loadCompanyData = async () => {
+    try {
+      setLoadingStates(prev => ({ ...prev, monthly: true, performance: true }))
+      
+      const [statsRes, monthlyRes, topEmployeesRes, recentActivityRes] = await Promise.all([
         dashboardCompanyAPI.getStats(),
         dashboardCompanyAPI.getMonthly({ months: 12 }),
         dashboardCompanyAPI.getTopEmployees({ limit: 10 }),
-        dashboardCompanyAPI.getRecentActivity({ limit: 10 }),
+        dashboardCompanyAPI.getRecentActivity({ limit: 10 })
       ])
-      setCompanyStats(stats)
-      setMonthlyData(monthly)
-      setTopEmployees(top)
-      setRecentActivity(activity)
-      setDepartmentStatus([])
-    }
 
-    const loadFunding = async () => {
-      const [stats, monthly, companies, activity] = await Promise.all([
-        dashboardFundingAPI.getStats(),
-        dashboardFundingAPI.getMonthly({ months: 12 }),
-        dashboardFundingAPI.getCompanies({ limit: 10 }),
-        dashboardFundingAPI.getRecentActivity({ limit: 10 }),
+      setCompanyStats(statsRes)
+      setMonthlyData(monthlyRes || [])
+      setTopEmployees(topEmployeesRes || [])
+      setRecentActivity(recentActivityRes || [])
+      
+      // Mock data para performance metrics
+      setPerformanceMetrics({
+        avgProcessingTime: '1.8h',
+        approvalRate: statsRes?.approval_rate || 92.5,
+        totalVolume: statsRes?.amount_month || 14500000,
+        growthRate: 8.7,
+        customerSatisfaction: 4.6
+      })
+    } catch (error) {
+      console.error('Erro ao carregar dados da empresa:', error)
+    } finally {
+      setLoadingStates(prev => ({ ...prev, monthly: false, performance: false }))
+    }
+  }
+
+  const loadAdminData = async () => {
+    try {
+      setLoadingStates(prev => ({ ...prev, monthly: true, performance: true }))
+      
+      const [statsRes, monthlyRes] = await Promise.all([
+        dashboardAdminAPI.getStats(),
+        dashboardAdminAPI.getMonthly({ months: 12 })
       ])
-      setFundingStats(stats)
-      setFundingMonthly(monthly)
-      setFundingCompanies(companies)
-      setRecentActivity(activity)
-      setRiskAlerts([])
-    }
 
-    const run = async () => {
-      try {
-        if (user?.role === 'ADMIN') {
-          await loadAdmin()
-        } else if (user?.role === 'COMPANY') {
-          await loadCompany()
-        } else if (user?.role === 'FUNDING') {
-          await loadFunding()
-        } else {
-          // Fallback: tentar carregar dados de company por padrão
-          console.warn('Role não reconhecido:', user?.role, '- tentando carregar dados de company')
-          await loadCompany()
-        }
-      } catch (e) {
-        console.warn('Erro ao carregar dados do dashboard:', e)
-      } finally {
-        setLoadingStates({ monthly: false, performance: false, employees: false, activity: false })
-        setLastUpdated(new Date())
-      }
+      setAdminStats(statsRes)
+      setMonthlyData(monthlyRes || [])
+      
+      // Mock data para performance metrics
+      setPerformanceMetrics({
+        avgProcessingTime: '3.2h',
+        approvalRate: 89.3,
+        totalVolume: statsRes?.total_amount || 14500000,
+        growthRate: 15.2,
+        customerSatisfaction: 4.4
+      })
+    } catch (error) {
+      console.error('Erro ao carregar dados de admin:', error)
+    } finally {
+      setLoadingStates(prev => ({ ...prev, monthly: false, performance: false }))
     }
-
-    if (!user) return
-    run()
-  }, [user])
+  }
 
   const handleRefresh = async () => {
     setLoadingStates({ monthly: true, performance: true, employees: true, activity: true })
@@ -303,21 +333,27 @@ export default function DashboardPage() {
                           <div className="w-3 h-3 bg-green-500 rounded-full"></div>
                           <span className="font-medium text-gray-900">Aprovados</span>
                         </div>
-                        <span className="text-lg font-bold text-green-600">—</span>
+                        <span className="text-lg font-bold text-green-600">
+                          {companyStats?.approved_advances || 0}
+                        </span>
                       </div>
                       <div className="flex items-center justify-between p-3 bg-yellow-50 rounded-lg">
                         <div className="flex items-center gap-3">
                           <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
                           <span className="font-medium text-gray-900">Pendentes</span>
                         </div>
-                        <span className="text-lg font-bold text-yellow-600">—</span>
+                        <span className="text-lg font-bold text-yellow-600">
+                          {companyStats?.pending_approvals || 0}
+                        </span>
                       </div>
                       <div className="flex items-center justify-between p-3 bg-red-50 rounded-lg">
                         <div className="flex items-center gap-3">
                           <div className="w-3 h-3 bg-red-500 rounded-full"></div>
                           <span className="font-medium text-gray-900">Rejeitados</span>
                         </div>
-                        <span className="text-lg font-bold text-red-600">—</span>
+                        <span className="text-lg font-bold text-red-600">
+                          {companyStats?.rejected_advances || 0}
+                        </span>
                       </div>
                     </div>
                   </CardContent>
@@ -325,7 +361,7 @@ export default function DashboardPage() {
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <TopEmployees data={topEmployees} />
+                <PerformanceMetrics data={performanceMetrics} />
                 <DepartmentStatusChart data={departmentStatus} />
               </div>
 

@@ -17,12 +17,10 @@ import {
   DollarSign,
   CreditCard,
   Shield,
-  Clock,
   Building2,
   Copy,
   Check
 } from 'lucide-react'
-import AdvancesHistoryModal from '@/components/modals/advances-history-modal'
 import { toast } from 'react-hot-toast'
 
 export default function EmployeeDetailsPage() {
@@ -31,7 +29,6 @@ export default function EmployeeDetailsPage() {
   const { user } = useAuthStore()
   const [employee, setEmployee] = useState<Employee | null>(null)
   const [loading, setLoading] = useState(true)
-  const [showAdvancesModal, setShowAdvancesModal] = useState(false)
   const [copiedPix, setCopiedPix] = useState(false)
 
   useEffect(() => {
@@ -190,13 +187,7 @@ export default function EmployeeDetailsPage() {
                 <Edit2 className="w-4 h-4 mr-2" />
                 Editar
               </Button>
-              <Button
-                onClick={() => setShowAdvancesModal(true)}
-                variant="outline"
-              >
-                <Clock className="w-4 h-4 mr-2" />
-                Histórico de Adiantamentos
-              </Button>
+
             </div>
           </div>
 
@@ -342,11 +333,7 @@ export default function EmployeeDetailsPage() {
           </div>
         </div>
 
-        <AdvancesHistoryModal
-          isOpen={showAdvancesModal}
-          onClose={() => setShowAdvancesModal(false)}
-          employee={employee}
-        />
+
       </div>
     </MainLayout>
   )

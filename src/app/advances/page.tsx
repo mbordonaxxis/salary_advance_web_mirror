@@ -528,9 +528,11 @@ export default function AdvancesPage() {
                     <table className="w-full">
                       <thead className="bg-gradient-to-r from-gray-50 to-gray-100 border-b border-gray-200">
                         <tr>
-                          <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                            Funcionário
-                          </th>
+                          {user?.role !== 'COMPANY' && (
+                            <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                              Funcionário
+                            </th>
+                          )}
                           <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                             Valor
                           </th>
@@ -540,9 +542,11 @@ export default function AdvancesPage() {
                           <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                             Data Solicitação
                           </th>
-                          <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                            % Salário
-                          </th>
+                          {user?.role !== 'COMPANY' && (
+                            <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                              % Salário
+                            </th>
+                          )}
                           <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">
                             Ações
                           </th>
@@ -551,21 +555,23 @@ export default function AdvancesPage() {
                       <tbody className="bg-white divide-y divide-gray-200">
                         {paged.map((advance: any) => (
                           <tr key={advance.id} className="hover:bg-gray-50 transition-colors duration-200">
-                            <td className="px-6 py-5 whitespace-nowrap">
-                              <div className="flex items-center space-x-3">
-                                <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center">
-                                  <User className="w-5 h-5 text-white" />
-                                </div>
-                                <div>
-                                  <div className="text-sm font-medium text-gray-900">
-                                    {advance._name}
+                            {user?.role !== 'COMPANY' && (
+                              <td className="px-6 py-5 whitespace-nowrap">
+                                <div className="flex items-center space-x-3">
+                                  <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center">
+                                    <User className="w-5 h-5 text-white" />
                                   </div>
-                                  <div className="text-sm text-gray-500 font-mono">
-                                    {advance._cpf}
+                                  <div>
+                                    <div className="text-sm font-medium text-gray-900">
+                                      {advance._name}
+                                    </div>
+                                    <div className="text-sm text-gray-500 font-mono">
+                                      {advance._cpf}
+                                    </div>
                                   </div>
                                 </div>
-                              </div>
-                            </td>
+                              </td>
+                            )}
                             <td className="px-6 py-5 whitespace-nowrap">
                               <div className="text-sm text-gray-900">
                                 <div className="font-medium">{formatCurrency(advance.amount)}</div>
@@ -582,14 +588,16 @@ export default function AdvancesPage() {
                                 {formatDate(advance.requested_at)}
                               </div>
                             </td>
-                            <td className="px-6 py-5 whitespace-nowrap">
-                              <div className="text-sm font-medium text-gray-900">
-                                {advance._pct.toFixed(1)}%
-                              </div>
-                              <div className="text-xs text-gray-500">
-                                de {formatCurrency(advance._salary)}
-                              </div>
-                            </td>
+                            {user?.role !== 'COMPANY' && (
+                              <td className="px-6 py-5 whitespace-nowrap">
+                                <div className="text-sm font-medium text-gray-900">
+                                  {advance._pct.toFixed(1)}%
+                                </div>
+                                <div className="text-xs text-gray-500">
+                                  de {formatCurrency(advance._salary)}
+                                </div>
+                              </td>
+                            )}
                             <td className="px-6 py-5 whitespace-nowrap text-right">
                               <div className="flex justify-end space-x-2">
                                 <Button

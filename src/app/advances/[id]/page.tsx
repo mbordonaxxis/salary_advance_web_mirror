@@ -181,10 +181,7 @@ export default function AdvanceDetailsPage() {
     }
   }
 
-  const handleViewHistory = () => {
-    if (!advance) return
-    router.push(`/employees/${advance.employee_id}/advances`)
-  }
+
 
   // Check permissions
   if (user?.role !== 'COMPANY' && user?.role !== 'FUNDING' && user?.role !== 'ADMIN') {
@@ -393,11 +390,13 @@ export default function AdvanceDetailsPage() {
                 </CardHeader>
                 <CardContent className="space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                      <label className="text-sm font-medium text-gray-500">Funcionário</label>
-                      <p className="text-lg font-semibold text-gray-900">{advance.employee_name}</p>
-                      <p className="text-sm text-gray-600 font-mono">{advance.employee_cpf}</p>
-                    </div>
+                    {user?.role !== 'COMPANY' && (
+                      <div>
+                        <label className="text-sm font-medium text-gray-500">Funcionário</label>
+                        <p className="text-lg font-semibold text-gray-900">{advance.employee_name}</p>
+                        <p className="text-sm text-gray-600 font-mono">{advance.employee_cpf}</p>
+                      </div>
+                    )}
                     
                     <div>
                       <label className="text-sm font-medium text-gray-500">ID do Adiantamento</label>
@@ -541,20 +540,7 @@ export default function AdvanceDetailsPage() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <Button 
-                    variant="outline" 
-                    className={`w-full justify-start transition-all duration-200 ${
-                      user?.role === 'FUNDING' 
-                        ? 'opacity-50 cursor-not-allowed bg-gray-100 text-gray-500 border-gray-200' 
-                        : 'hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 hover:shadow-md transform hover:scale-[1.02]'
-                    }`}
-                    onClick={() => router.push(`/employees/${advance.employee_id}`)}
-                    disabled={user?.role === 'FUNDING'}
-                    title={user?.role === 'FUNDING' ? 'Apenas empresas podem visualizar dados do funcionário' : 'Ver detalhes do funcionário'}
-                  >
-                    <User className="w-4 h-4 mr-2" />
-                    Ver Funcionário
-                  </Button>
+
                   
                   <Button 
                     variant="outline" 
@@ -574,20 +560,7 @@ export default function AdvanceDetailsPage() {
                     Comprovante PDF
                   </Button>
                   
-                  <Button 
-                    variant="outline" 
-                    className={`w-full justify-start transition-all duration-200 ${
-                      user?.role === 'FUNDING' 
-                        ? 'opacity-50 cursor-not-allowed bg-gray-100 text-gray-500 border-gray-200' 
-                        : 'hover:bg-orange-50 hover:border-orange-300 hover:text-orange-700 hover:shadow-md transform hover:scale-[1.02]'
-                    }`}
-                    onClick={handleViewHistory}
-                    disabled={user?.role === 'FUNDING'}
-                    title={user?.role === 'FUNDING' ? 'Apenas empresas podem visualizar o histórico completo' : 'Ver histórico completo do funcionário'}
-                  >
-                    <FileText className="w-4 h-4 mr-2" />
-                    Histórico Completo
-                  </Button>
+
                 </CardContent>
               </Card>
             </div>

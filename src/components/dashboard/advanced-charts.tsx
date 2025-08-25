@@ -645,3 +645,82 @@ export const TopEmployees: React.FC<TopEmployeesProps> = ({ data }) => {
     </Card>
   )
 } 
+
+// Performance Metrics (substitui Top Employees)
+interface PerformanceMetricsProps {
+  data: {
+    avgProcessingTime: string
+    approvalRate: number
+    totalVolume: number
+    growthRate: number
+    customerSatisfaction: number
+  }
+}
+
+export const PerformanceMetrics: React.FC<PerformanceMetricsProps> = ({ data }) => {
+  return (
+    <Card className="bg-white border border-gray-100 shadow-sm h-full">
+      <CardHeader className="pb-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-lg flex items-center justify-center shadow-sm">
+            <TrendingUp className="w-5 h-5 text-white" />
+          </div>
+          <div>
+            <CardTitle className="text-lg font-bold text-gray-900">
+              Métricas de Performance
+            </CardTitle>
+            <p className="text-gray-600 text-xs">Indicadores de eficiência</p>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="grid grid-cols-2 gap-4">
+          <div className="p-3 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-lg border border-blue-100">
+            <div className="flex items-center gap-2 mb-1">
+              <Clock className="w-4 h-4 text-blue-600" />
+              <span className="text-xs font-medium text-blue-700">Tempo Médio</span>
+            </div>
+            <p className="text-lg font-bold text-blue-900">{data.avgProcessingTime}</p>
+          </div>
+          
+          <div className="p-3 bg-gradient-to-br from-green-50 to-emerald-50 rounded-lg border border-green-100">
+            <div className="flex items-center gap-2 mb-1">
+              <CheckCircle className="w-4 h-4 text-green-600" />
+              <span className="text-xs font-medium text-green-700">Taxa Aprovação</span>
+            </div>
+            <p className="text-lg font-bold text-green-900">{data.approvalRate.toFixed(1)}%</p>
+          </div>
+          
+          <div className="p-3 bg-gradient-to-br from-purple-50 to-violet-50 rounded-lg border border-purple-100">
+            <div className="flex items-center gap-2 mb-1">
+              <DollarSign className="w-4 h-4 text-purple-600" />
+              <span className="text-xs font-medium text-purple-700">Volume Total</span>
+            </div>
+            <p className="text-lg font-bold text-purple-900">{formatCurrency(data.totalVolume)}</p>
+          </div>
+          
+          <div className="p-3 bg-gradient-to-br from-orange-50 to-amber-50 rounded-lg border border-orange-100">
+            <div className="flex items-center gap-2 mb-1">
+              <TrendingUp className="w-4 h-4 text-orange-600" />
+              <span className="text-xs font-medium text-orange-700">Crescimento</span>
+            </div>
+            <p className="text-lg font-bold text-orange-900">+{data.growthRate.toFixed(1)}%</p>
+          </div>
+        </div>
+        
+        <div className="p-3 bg-gradient-to-br from-yellow-50 to-amber-50 rounded-lg border border-yellow-100">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Star className="w-4 h-4 text-yellow-600" />
+              <span className="text-sm font-medium text-yellow-700">Satisfação</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <span className="text-lg font-bold text-yellow-900">{data.customerSatisfaction.toFixed(1)}</span>
+              <span className="text-xs text-yellow-600">/5.0</span>
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  )
+} 
