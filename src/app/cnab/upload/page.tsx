@@ -63,9 +63,9 @@ export default function CNABUploadPage() {
       const raw = Array.isArray(response?.items) ? response.items : (Array.isArray(response) ? response : (response?.data || []))
       const mapStatus = (s: string): string => {
         const v = (s || '').toLowerCase()
-        if (v === 'received') return 'uploaded'
         if (v === 'completed') return 'processed'
         if (v === 'error') return 'failed'
+        if (v === 'pending') return 'processing'
         return v || 'uploaded'
       }
       const mapped = (raw as any[]).map((f: any) => ({
@@ -73,8 +73,8 @@ export default function CNABUploadPage() {
         filename: f.filename ?? f.Filename ?? '',
         status: mapStatus(f.status ?? f.Status ?? ''),
         total_records: f.record_count ?? f.total_records ?? 0,
-        processed_records: f.processed_records ?? 0,
-        failed_records: f.failed_records ?? 0,
+        processed_records: f.processed_records ?? f.ProcessedRecords ?? 0,
+        failed_records: f.failed_records ?? f.FailedRecords ?? 0,
         created_at: f.created_at ?? f.uploaded_at ?? f.UploadedAt ?? f.CreatedAt ?? null,
         processed_at: f.processed_at ?? f.ProcessedAt ?? null,
         operation_type: f.operation_type ?? f.OperationType ?? 'payroll',

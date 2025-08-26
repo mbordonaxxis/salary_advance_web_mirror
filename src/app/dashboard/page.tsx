@@ -227,7 +227,7 @@ export default function DashboardPage() {
         const [stats, monthly, companies, activity] = await Promise.all([
           dashboardFundingAPI.getStats(),
           dashboardFundingAPI.getMonthly({ months: 12 }),
-          dashboardFundingAPI.getCompanies({ limit: 10 }),
+          dashboardFundingAPI.getTopCompanies({ limit: 10 }),
           dashboardFundingAPI.getRecentActivity({ limit: 10 }),
         ])
         setFundingStats(stats)
@@ -246,6 +246,8 @@ export default function DashboardPage() {
         setMonthlyData(monthly)
         setRecentActivity(activity)
       }
+    } catch (error) {
+      console.error('Erro ao atualizar dados:', error)
     } finally {
       setLoadingStates({ monthly: false, performance: false, employees: false, activity: false })
       setLastUpdated(new Date())
@@ -300,8 +302,8 @@ export default function DashboardPage() {
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <Button onClick={handleRefresh} variant="outline" size="sm" className="bg-white border-gray-200 hover:bg-gray-50" disabled={Object.values(loadingStates).some(Boolean)}>
-                  <RotateCw className={`w-4 h-4 mr-2 ${Object.values(loadingStates).some(Boolean) ? 'animate-spin' : ''}`} />
+                <Button onClick={handleRefresh} variant="outline" size="sm" className="bg-white border-gray-200 hover:bg-gray-50" disabled={loadingStates.monthly || loadingStates.performance || loadingStates.employees || loadingStates.activity}>
+                  <RotateCw className={`w-4 h-4 mr-2 ${loadingStates.monthly || loadingStates.performance || loadingStates.employees || loadingStates.activity ? 'animate-spin' : ''}`} />
                   Atualizar
                 </Button>
                 <Button size="sm" className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-lg shadow-blue-500/25">
@@ -343,54 +345,6 @@ export default function DashboardPage() {
             <>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <MonthlyAdvancesChart data={monthlyData} />
-                <Card className="bg-white border border-gray-100 shadow-sm">
-                  <CardHeader className="pb-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-600 rounded-lg flex items-center justify-center">
-                        <CheckCircle className="w-5 h-5 text-white" />
-                      </div>
-                      <div>
-                        <h3 className="text-lg font-semibold text-gray-900">Status dos Adiantamentos</h3>
-                        <p className="text-sm text-gray-600">Distribuição por status</p>
-                      </div>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
-                        <div className="flex items-center gap-3">
-                          <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                          <span className="font-medium text-gray-900">Aprovados</span>
-                        </div>
-                        <span className="text-lg font-bold text-green-600">
-                          {companyStats?.approved_advances || 0}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between p-3 bg-yellow-50 rounded-lg">
-                        <div className="flex items-center gap-3">
-                          <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
-                          <span className="font-medium text-gray-900">Pendentes</span>
-                        </div>
-                        <span className="text-lg font-bold text-yellow-600">
-                          {companyStats?.pending_approvals || 0}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between p-3 bg-red-50 rounded-lg">
-                        <div className="flex items-center gap-3">
-                          <div className="w-3 h-3 bg-red-500 rounded-full"></div>
-                          <span className="font-medium text-gray-900">Rejeitados</span>
-                        </div>
-                        <span className="text-lg font-bold text-red-600">
-                          {companyStats?.rejected_advances || 0}
-                        </span>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <PerformanceMetrics data={performanceMetrics} />
                 <DepartmentStatusChart data={departmentStatus} />
               </div>
 

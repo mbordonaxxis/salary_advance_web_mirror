@@ -110,12 +110,51 @@ class APIClient {
       
       // Handle 401 - Token expired
       if (response.status === 401) {
-        let message = '401 Unauthorized'
-        try {
-          const data = await response.json()
-          if (data?.message) message = data.message
-        } catch {}
-        throw new Error(message)
+        const refreshToken = tokenManager.getRefreshToken()
+        
+        if (refreshToken) {
+          try {
+            // Tentar refresh do token
+            const refreshResponse = await this.refreshAuthToken(refreshToken)
+            
+            // Salvar novos tokens
+            tokenManager.setToken(refreshResponse.token)
+            tokenManager.setRefreshToken(refreshResponse.refresh_token)
+            
+            // Re-tentar a requisição original com o novo token
+            headers['authorization'] = `Bearer ${refreshResponse.token}`
+            const retryResponse = await fetch(url, {
+              ...options,
+              headers: headers as HeadersInit,
+            })
+            
+            if (retryResponse.ok) {
+              const text = await retryResponse.text()
+              return text ? JSON.parse(text) : ({} as T)
+            } else {
+              // Se ainda der erro, limpar tokens e redirecionar
+              tokenManager.clearTokens()
+              if (typeof window !== 'undefined') {
+                window.location.href = '/login'
+              }
+              throw new Error('Sessão expirada. Por favor, faça login novamente.')
+            }
+          } catch (refreshError) {
+            // Se refresh falhar, limpar tokens e redirecionar
+            tokenManager.clearTokens()
+            if (typeof window !== 'undefined') {
+              window.location.href = '/login'
+            }
+            throw new Error('Sessão expirada. Por favor, faça login novamente.')
+          }
+        } else {
+          // Sem refresh token, limpar tokens e redirecionar
+          tokenManager.clearTokens()
+          if (typeof window !== 'undefined') {
+            window.location.href = '/login'
+          }
+          throw new Error('Sessão expirada. Por favor, faça login novamente.')
+        }
       }
       
       if (!response.ok) {

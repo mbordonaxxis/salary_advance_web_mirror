@@ -29,6 +29,10 @@ interface EmployeesImportFile {
   failed_records: number
   created_at: string
   processed_at?: string
+  // Novos campos do backend
+  total_records_backend?: number
+  processed_records_backend?: number
+  failed_records_backend?: number
 }
 
 export default function EmployeesCSVUploadPage() {
@@ -47,9 +51,25 @@ export default function EmployeesCSVUploadPage() {
     setLoading(true)
     try {
       const response: any = await employeesImportAPI.list({ page, page_size: pageSize })
-      const data = Array.isArray(response?.items) ? response.items : (Array.isArray(response) ? response : (response?.data || []))
-      setFiles(data as EmployeesImportFile[])
-      setTotal(response?.total ?? (data as any[]).length)
+      const raw = Array.isArray(response?.items) ? response.items : (Array.isArray(response) ? response : (response?.data || []))
+      
+      const mapped = (raw as any[]).map((f: any) => ({
+        id: f.id ?? f.ID ?? '',
+        filename: f.filename ?? f.Filename ?? '',
+        status: f.status ?? f.Status ?? 'uploaded',
+        total_records: f.total_records ?? f.TotalRecords ?? 0,
+        processed_records: f.processed_records ?? f.ProcessedRecords ?? 0,
+        failed_records: f.failed_records ?? f.FailedRecords ?? 0,
+        created_at: f.created_at ?? f.uploaded_at ?? f.UploadedAt ?? f.CreatedAt ?? null,
+        processed_at: f.processed_at ?? f.ProcessedAt ?? null,
+        // Novos campos do backend
+        total_records_backend: f.total_records ?? f.TotalRecords ?? 0,
+        processed_records_backend: f.processed_records ?? f.ProcessedRecords ?? 0,
+        failed_records_backend: f.failed_records ?? f.FailedRecords ?? 0,
+      })) as EmployeesImportFile[]
+      
+      setFiles(mapped)
+      setTotal(response?.total ?? mapped.length)
     } catch (error) {
       console.error('Erro ao carregar uploads CSV:', error)
       toast.error('Erro ao carregar histórico de uploads CSV')

@@ -9,9 +9,10 @@ import { CardContent, CardDescription, CardHeader, CardTitle } from '@/component
 import ConfirmationModal from '@/components/ui/confirmation-modal'
 import StatsCards from '@/components/ui/stats-cards'
 import { useAuthStore } from '@/stores/auth-store'
-import { employeesAPI } from '@/lib/client'
+import { employeesAPI } from '@/lib/api'
 import { EmployeeResponseDTO } from '@/types'
 import { Plus, Eye, Edit2, Trash2, Users, DollarSign, Mail, Phone, Calendar, RotateCw } from 'lucide-react'
+import { tokenManager } from '@/lib/api'
 
 interface DeleteModalState {
   isOpen: boolean
@@ -139,12 +140,31 @@ export default function EmployeesPage() {
     if (!deleteModal.employee) return
     setDeleteModal(prev => ({ ...prev, loading: true }))
     try {
-      await new Promise(resolve => setTimeout(resolve, 1000))
-      setEmployees(prev => prev.filter(emp => emp.id !== deleteModal.employee!.id))
+      // Usar a API real para desativar o funcionário
+      const user = tokenManager.getUser() as any
+      const companyId = user?.company_id || user?.tenant_id
+      
+      if (!companyId) {
+        throw new Error('Company ID não encontrado')
+      }
+
+      // Desativar o funcionário ao invés de excluir
+      await employeesAPI.update(companyId, deleteModal.employee.id, {
+        ...deleteModal.employee,
+        active: false
+      })
+      
+      // Atualizar a lista local
+      setEmployees(prev => prev.map(emp => 
+        emp.id === deleteModal.employee!.id 
+          ? { ...emp, active: false }
+          : emp
+      ))
+      
       setDeleteModal({ isOpen: false, employee: null, loading: false })
     } catch (error: any) {
       setDeleteModal(prev => ({ ...prev, loading: false }))
-      alert('Erro ao excluir funcionário: ' + error.message)
+      alert('Erro ao desativar funcionário: ' + error.message)
     }
   }
 
@@ -459,13 +479,13 @@ export default function EmployeesPage() {
         isOpen={deleteModal.isOpen}
         onClose={handleCloseDeleteModal}
         onConfirm={handleConfirmDelete}
-        title="Excluir Funcionário"
+        title="Desativar Funcionário"
         description={
           deleteModal.employee 
-            ? `Tem certeza que deseja excluir o funcionário "${deleteModal.employee.name}"? Esta ação não pode ser desfeita e todos os dados relacionados serão permanentemente removidos.`
+            ? `Tem certeza que deseja desativar o funcionário "${deleteModal.employee.name}"? O funcionário será marcado como inativo e não poderá mais solicitar adiantamentos.`
             : ''
         }
-        confirmText="Excluir Funcionário"
+        confirmText="Desativar Funcionário"
         cancelText="Cancelar"
         variant="danger"
         loading={deleteModal.loading}

@@ -118,8 +118,8 @@ export default function Header({ showSearch = true }: HeaderProps) {
         {/* Right Section */}
         <div className="flex items-center space-x-4">
           
-          {/* Search */}
-          {showSearch && (
+          {/* Search - Temporariamente desabilitado */}
+          {/* {showSearch && (
             <form onSubmit={handleSearch} className="hidden md:block">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
@@ -132,17 +132,17 @@ export default function Header({ showSearch = true }: HeaderProps) {
                 />
               </div>
             </form>
-          )}
+          )} */}
 
-          {/* Notifications */}
-          <Button variant="ghost" size="sm" className="relative p-2">
+          {/* Notifications - Temporariamente desabilitado */}
+          {/* <Button variant="ghost" size="sm" className="relative p-2">
             <Bell className="w-5 h-5 text-gray-600" />
             {notifications > 0 && (
               <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center font-medium">
                 {notifications > 9 ? '9+' : notifications}
               </span>
             )}
-          </Button>
+          </Button> */}
         </div>
       </div>
     </header>
