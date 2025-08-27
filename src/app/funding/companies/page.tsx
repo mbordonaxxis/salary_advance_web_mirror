@@ -173,7 +173,7 @@ export default function FundingCompaniesPage() {
 
   const totalVolume = companies.reduce((sum, c) => sum + c.monthly_volume, 0)
   const totalFees = companies.reduce((sum, c) => sum + c.total_fees_generated, 0)
-  const avgRiskScore = companies.reduce((sum, c) => sum + c.risk_score, 0) / companies.length
+  const avgRiskScore = companies.length > 0 ? companies.reduce((sum, c) => sum + c.risk_score, 0) / companies.length : 0
   const totalEmployees = companies.reduce((sum, c) => sum + c.active_employees, 0)
 
   return (
@@ -268,7 +268,9 @@ export default function FundingCompaniesPage() {
                 </div>
                 <div className="mt-4 flex items-center text-sm">
                   <span className="text-gray-600">Média por empresa: </span>
-                  <span className="text-gray-900 font-medium ml-1">{Math.round(totalEmployees / companies.length)}</span>
+                  <span className="text-gray-900 font-medium ml-1">
+                    {companies.length > 0 ? Math.round(totalEmployees / companies.length) : 0}
+                  </span>
                 </div>
               </CardContent>
             </Card>

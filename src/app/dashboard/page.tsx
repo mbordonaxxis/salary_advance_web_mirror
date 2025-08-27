@@ -6,8 +6,6 @@ import { Button } from '@/components/ui/button'
 import { useAuthStore } from '@/stores/auth-store'
 import { fundingDashboardAPI, dashboardCompanyAPI, dashboardAdminAPI } from '@/lib/api'
 import MainLayout from '@/components/layout/main-layout'
-import StatsCards from '@/components/dashboard/stats-cards'
-import QuickActions from '@/components/dashboard/quick-actions'
 import { 
   TrendingUp, 
   DollarSign, 
@@ -225,79 +223,280 @@ export default function DashboardPage() {
     case 'FUNDING':
       return (
         <MainLayout>
-          <div className="space-y-6">
-            {/* Header */}
-            <div className="flex items-center justify-between">
-              <div>
-                <h1 className="text-3xl font-bold text-gray-900">Dashboard Funding</h1>
-                <p className="text-gray-600">Visão geral dos investimentos e performance</p>
-              </div>
-              <Button onClick={loadDashboardData} variant="outline" size="sm">
-                <RefreshCw className="w-4 h-4 mr-2" />
-                Atualizar
-              </Button>
-            </div>
-
-            {/* Stats Cards */}
-            <StatsCards 
-              roleOverride="FUNDING"
-              funding={{
-                total_invested: dashboardData.roi_total,
-                roi: dashboardData.roi_total,
-                active_advances: dashboardData.saldo_em_aberto,
-                default_rate: 0,
-                total_fees: dashboardData.taxas_totais_mes
+          <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/50">
+            {/* Background Pattern */}
+            <div 
+              className="absolute inset-0 opacity-40"
+              style={{
+                backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23e2e8f0' fill-opacity='0.3'%3E%3Ccircle cx='7' cy='7' r='1'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`
               }}
-            />
+            ></div>
+            
+            <div className="relative z-10 p-6 space-y-8">
+              {/* Header Section */}
+              <div className="bg-white/80 backdrop-blur-sm rounded-2xl border border-white/20 shadow-xl shadow-blue-500/5 p-8">
+                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-3">
+                      <div className="w-2 h-8 bg-gradient-to-b from-blue-500 to-indigo-600 rounded-full"></div>
+                      <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Dashboard Funding</h1>
+                    </div>
+                    <p className="text-gray-600 text-lg leading-relaxed max-w-2xl">
+                      Visão geral dos investimentos, performance e distribuição de capital
+                    </p>
+                  </div>
+                  
+                  <div className="flex items-center gap-3">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={loadDashboardData}
+                      disabled={loading}
+                      className="border-gray-200 hover:border-gray-300 hover:bg-gray-50"
+                    >
+                      <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+                      Atualizar
+                    </Button>
+                  </div>
+                </div>
+              </div>
 
-            {/* Quick Actions */}
-            <QuickActions userRole="FUNDING" />
+              {/* 🔝 Visão Geral (KPIs em destaque) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <Card className="bg-gradient-to-br from-blue-500 to-blue-600 text-white">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-blue-100 text-sm font-medium">ROI Total</p>
+                        <p className="text-2xl font-bold">{formatPercent(dashboardData.roi_total)}</p>
+                        <p className="text-blue-100 text-xs mt-1">
+                          Retorno sobre investimento
+                        </p>
+                      </div>
+                      <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
+                        <TrendingUp className="w-6 h-6" />
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
 
-            {/* Gráficos e métricas específicas do FUNDING */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <Card className="bg-white/40 backdrop-blur-sm border border-white/20 shadow-lg">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Building2 className="w-5 h-5 text-purple-600" />
-                    Exposição por Empresa
-                  </CardTitle>
-                  <CardDescription>Distribuição do capital por empresa</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    {dashboardData.exposicao_por_empresa?.map((item: any, index: number) => (
-                      <div key={index} className="flex items-center justify-between p-3 bg-gradient-to-r from-purple-50 to-indigo-50 rounded-lg border border-purple-100">
-                        <span className="text-sm font-medium text-gray-700">{item.empresa}</span>
+                <Card className="bg-gradient-to-br from-green-500 to-green-600 text-white">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-green-100 text-sm font-medium">Total Adiantado</p>
+                        <p className="text-2xl font-bold">{formatMoney(dashboardData.total_adiantado_mes)}</p>
+                        <p className="text-green-100 text-xs mt-1">
+                          No mês atual
+                        </p>
+                      </div>
+                      <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
+                        <DollarSign className="w-6 h-6" />
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-gradient-to-br from-purple-500 to-purple-600 text-white">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-purple-100 text-sm font-medium">Saldo em Aberto</p>
+                        <p className="text-2xl font-bold">{formatMoney(dashboardData.saldo_em_aberto)}</p>
+                        <p className="text-purple-100 text-xs mt-1">
+                          Adiantamentos ativos
+                        </p>
+                      </div>
+                      <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
+                        <CreditCard className="w-6 h-6" />
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-gradient-to-br from-orange-500 to-orange-600 text-white">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-orange-100 text-sm font-medium">Taxas Totais</p>
+                        <p className="text-2xl font-bold">{formatMoney(dashboardData.taxas_totais_mes)}</p>
+                        <p className="text-orange-100 text-xs mt-1">
+                          Receita do mês
+                        </p>
+                      </div>
+                      <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
+                        <Wallet className="w-6 h-6" />
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* 📊 Exposição e Concentração */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <Card className="bg-white/80 backdrop-blur-sm border-white/20 shadow-lg shadow-blue-500/5">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Building2 className="w-5 h-5 text-purple-600" />
+                      Exposição por Empresa
+                    </CardTitle>
+                    <CardDescription>Distribuição do capital por empresa</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      {dashboardData.exposicao_por_empresa?.map((item: any, index: number) => (
+                        <div key={index} className="flex items-center justify-between p-3 bg-gradient-to-r from-purple-50 to-indigo-50 rounded-lg border border-purple-100">
+                          <span className="text-sm font-medium text-gray-700">{item.empresa}</span>
+                          <div className="text-right">
+                            <div className="text-sm font-bold text-purple-600">{formatPercent(item.percentual)}</div>
+                            <div className="text-xs text-muted-foreground">{formatMoney(item.valor)}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-white/80 backdrop-blur-sm border-white/20 shadow-lg shadow-blue-500/5">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <TrendingUp className="w-5 h-5 text-green-600" />
+                      Top 5 Empresas Mais Rentáveis
+                    </CardTitle>
+                    <CardDescription>Empresas com melhor ROI</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      {dashboardData.top5_empresas_rentaveis?.map((item: any, index: number) => (
+                        <div key={index} className="flex items-center justify-between p-3 bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg border border-green-100">
+                          <span className="text-sm font-medium text-gray-700">{item.empresa}</span>
+                          <div className="text-right">
+                            <div className="text-sm font-bold text-green-600">{formatPercent(item.roi)}</div>
+                            <div className="text-xs text-muted-foreground">{formatMoney(item.volume)}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* 💵 Uso e Eficiência */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <Card className="bg-white/80 backdrop-blur-sm border-white/20 shadow-lg shadow-blue-500/5">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <BarChart3 className="w-5 h-5 text-blue-600" />
+                      Ticket Médio por Empresa
+                    </CardTitle>
+                    <CardDescription>Valor médio por adiantamento</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      {dashboardData.ticket_medio_por_empresa?.map((item: any, index: number) => (
+                        <div key={index} className="flex items-center justify-between p-3 bg-gradient-to-r from-blue-50 to-cyan-50 rounded-lg border border-blue-100">
+                          <span className="text-sm font-medium text-gray-700">{item.empresa}</span>
+                          <div className="text-right">
+                            <div className="text-sm font-bold text-blue-600">{formatMoney(item.ticket_medio)}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-white/80 backdrop-blur-sm border-white/20 shadow-lg shadow-blue-500/5">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Users className="w-5 h-5 text-indigo-600" />
+                      Frequência de Uso
+                    </CardTitle>
+                    <CardDescription>Percentual de funcionários que usaram o benefício</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      {dashboardData.frequencia_uso?.map((item: any, index: number) => (
+                        <div key={index} className="flex items-center justify-between p-3 bg-gradient-to-r from-indigo-50 to-purple-50 rounded-lg border border-indigo-100">
+                          <span className="text-sm font-medium text-gray-700">{item.empresa}</span>
+                          <div className="text-right">
+                            <div className="text-sm font-bold text-indigo-600">{formatPercent(item.percentual)}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* 📈 Dinâmica Temporal */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <Card className="bg-white/80 backdrop-blur-sm border-white/20 shadow-lg shadow-blue-500/5">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Calendar className="w-5 h-5 text-emerald-600" />
+                      Volume Mensal
+                    </CardTitle>
+                    <CardDescription>Evolução do volume de adiantamentos</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <ResponsiveContainer width="100%" height={300}>
+                      <LineChart data={dashboardData.volume_mensal}>
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis dataKey="mes" />
+                        <YAxis />
+                        <Tooltip formatter={(value) => formatMoney(Number(value))} />
+                        <Line type="monotone" dataKey="valor" stroke="#10b981" strokeWidth={2} />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-white/80 backdrop-blur-sm border-white/20 shadow-lg shadow-blue-500/5">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <PieChart className="w-5 h-5 text-amber-600" />
+                      Fluxo de Caixa
+                    </CardTitle>
+                    <CardDescription>Entradas vs Saídas</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between p-3 bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg border border-green-100">
+                        <span className="text-sm font-medium text-gray-700">Entradas</span>
                         <div className="text-right">
-                          <div className="text-sm font-bold text-purple-600">{formatPercent(item.percentual)}</div>
-                          <div className="text-xs text-muted-foreground">{formatMoney(item.valor)}</div>
+                          <div className="text-sm font-bold text-green-600">{formatMoney(dashboardData.fluxo_caixa?.entradas || 0)}</div>
                         </div>
                       </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="bg-white/40 backdrop-blur-sm border border-white/20 shadow-lg">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <TrendingUp className="w-5 h-5 text-green-600" />
-                    Top 5 Empresas Mais Rentáveis
-                  </CardTitle>
-                  <CardDescription>Empresas com melhor ROI</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    {dashboardData.top5_empresas_rentaveis?.map((item: any, index: number) => (
-                      <div key={index} className="flex items-center justify-between p-3 bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg border border-green-100">
-                        <span className="text-sm font-medium text-gray-700">{item.empresa}</span>
+                      <div className="flex items-center justify-between p-3 bg-gradient-to-r from-red-50 to-pink-50 rounded-lg border border-red-100">
+                        <span className="text-sm font-medium text-gray-700">Saídas</span>
                         <div className="text-right">
-                          <div className="text-sm font-bold text-green-600">{formatPercent(item.roi)}</div>
-                          <div className="text-xs text-muted-foreground">{formatMoney(item.volume)}</div>
+                          <div className="text-sm font-bold text-red-600">{formatMoney(dashboardData.fluxo_caixa?.saidas || 0)}</div>
                         </div>
                       </div>
-                    ))}
-                  </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* 📅 Sazonalidade */}
+              <Card className="bg-white/80 backdrop-blur-sm border-white/20 shadow-lg shadow-blue-500/5">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Calendar className="w-5 h-5 text-violet-600" />
+                    Sazonalidade Anual
+                  </CardTitle>
+                  <CardDescription>Padrões sazonais de volume</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={300}>
+                    <BarChart data={dashboardData.sazonalidade}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="mes" />
+                      <YAxis />
+                      <Tooltip formatter={(value) => formatMoney(Number(value))} />
+                      <Bar dataKey="volume" fill="#8b5cf6" />
+                    </BarChart>
+                  </ResponsiveContainer>
                 </CardContent>
               </Card>
             </div>
@@ -591,7 +790,9 @@ export default function DashboardPage() {
                         <p className="text-xs text-gray-500">Que utilizou o benefício</p>
                       </div>
                       <div className="text-right">
-                        <div className="text-lg font-bold text-emerald-600">{dashboardData.frequencia_uso?.toFixed(1) || '0.0'}</div>
+                        <div className="text-lg font-bold text-emerald-600">
+                          {typeof dashboardData.frequencia_uso === 'number' ? dashboardData.frequencia_uso.toFixed(1) : '0.0'}
+                        </div>
                         <div className="text-xs text-gray-500">solicitações</div>
                       </div>
                     </div>
@@ -689,23 +890,6 @@ export default function DashboardPage() {
             </div>
 
             {/* Stats Cards */}
-            <StatsCards 
-              roleOverride="ADMIN"
-              admin={{
-                companies: dashboardData.companies,
-                employees: dashboardData.employees,
-                advances: dashboardData.advances,
-                total_amount: dashboardData.total_amount,
-                total_fees: dashboardData.total_fees,
-                approval_rate: dashboardData.approval_rate,
-                pending_today: dashboardData.pending_today
-              }}
-            />
-
-            {/* Quick Actions */}
-            <QuickActions userRole="ADMIN" />
-
-            {/* Métricas específicas do ADMIN */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <Card className="bg-white/40 backdrop-blur-sm border border-white/20 shadow-lg">
                 <CardHeader>
