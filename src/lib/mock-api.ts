@@ -357,6 +357,9 @@ export const advancesAPI = {
   async getCompanyStats() {
     return this.getStats()
   },
+  async getGlobalStats() {
+    return this.getStats()
+  },
 }
 
 export const fundingsAPI = {

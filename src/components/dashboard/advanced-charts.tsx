@@ -127,89 +127,73 @@ interface MonthlyAdvancesChartProps {
 
 export const MonthlyAdvancesChart: React.FC<MonthlyAdvancesChartProps> = ({ data }) => {
   return (
-    <Card className="bg-white border border-gray-100 shadow-sm">
-      <CardHeader className="pb-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center shadow-lg shadow-blue-500/25">
-            <TrendingUp className="w-5 h-5 text-white" />
-          </div>
-          <div>
-            <CardTitle className="text-lg font-bold text-gray-900">
-              Adiantamentos por Mês
-            </CardTitle>
-            <p className="text-gray-600 text-xs">Volume e valor ao longo do ano</p>
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent>
-        <ResponsiveContainer width="100%" height={320}>
-          <ComposedChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-            <XAxis 
-              dataKey="month" 
-              stroke="#64748b" 
-              fontSize={11}
-              tickLine={false}
-              axisLine={false}
-            />
-            <YAxis 
-              yAxisId="left"
-              stroke="#64748b" 
-              fontSize={11}
-              tickLine={false}
-              axisLine={false}
-              domain={[0, 'dataMax + 100']}
-            />
-            <YAxis 
-              yAxisId="right" 
-              orientation="right"
-              stroke="#64748b" 
-              fontSize={11}
-              tickLine={false}
-              axisLine={false}
-              domain={[0, 'dataMax + 100000']}
-            />
-            <Tooltip 
-              contentStyle={{ 
-                backgroundColor: 'white', 
-                border: '1px solid #e2e8f0', 
-                borderRadius: '6px',
-                boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
-              }}
-              formatter={(value: any, name: string) => {
-                if (name === 'Quantidade') return [value, 'Quantidade']
-                if (name === 'Valor Total') return [`R$ ${(value / 1000).toFixed(0)}k`, 'Valor Total']
-                return [value, name]
-              }}
-            />
-            <Legend />
-            <Bar 
-              yAxisId="left"
-              dataKey="quantidade" 
-              fill="url(#quantidadeGradient)" 
-              name="Quantidade"
-              radius={[4, 4, 0, 0]}
-            />
-            <Line 
-              yAxisId="right"
-              type="monotone" 
-              dataKey="valor" 
-              stroke="#10b981" 
-              strokeWidth={3}
-              name="Valor Total"
-              dot={{ fill: '#10b981', strokeWidth: 2, r: 4 }}
-              activeDot={{ r: 6, stroke: '#10b981', strokeWidth: 2 }}
-            />
-            <defs>
-              <linearGradient id="quantidadeGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.8}/>
-                <stop offset="95%" stopColor="#3b82f6" stopOpacity={0.2}/>
-              </linearGradient>
-            </defs>
-          </ComposedChart>
-        </ResponsiveContainer>
-      </CardContent>
-    </Card>
+    <ResponsiveContainer width="100%" height={320}>
+      <ComposedChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+        <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+        <XAxis 
+          dataKey="month" 
+          stroke="#64748b" 
+          fontSize={11}
+          tickLine={false}
+          axisLine={false}
+        />
+        <YAxis 
+          yAxisId="left"
+          stroke="#64748b" 
+          fontSize={11}
+          tickLine={false}
+          axisLine={false}
+          domain={[0, 'dataMax + 100']}
+        />
+        <YAxis 
+          yAxisId="right" 
+          orientation="right"
+          stroke="#64748b" 
+          fontSize={11}
+          tickLine={false}
+          axisLine={false}
+          domain={[0, 'dataMax + 100000']}
+          tickFormatter={(value) => `R$ ${(value / 1000).toFixed(0)}k`}
+        />
+        <Tooltip 
+          contentStyle={{ 
+            backgroundColor: 'white', 
+            border: '1px solid #e2e8f0', 
+            borderRadius: '6px',
+            boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
+          }}
+          formatter={(value: any, name: string) => {
+            if (name === 'Quantidade') return [value, 'Quantidade']
+            if (name === 'Valor Total') return [`R$ ${value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 'Valor Total']
+            return [value, name]
+          }}
+        />
+        <Legend />
+        <Bar 
+          yAxisId="left"
+          dataKey="advances" 
+          fill="url(#quantidadeGradient)" 
+          name="Quantidade"
+          radius={[4, 4, 0, 0]}
+        />
+        <Line 
+          yAxisId="right"
+          type="monotone" 
+          dataKey="amount" 
+          stroke="#10b981" 
+          strokeWidth={3}
+          name="Valor Total"
+          dot={{ fill: '#10b981', strokeWidth: 2, r: 4 }}
+          activeDot={{ r: 6, stroke: '#10b981', strokeWidth: 2 }}
+        />
+        <defs>
+          <linearGradient id="quantidadeGradient" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.8}/>
+            <stop offset="95%" stopColor="#3b82f6" stopOpacity={0.2}/>
+          </linearGradient>
+        </defs>
+      </ComposedChart>
+    </ResponsiveContainer>
   )
 }
 
@@ -227,49 +211,32 @@ export const CompanyDistributionChart: React.FC<CompanyDistributionChartProps> =
   const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#84cc16', '#f97316']
 
   return (
-    <Card className="bg-white border border-gray-100 shadow-sm">
-      <CardHeader className="pb-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-pink-600 rounded-lg flex items-center justify-center shadow-lg shadow-purple-500/25">
-            <Building2 className="w-5 h-5 text-white" />
-          </div>
-          <div>
-            <CardTitle className="text-lg font-bold text-gray-900">
-              Distribuição por Empresa
-            </CardTitle>
-            <p className="text-gray-600 text-xs">Participação no volume total</p>
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent>
-        <ResponsiveContainer width="100%" height={320}>
-          <PieChart>
-            <Pie
-              data={data}
-              cx="50%"
-              cy="50%"
-              outerRadius={100}
-              innerRadius={40}
-              paddingAngle={2}
-              dataKey="value"
-            >
-              {data.map((entry, index) => (
-                <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-              ))}
-            </Pie>
-            <Tooltip 
-              contentStyle={{ 
-                backgroundColor: 'rgba(255, 255, 255, 0.95)', 
-                border: 'none', 
-                borderRadius: '8px',
-                boxShadow: '0 10px 25px rgba(0, 0, 0, 0.1)'
-              }}
-            />
-            <Legend />
-          </PieChart>
-        </ResponsiveContainer>
-      </CardContent>
-    </Card>
+    <ResponsiveContainer width="100%" height={320}>
+      <PieChart>
+        <Pie
+          data={data}
+          cx="50%"
+          cy="50%"
+          outerRadius={100}
+          innerRadius={40}
+          paddingAngle={2}
+          dataKey="value"
+        >
+          {data.map((entry, index) => (
+            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+          ))}
+        </Pie>
+        <Tooltip 
+          contentStyle={{ 
+            backgroundColor: 'rgba(255, 255, 255, 0.95)', 
+            border: 'none', 
+            borderRadius: '8px',
+            boxShadow: '0 10px 25px rgba(0, 0, 0, 0.1)'
+          }}
+        />
+        <Legend />
+      </PieChart>
+    </ResponsiveContainer>
   )
 }
 

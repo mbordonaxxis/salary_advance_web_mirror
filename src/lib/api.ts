@@ -344,6 +344,10 @@ export const advancesAPI = {
     if (!companyId) return { total: 0, totalAmount: 0, averageAmount: 0, approvalRate: 0, pending: 0 }
     return http.get(`/companies/${companyId}/advances/stats`)
   },
+  async getGlobalStats() {
+    // Endpoint global para stats (sem tenant específico)
+    return http.get('/advances/global/stats')
+  },
   get(id: string) {
     const user = tokenManager.getUser() as any
     if (user?.role === 'FUNDING') {
@@ -416,6 +420,13 @@ export const dashboardFundingAPI = {
   async getRecentActivity(params?: { limit?: number }) {
     return http.get('/funding/dashboard/recent-activity', params as any)
   },
+}
+
+// Funding Dashboard API
+export const fundingDashboardAPI = {
+  async getDashboard(): Promise<any> {
+    return http.get('/funding/dashboard')
+  }
 }
 
 export const authAPI = {

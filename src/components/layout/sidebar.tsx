@@ -90,6 +90,8 @@ const menuItems: MenuItem[] = [
     href: '/funding/companies',
     roles: ['FUNDING']
   },
+  // Temporarily hidden
+  /*
   {
     id: 'funding-performance',
     label: 'Performance',
@@ -97,6 +99,7 @@ const menuItems: MenuItem[] = [
     href: '/funding/performance',
     roles: ['FUNDING']
   },
+  */
   // Temporarily hidden
   /*
   {

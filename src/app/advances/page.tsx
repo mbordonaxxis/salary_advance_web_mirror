@@ -76,7 +76,17 @@ export default function AdvancesPage() {
   // Cards agora usam endpoint /companies/{id}/advances/stats (totais independentes de filtros)
   const loadStatsFromServer = async () => {
     try {
-      const s: any = await advancesAPI.getCompanyStats()
+      const user = tokenManager.getUser() as any
+      let s: any
+      
+      if (user?.role === 'FUNDING') {
+        // Para funding, usar endpoint global de stats
+        s = await advancesAPI.getGlobalStats()
+      } else {
+        // Para company/admin, usar endpoint por empresa
+        s = await advancesAPI.getCompanyStats()
+      }
+      
       setStats({
         total: s.total || 0,
         totalAmount: s.total_amount ?? s.totalAmount ?? 0,
@@ -86,6 +96,7 @@ export default function AdvancesPage() {
         totalFees: s.total_fees ?? s.totalFees ?? 0,
       } as any)
     } catch (e) {
+      console.error('Erro ao carregar stats:', e)
       // mantém silencioso; cards ficam ocultos se stats nulas
     }
   }
@@ -285,6 +296,9 @@ export default function AdvancesPage() {
   }))
 
   const matchesSearch = (a: any) => {
+    // Para FUNDING, não aplicar filtro de busca
+    if (user?.role === 'FUNDING') return true
+    
     const q = searchTerm.trim().toLowerCase()
     if (!q) return true
     return (
@@ -448,18 +462,20 @@ export default function AdvancesPage() {
               <CardDescription>Refine sua busca por adiantamentos</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {/* Search */}
-                <div className="relative">
-                  <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-                  <input
-                    type="text"
-                    placeholder="Buscar por funcionário, CPF ou ID..."
-                    value={searchTerm}
-                    onChange={(e) => { setSearchTerm(e.target.value); setPage(1) }}
-                    className="pl-10 pr-4 py-2 w-full border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  />
-                </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Search - apenas para COMPANY e ADMIN */}
+                {user?.role !== 'FUNDING' && (
+                  <div className="relative">
+                    <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                    <input
+                      type="text"
+                      placeholder="Buscar por funcionário, CPF ou ID..."
+                      value={searchTerm}
+                      onChange={(e) => { setSearchTerm(e.target.value); setPage(1) }}
+                      className="pl-10 pr-4 py-2 w-full border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    />
+                  </div>
+                )}
 
                 {/* Status Filter */}
                 <select
