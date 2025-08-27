@@ -426,6 +426,12 @@ export const dashboardFundingAPI = {
 export const fundingDashboardAPI = {
   async getDashboard(): Promise<any> {
     return http.get('/funding/dashboard')
+  },
+  async getStats(): Promise<any> {
+    return http.get('/funding/dashboard/stats')
+  },
+  async getCompanies(): Promise<any> {
+    return http.get('/funding/dashboard/companies')
   }
 }
 
