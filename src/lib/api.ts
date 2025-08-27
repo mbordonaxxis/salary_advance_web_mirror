@@ -380,7 +380,7 @@ export const dashboardCompanyAPI = {
   async getStats() {
     const user = tokenManager.getUser() as any
     const companyId = (user && user.company_id) ? user.company_id : (user && user.tenant_id) ? user.tenant_id : TENANT_ID
-    return http.get(`/companies/${companyId}/dashboard/stats`)
+    return http.get(`/companies/${companyId}/dashboard`)
   },
   async getMonthly(params?: { months?: number }) {
     const user = tokenManager.getUser() as any
@@ -443,12 +443,12 @@ export const employeesImportAPI = {
   upload(file: File) {
     const user = tokenManager.getUser() as any
     const companyId = (user && user.company_id) ? user.company_id : (user && user.tenant_id) ? user.tenant_id : TENANT_ID
-    return http.upload(`/companies/${companyId}/employees/upload`, file)
+    return http.upload(`/companies/${companyId}/employees-import/upload`, file) // Updated path
   },
   async list(params?: { page?: number; page_size?: number; }) {
     const user = tokenManager.getUser() as any
     const companyId = (user && user.company_id) ? user.company_id : (user && user.tenant_id) ? user.tenant_id : TENANT_ID
-    const resp: any = await http.get(`/companies/${companyId}/employees/import/files`, params as any)
+    const resp: any = await http.get(`/companies/${companyId}/employees-import/files`, params as any) // Updated path
     const rawItems = Array.isArray(resp?.items) ? resp.items : (Array.isArray(resp) ? resp : (resp?.data || []))
     const mapStatus = (s: string): string => {
       const v = (s || '').toLowerCase()

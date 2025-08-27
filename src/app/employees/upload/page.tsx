@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge'
 import { useAuthStore } from '@/stores/auth-store'
 import { employeesImportAPI } from '@/lib/api'
-import { Upload, FileText, CheckCircle, XCircle, Clock, RotateCw, AlertTriangle } from 'lucide-react'
+import { Upload, FileText, CheckCircle, XCircle, Clock, RotateCw, AlertTriangle, Eye } from 'lucide-react'
 import { toast } from 'react-hot-toast'
 import { useEffect } from 'react'
 import Link from 'next/link'
@@ -86,6 +86,37 @@ export default function EmployeesCSVUploadPage() {
     (statusFilter === 'all' || f.status === statusFilter as any)
   ))
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
+
+  const getBadge = (status: string) => {
+    const statusConfig = {
+      uploaded: { label: 'Enviado', className: 'bg-blue-100 text-blue-800', icon: Upload },
+      processing: { label: 'Processando', className: 'bg-yellow-100 text-yellow-800', icon: Clock },
+      processed: { label: 'Processado', className: 'bg-green-100 text-green-800', icon: CheckCircle },
+      failed: { label: 'Falhou', className: 'bg-red-100 text-red-800', icon: XCircle }
+    }
+    
+    const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.uploaded
+    const Icon = config.icon
+    
+    return (
+      <Badge variant="outline" className={config.className}>
+        <Icon className="w-3 h-3 mr-1" />
+        {config.label}
+      </Badge>
+    )
+  }
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    })
+  }
+
+  const fmt = (d?: string) => d ? formatDate(d) : '-'
 
   if (user?.role !== 'COMPANY') {
     return (
@@ -303,72 +334,108 @@ export default function EmployeesCSVUploadPage() {
               {loading ? (
                 <div className="p-12 text-center">
                   <div className="inline-block animate-spin rounded-full h-12 w-12 border-4 border-blue-600 border-t-transparent"></div>
-                  <p className="mt-4 text-gray-600 text-lg">Carregando uploads...</p>
+                  <p className="mt-4 text-gray-600 text-lg">Carregando histórico...</p>
                 </div>
-              ) : (() => {
-                if (filtered.length === 0) {
-                  return (
-                    <div className="p-12 text-center">
-                      <FileText className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-                      <h3 className="text-lg font-semibold text-gray-900 mb-2">Nenhum upload encontrado</h3>
-                      <p className="text-gray-600">Envie um arquivo CSV para começar</p>
-                    </div>
-                  )
-                }
-                const getBadge = (status: string) => {
-                  const map: any = {
-                    uploaded: { label: 'Enviado', cls: 'bg-blue-100 text-blue-800' },
-                    processing: { label: 'Processando', cls: 'bg-yellow-100 text-yellow-800' },
-                    processed: { label: 'Processado', cls: 'bg-green-100 text-green-800' },
-                    failed: { label: 'Falhou', cls: 'bg-red-100 text-red-800' },
-                  }
-                  const cfg = map[status] || map.uploaded
-                  return <Badge variant="outline" className={cfg.cls}>{cfg.label}</Badge>
-                }
-                const fmt = (d?: string) => d ? new Date(d).toLocaleString('pt-BR') : '-'
-                return (
-                  <div className="overflow-hidden">
-                    <div className="overflow-x-auto">
-                      <table className="w-full">
-                        <thead className="bg-gradient-to-r from-gray-50 to-gray-100 border-b border-gray-200">
-                          <tr>
-                            <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Arquivo</th>
-                            <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Status</th>
-                            <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Registros</th>
-                            <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Criado em</th>
-                            <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Processado em</th>
+              ) : filtered.length === 0 ? (
+                <div className="p-12 text-center">
+                  <FileText className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+                  <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                    {searchTerm || statusFilter !== 'all' ? 'Nenhum arquivo encontrado' : 'Nenhum upload realizado'}
+                  </h3>
+                  <p className="text-gray-600 mb-6">
+                    {searchTerm || statusFilter !== 'all' 
+                      ? 'Tente ajustar os filtros para encontrar arquivos'
+                      : 'Faça seu primeiro upload de arquivo CSV para começar'
+                    }
+                  </p>
+                </div>
+              ) : (
+                <div className="overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full">
+                      <thead className="bg-gradient-to-r from-gray-50 to-gray-100 border-b border-gray-200">
+                        <tr>
+                          <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Arquivo
+                          </th>
+                          <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Status
+                          </th>
+                          <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Registros
+                          </th>
+                          <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Data
+                          </th>
+                          <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Ações
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-white divide-y divide-gray-200">
+                        {filtered.map((f, idx) => (
+                          <tr key={`${f.id || f.filename || 'row'}-${idx}`} className="hover:bg-gray-50 transition-colors duration-200">
+                            <td className="px-6 py-5 whitespace-nowrap">
+                              <div className="flex items-center space-x-3">
+                                <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center">
+                                  <FileText className="w-5 h-5 text-white" />
+                                </div>
+                                <div>
+                                  <div className="text-sm font-medium text-gray-900 max-w-xs truncate">
+                                    {f.filename}
+                                  </div>
+                                  <div className="text-sm text-gray-500">
+                                    ID: {f.id}
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-6 py-5 whitespace-nowrap">
+                              {getBadge(f.status)}
+                            </td>
+                            <td className="px-6 py-5 whitespace-nowrap">
+                              <div className="text-sm text-gray-900">
+                                <div>Total: {f.total_records}</div>
+                                {f.processed_records > 0 && (
+                                  <div className="text-xs text-gray-500">
+                                    Processados: {f.processed_records}
+                                    {f.failed_records > 0 && ` | Falhas: ${f.failed_records}`}
+                                  </div>
+                                )}
+                              </div>
+                            </td>
+                            <td className="px-6 py-5 whitespace-nowrap">
+                              <div className="text-sm text-gray-900">
+                                {fmt(f.created_at)}
+                              </div>
+                              {f.processed_at && (
+                                <div className="text-xs text-gray-500">
+                                  Processado: {fmt(f.processed_at)}
+                                </div>
+                              )}
+                            </td>
+                            <td className="px-6 py-5 whitespace-nowrap text-right text-sm font-medium">
+                              <div className="flex items-center justify-end space-x-2">
+                                <Button variant="outline" size="sm" className="text-xs">
+                                  <Eye className="w-3 h-3 mr-1" />
+                                  Ver
+                                </Button>
+                                {f.status === 'failed' && (
+                                  <Button variant="outline" size="sm" className="text-xs text-red-600 border-red-200 hover:bg-red-50">
+                                    <RotateCw className="w-3 h-3 mr-1" />
+                                    Reprocessar
+                                  </Button>
+                                )}
+                              </div>
+                            </td>
                           </tr>
-                        </thead>
-                        <tbody className="bg-white divide-y divide-gray-200">
-                          {filtered.map((f, idx) => (
-                            <tr key={`${f.id || f.filename || 'row'}-${idx}`} className="hover:bg-gray-50 transition-colors duration-200">
-                              <td className="px-6 py-5 whitespace-nowrap">
-                                <div className="text-sm font-medium text-gray-900">{f.filename}</div>
-                                <div className="text-xs text-gray-500">ID: {f.id}</div>
-                              </td>
-                              <td className="px-6 py-5 whitespace-nowrap">{getBadge(f.status)}</td>
-                              <td className="px-6 py-5 whitespace-nowrap text-sm text-gray-900">
-                                Total: {f.total_records} | Proc.: {f.processed_records} {f.failed_records > 0 && ` | Falhas: ${f.failed_records}`}
-                              </td>
-                              <td className="px-6 py-5 whitespace-nowrap text-sm text-gray-900">{fmt(f.created_at)}</td>
-                              <td className="px-6 py-5 whitespace-nowrap text-sm text-gray-900">{fmt(f.processed_at)}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
-                )
-              })()}
+                </div>
+              )}
             </CardContent>
-            {/* Pagination */}
-            <div className="flex items-center justify-between p-4 border-t">
-              <div className="text-sm text-gray-600">Página {page} de {totalPages} • Total: {total}</div>
-              <div className="flex gap-2">
-                <Button variant="outline" size="sm" disabled={page<=1} onClick={() => setPage(p => Math.max(1, p-1))}>Anterior</Button>
-                <Button variant="outline" size="sm" disabled={page>=totalPages} onClick={() => setPage(p => Math.min(totalPages, p+1))}>Próxima</Button>
-              </div>
-            </div>
           </Card>
         </div>
       </div>
