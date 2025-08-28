@@ -295,6 +295,22 @@ export const companiesAPI = {
   delete(companyId: string) {
     return http.delete(`/companies/${companyId}`)
   },
+  // Company-Funding Assignment methods
+  getFundingAssignments(companyId: string) {
+    return http.get(`/companies/${companyId}/fundings`)
+  },
+  assignFunding(companyId: string, data: { funding_id: string; is_primary: boolean }) {
+    return http.post(`/companies/${companyId}/fundings`, data)
+  },
+  removeFundingAssignment(companyId: string, assignmentId: string) {
+    return http.delete(`/companies/${companyId}/fundings/${assignmentId}`)
+  },
+  setPrimaryFunding(companyId: string, fundingId: string) {
+    return http.put(`/companies/${companyId}/fundings/${fundingId}/primary`)
+  },
+  getAllFundingAssignments() {
+    return http.get('/company-funding-assignments')
+  },
 }
 
 export const fundingsAPI = {

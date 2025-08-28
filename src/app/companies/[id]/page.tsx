@@ -23,6 +23,7 @@ import {
 import { useAuthStore } from '@/stores/auth-store'
 import { companiesAPI } from '@/lib/api'
 import { CompanyResponseDTO } from '@/types'
+import CompanyFundingViewer from '@/components/company-funding-viewer'
 
 interface CompanyDetailsState {
   company: CompanyResponseDTO | null
@@ -47,7 +48,7 @@ export default function CompanyDetailsPage() {
     
     try {
       const response = await companiesAPI.get(companyId) as any
-      const company = response.data
+      const company = response.data || response
       setState(prev => ({
         ...prev,
         company,
@@ -368,6 +369,13 @@ export default function CompanyDetailsPage() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Fundings Associados - Apenas para ADMIN */}
+        {user?.role === 'ADMIN' && (
+          <div className="mt-6">
+            <CompanyFundingViewer companyId={companyId} />
+          </div>
+        )}
       </div>
     </MainLayout>
   )

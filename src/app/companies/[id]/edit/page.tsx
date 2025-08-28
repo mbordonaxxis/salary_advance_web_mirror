@@ -10,6 +10,7 @@ import { companiesAPI } from '@/lib/client'
 import { Building2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import CompanyForm from '@/components/forms/company-form'
+import CompanyFundingManager from '@/components/company-funding-manager'
 
 interface EditCompanyPageProps {
   params: Promise<{
@@ -112,6 +113,13 @@ export default function EditCompanyPage({ params }: EditCompanyPageProps) {
           onSave={handleSave}
           onCancel={handleCancel}
         />
+        
+        {/* Fundings Associados - Apenas para ADMIN */}
+        {user?.role === 'ADMIN' && company && (
+          <div className="mt-8">
+            <CompanyFundingManager companyId={company.id} />
+          </div>
+        )}
       </FormLayout>
     </MainLayout>
   )

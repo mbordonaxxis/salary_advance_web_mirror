@@ -72,27 +72,27 @@ export default function ConfirmationModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-md bg-white/95 backdrop-blur-sm border-white/20 shadow-2xl shadow-black/10">
-        <DialogHeader className="text-center pb-6">
-          <div className="flex justify-center mb-6">
-            <div className={`w-16 h-16 ${styles.iconBg} rounded-full flex items-center justify-center shadow-lg`}>
-              <IconComponent className={`w-8 h-8 ${styles.iconColor}`} />
+      <DialogContent className="max-w-md !bg-white border border-gray-200 shadow-lg rounded-lg">
+        <DialogHeader className="text-center pb-4">
+          <div className="flex justify-center mb-4">
+            <div className={`w-12 h-12 ${styles.iconBg} rounded-lg flex items-center justify-center`}>
+              <IconComponent className={`w-6 h-6 ${styles.iconColor}`} />
             </div>
           </div>
-          <DialogTitle className="text-2xl font-bold text-gray-900 mb-3">
+          <DialogTitle className="text-lg font-semibold text-gray-900 mb-2">
             {title}
           </DialogTitle>
-          <DialogDescription className="text-gray-600 text-base leading-relaxed">
+          <DialogDescription className="text-gray-600 text-sm">
             {description}
           </DialogDescription>
         </DialogHeader>
         
-        <div className="flex items-center justify-center gap-4 pt-6">
+        <div className="flex items-center justify-center gap-3 pt-4">
           <Button
             onClick={onClose}
             variant="outline"
             disabled={loading}
-            className="min-w-[120px] h-12 bg-white/60 border-white/40 hover:bg-white/80 hover:border-gray-300 transition-all duration-200"
+            className="h-9 px-4"
           >
             <X className="w-4 h-4 mr-2" />
             {cancelText}
@@ -100,7 +100,7 @@ export default function ConfirmationModal({
           <Button
             onClick={onConfirm}
             disabled={loading}
-            className={`min-w-[120px] h-12 ${styles.button} text-white shadow-lg transition-all duration-200`}
+            className={`h-9 px-4 ${styles.button} text-white`}
           >
             {loading ? (
               <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
