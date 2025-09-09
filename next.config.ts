@@ -1,7 +1,14 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  eslint: {
+    // Permite warnings mas bloqueia erros críticos
+    ignoreDuringBuilds: false,
+  },
+  typescript: {
+    // Permite warnings mas bloqueia erros críticos
+    ignoreBuildErrors: false,
+  },
 };
 
 export default nextConfig;
