@@ -15,17 +15,40 @@ function decodeJWT(token: string): any | null {
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
 
+  // Rotas públicas que não precisam de autenticação
+  const publicRoutes = ['/login', '/api']
+  const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route))
+
+  // Se for rota pública, permitir acesso
+  if (isPublicRoute) {
+    return NextResponse.next()
+  }
+
   const token = request.cookies.get('auth_token')?.value
-  if (token) {
-    const claims = decodeJWT(token)
-    const role = (claims?.role || '').toString().toUpperCase()
-    // Bloquear EMPLOYEE no portal web
-    if (role === 'EMPLOYEE' && !pathname.startsWith('/login')) {
-      const url = request.nextUrl.clone()
-      url.pathname = '/login'
-      url.searchParams.set('error', 'not_allowed')
-      return NextResponse.redirect(url)
-    }
+  
+  // Se não tem token, redirecionar para login
+  if (!token) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/login'
+    return NextResponse.redirect(url)
+  }
+
+  // Verificar se token é válido
+  const claims = decodeJWT(token)
+  if (!claims) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/login'
+    return NextResponse.redirect(url)
+  }
+
+  const role = (claims?.role || '').toString().toUpperCase()
+  
+  // Bloquear EMPLOYEE no portal web
+  if (role === 'EMPLOYEE') {
+    const url = request.nextUrl.clone()
+    url.pathname = '/login'
+    url.searchParams.set('error', 'not_allowed')
+    return NextResponse.redirect(url)
   }
 
   return NextResponse.next()
@@ -33,4 +56,4 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   matcher: ['/((?!api|_next/static|_next/image|favicon.ico|public).*)'],
-} 
+}
