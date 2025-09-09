@@ -88,15 +88,15 @@ export const useAuthStore = create<AuthState>()(persist(
       set({ loading: true, error: null })
       try {
         const resp: any = await authAPI.login(email, password)
-        const token = resp?.token || resp?.access_token || 'mock-token'
+        const token = resp?.token || resp?.access_token
         let user = resp?.user || get().user
         tokenManager.setToken(token)
         if (resp?.refresh_token) tokenManager.setRefreshToken(resp.refresh_token)
         if (!user) {
           user = buildUserFromToken(token)
         }
-        if (user) tokenManager.setUser(user)
-        set({ user: user || null, token, isAuthenticated: true, loading: false })
+        if (user && token) tokenManager.setUser(user)
+        if (token && user) { set({ user, token, isAuthenticated: true, loading: false }) } else { set({ error: 'Credenciais inválidas', loading: false }) }
       } catch (err: any) {
         set({ error: err?.message || 'Falha no login', loading: false })
       }
@@ -121,7 +121,7 @@ export const useAuthStore = create<AuthState>()(persist(
         if (token && !user) {
           try {
             user = buildUserFromToken(token)
-            if (user) tokenManager.setUser(user)
+            if (user && token) tokenManager.setUser(user)
           } catch (error) {
             console.error('Erro ao decodificar token:', error)
             // Se não conseguir decodificar o token, limpar tudo
