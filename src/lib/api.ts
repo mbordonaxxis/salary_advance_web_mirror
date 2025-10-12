@@ -465,7 +465,7 @@ export const employeesImportAPI = {
   upload(file: File) {
     const user = tokenManager.getUser() as any
     const companyId = (user && user.company_id) ? user.company_id : (user && user.tenant_id) ? user.tenant_id : TENANT_ID
-    return http.upload(`/companies/${companyId}/employees-import/upload`, file) // Updated path
+    return http.upload(`/companies/${companyId}/employees/upload`, file) // Corrigido para usar rota do BFF
   },
   async list(params?: { page?: number; page_size?: number; }) {
     const user = tokenManager.getUser() as any

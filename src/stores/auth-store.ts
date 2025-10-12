@@ -20,26 +20,44 @@ function decodeJWT(token: string): any | null {
     if (!token || typeof token !== 'string') {
       return null
     }
-    
+
     const parts = token.split('.')
     if (parts.length !== 3) {
       return null
     }
-    
+
     const base64Url = parts[1]
+    if (!base64Url) {
+      return null
+    }
+
     const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/')
-    
+
     // Verificar se a string base64 é válida
     if (!base64 || base64.length === 0) {
       return null
     }
-    
+
+    // Decodificar com validação extra
+    let decoded = ''
+    try {
+      decoded = atob(base64)
+    } catch (e) {
+      console.error('Erro ao decodificar base64:', e)
+      return null
+    }
+
+    if (!decoded) {
+      return null
+    }
+
     const jsonPayload = decodeURIComponent(
-      atob(base64).split('').map(c => 
-        '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)
-      ).join('')
+      decoded.split('').map(c => {
+        const hex = c.charCodeAt(0).toString(16)
+        return '%' + ('00' + hex).slice(-2)
+      }).join('')
     )
-    
+
     return JSON.parse(jsonPayload)
   } catch (error) {
     console.error('Erro ao decodificar JWT:', error)
@@ -49,10 +67,24 @@ function decodeJWT(token: string): any | null {
 
 function buildUserFromToken(token: string): any | null {
   try {
+    if (!token || typeof token !== 'string') {
+      console.warn('Token inválido ou não fornecido')
+      return null
+    }
+
     const claims = decodeJWT(token)
-    if (!claims) return null
-    
-    const role = (claims.role || '').toString().toUpperCase()
+    if (!claims) {
+      console.warn('Não foi possível decodificar o token')
+      return null
+    }
+
+    const role = claims.role ? claims.role.toString().toUpperCase() : ''
+
+    if (!role) {
+      console.warn('Token não contém role válido')
+      return null
+    }
+
     const user = {
       id: claims.sub || claims.id || '',
       name: claims.name || '',
@@ -62,13 +94,13 @@ function buildUserFromToken(token: string): any | null {
       company_id: claims.company_id || '',
       funding_id: claims.funding_id || '',
     }
-    
+
     // Verificar se temos pelo menos um ID válido
     if (!user.id) {
       console.warn('Token não contém ID de usuário válido')
       return null
     }
-    
+
     return user
   } catch (error) {
     console.error('Erro ao construir usuário do token:', error)
