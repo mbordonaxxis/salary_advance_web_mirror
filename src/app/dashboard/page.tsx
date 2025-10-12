@@ -1162,15 +1162,21 @@ export default function DashboardPage() {
                     <CardDescription>Receita acumulada ao longo do ano</CardDescription>
                   </CardHeader>
                   <CardContent>
-                    <ResponsiveContainer width="100%" height={300}>
-                      <LineChart data={dashboardData.monthly}>
-                        <CartesianGrid strokeDasharray="3 3" />
-                        <XAxis dataKey="month" />
-                        <YAxis />
-                        <Tooltip formatter={(value) => [formatMoney(value as number), 'Receita']} />
-                        <Line type="monotone" dataKey="amount" stroke="#10b981" strokeWidth={2} />
-                      </LineChart>
-                    </ResponsiveContainer>
+                    {dashboardData.monthly && Array.isArray(dashboardData.monthly) && dashboardData.monthly.length > 0 ? (
+                      <ResponsiveContainer width="100%" height={300}>
+                        <LineChart data={dashboardData.monthly}>
+                          <CartesianGrid strokeDasharray="3 3" />
+                          <XAxis dataKey="month" />
+                          <YAxis />
+                          <Tooltip formatter={(value) => [formatMoney(value as number), 'Receita']} />
+                          <Line type="monotone" dataKey="amount" stroke="#10b981" strokeWidth={2} />
+                        </LineChart>
+                      </ResponsiveContainer>
+                    ) : (
+                      <div className="flex items-center justify-center h-[300px] text-gray-500">
+                        Nenhum dado disponível
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               </div>
@@ -1299,7 +1305,7 @@ export default function DashboardPage() {
                     <CardDescription>Evolução do volume de adiantamentos</CardDescription>
                   </CardHeader>
                   <CardContent>
-                    {dashboardData.monthly && dashboardData.monthly.length > 0 ? (
+                    {dashboardData.monthly && Array.isArray(dashboardData.monthly) && dashboardData.monthly.length > 0 ? (
                       <ResponsiveContainer width="100%" height={300}>
                         <LineChart data={dashboardData.monthly}>
                           <CartesianGrid strokeDasharray="3 3" />
@@ -1326,7 +1332,7 @@ export default function DashboardPage() {
                     <CardDescription>Volume e quantidade de adiantamentos por mês</CardDescription>
                   </CardHeader>
                   <CardContent>
-                    {dashboardData.monthly && dashboardData.monthly.length > 0 ? (
+                    {dashboardData.monthly && Array.isArray(dashboardData.monthly) && dashboardData.monthly.length > 0 ? (
                       <ResponsiveContainer width="100%" height={300}>
                         <BarChart data={dashboardData.monthly}>
                           <CartesianGrid strokeDasharray="3 3" />
