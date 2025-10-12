@@ -147,11 +147,14 @@ export default function Sidebar() {
 
   if (!user) return null
 
-  const filteredMenuItems = menuItems.filter(item =>
-    item.roles.includes(user.role)
-  )
-  
-  console.log('🔍 Sidebar - Filtered menu items:', filteredMenuItems.map(item => item.label))
+  const filteredMenuItems = menuItems.filter(item => {
+    if (!item || !item.roles || !Array.isArray(item.roles)) {
+      return false
+    }
+    return user.role && item.roles.includes(user.role)
+  })
+
+  console.log('🔍 Sidebar - Filtered menu items:', filteredMenuItems?.map(item => item?.label) || [])
 
   const handleLogout = () => {
     logout()
@@ -194,35 +197,43 @@ export default function Sidebar() {
         {/* Navigation - Flex grow to take available space */}
         <nav className="flex-1 px-3 py-4 overflow-y-auto">
           <ul className="space-y-1">
-            {filteredMenuItems.map((item) => {
-              const Icon = item.icon
-              const isActive = pathname === item.href
-              
-              return (
-                <li key={item.id}>
-                  <Link
-                    href={item.href}
-                    className={`flex items-center px-3 py-3 rounded-lg text-sm font-medium transition-all duration-200 group ${
-                      isActive
-                        ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg'
-                        : 'text-slate-300 hover:bg-slate-700 hover:text-white'
-                    }`}
-                  >
-                    <Icon className={`w-5 h-5 ${collapsed ? 'mx-auto' : 'mr-3'} ${
-                      isActive ? 'text-white' : 'text-slate-400 group-hover:text-white'
-                    }`} />
-                    {!collapsed && (
-                      <span className="truncate">{item.label}</span>
-                    )}
-                    {!collapsed && item.badge && (
-                      <span className="ml-auto bg-slate-600 text-slate-200 text-xs px-2 py-0.5 rounded-full">
-                        {item.badge}
-                      </span>
-                    )}
-                  </Link>
-                </li>
-              )
-            })}
+            {filteredMenuItems && filteredMenuItems.length > 0 ? (
+              filteredMenuItems.map((item) => {
+                if (!item) return null
+
+                const Icon = item.icon
+                const isActive = pathname === item.href
+
+                return (
+                  <li key={item.id}>
+                    <Link
+                      href={item.href}
+                      className={`flex items-center px-3 py-3 rounded-lg text-sm font-medium transition-all duration-200 group ${
+                        isActive
+                          ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg'
+                          : 'text-slate-300 hover:bg-slate-700 hover:text-white'
+                      }`}
+                    >
+                      <Icon className={`w-5 h-5 ${collapsed ? 'mx-auto' : 'mr-3'} ${
+                        isActive ? 'text-white' : 'text-slate-400 group-hover:text-white'
+                      }`} />
+                      {!collapsed && (
+                        <span className="truncate">{item.label}</span>
+                      )}
+                      {!collapsed && item.badge && (
+                        <span className="ml-auto bg-slate-600 text-slate-200 text-xs px-2 py-0.5 rounded-full">
+                          {item.badge}
+                        </span>
+                      )}
+                    </Link>
+                  </li>
+                )
+              })
+            ) : (
+              <li className="text-slate-400 text-sm px-3 py-3">
+                Nenhum menu disponível
+              </li>
+            )}
           </ul>
         </nav>
 
