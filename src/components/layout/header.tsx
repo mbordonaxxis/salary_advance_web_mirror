@@ -47,9 +47,11 @@ export default function Header({ showSearch = true }: HeaderProps) {
     }
 
     pathSegments.forEach((segment, index) => {
+      if (!segment) return
+
       const href = '/' + pathSegments.slice(0, index + 1).join('/')
-      const label = routeLabels[segment] || segment.charAt(0).toUpperCase() + segment.slice(1)
-      
+      const label = routeLabels[segment] || (segment.charAt(0).toUpperCase() + segment.slice(1))
+
       if (segment !== 'dashboard') {
         breadcrumbs.push({ label, href })
       }

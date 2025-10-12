@@ -3,11 +3,41 @@ import type { NextRequest } from 'next/server'
 
 function decodeJWT(token: string): any | null {
   try {
-    const base64Url = token.split('.')[1]
+    if (!token || typeof token !== 'string') {
+      return null
+    }
+
+    const parts = token.split('.')
+    if (parts.length !== 3) {
+      return null
+    }
+
+    const base64Url = parts[1]
+    if (!base64Url) {
+      return null
+    }
+
     const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/')
-    const jsonPayload = decodeURIComponent(Buffer.from(base64, 'base64').toString('utf-8').split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join(''))
+
+    if (!base64 || base64.length === 0) {
+      return null
+    }
+
+    const decoded = Buffer.from(base64, 'base64').toString('utf-8')
+    if (!decoded) {
+      return null
+    }
+
+    const jsonPayload = decodeURIComponent(
+      decoded.split('').map(c => {
+        const hex = c.charCodeAt(0).toString(16)
+        return '%' + ('00' + hex).slice(-2)
+      }).join('')
+    )
+
     return JSON.parse(jsonPayload)
-  } catch {
+  } catch (error) {
+    console.error('Middleware JWT decode error:', error)
     return null
   }
 }

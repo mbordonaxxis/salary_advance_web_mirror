@@ -71,7 +71,7 @@ export default function RecentActivity({ activities, maxItems = 8 }: RecentActiv
     }
   }
 
-  const displayedActivities = activities.slice(0, maxItems)
+  const displayedActivities = activities && Array.isArray(activities) ? activities.slice(0, maxItems) : []
 
   return (
     <Card className="bg-white border border-gray-100 shadow-sm h-full">
