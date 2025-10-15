@@ -31,6 +31,8 @@ export interface AuthResponse {
 export interface Company {
   id: string;
   name: string;
+  company_code: string;
+  trade_name?: string;
   cnpj: string;
   email: string;
   phone: string;
@@ -43,11 +45,11 @@ export interface Company {
   payroll_day: number;
   status: 'active' | 'inactive';
   tenant_id: string;
-  company_code: string;
   responsible_name: string;
   responsible_email: string;
   responsible_phone: string;
   responsible_role: string;
+  bns_company_id?: number;
   created_at: string;
   updated_at: string;
 }
@@ -59,8 +61,10 @@ export interface Funding {
   code: string;
   advance_fee: number;
   status: 'active' | 'inactive';
-  contact_email: string;
-  contact_phone: string;
+  responsible_name: string;
+  responsible_role: string;
+  responsible_email: string;
+  responsible_phone: string;
   created_at: string;
   updated_at: string;
   bns_funding_id?: number;

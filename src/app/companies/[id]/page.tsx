@@ -360,7 +360,7 @@ export default function CompanyDetailsPage() {
                   <div className="flex items-center gap-3 p-3 bg-white/40 rounded-lg border border-white/30">
                     <Percent className="w-4 h-4 text-orange-600" />
                     <div className="flex-1">
-                      <p className="text-sm font-medium text-gray-900">% Taxa</p>
+                      <p className="text-sm font-medium text-gray-900">% Tarifa</p>
                       <p className="text-sm text-gray-600">{company.fee_percentage}%</p>
                     </div>
                   </div>

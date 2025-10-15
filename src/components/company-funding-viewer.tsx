@@ -121,7 +121,7 @@ export default function CompanyFundingViewer({ companyId }: CompanyFundingViewer
                   </div>
                   <div className="text-sm text-gray-600 space-y-1">
                     <div>Código: {assignment.funding?.code || 'N/A'}</div>
-                    <div>Taxa: {assignment.funding?.advance_fee || 0}%</div>
+                    <div>Tarifa: {assignment.funding?.advance_fee || 0}%</div>
                     <div>Associado em: {formatDate(assignment.assigned_at)}</div>
                   </div>
                 </div>

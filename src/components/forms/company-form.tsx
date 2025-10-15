@@ -16,7 +16,8 @@ import {
   Calendar,
   Percent,
   DollarSign,
-  AlertCircle
+  AlertCircle,
+  Hash
 } from 'lucide-react'
 import { Company } from '@/types'
 import { companiesAPI } from '@/lib/client'
@@ -30,6 +31,8 @@ interface CompanyFormProps {
 
 interface FormData {
   name: string
+  company_code: string
+  trade_name: string
   cnpj: string
   email: string
   phone: string
@@ -45,6 +48,7 @@ interface FormData {
   responsible_email: string
   responsible_phone: string
   responsible_role: string
+  bns_company_id?: number
 }
 
 const BRAZILIAN_STATES = [
@@ -80,6 +84,8 @@ const BRAZILIAN_STATES = [
 export default function CompanyForm({ company, onSave, onCancel, loading }: CompanyFormProps) {
   const [formData, setFormData] = useState<FormData>({
     name: '',
+    company_code: '',
+    trade_name: '',
     cnpj: '',
     email: '',
     phone: '',
@@ -94,7 +100,8 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
     responsible_name: '',
     responsible_email: '',
     responsible_phone: '',
-    responsible_role: ''
+    responsible_role: '',
+    bns_company_id: undefined
   })
 
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -103,8 +110,12 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
   // Load company data if editing
   useEffect(() => {
     if (company) {
-      setFormData({
+      console.log('Loading company data:', company)
+      console.log('Company state:', company.state)
+      const newFormData = {
         name: company.name || '',
+        company_code: company.company_code || '',
+        trade_name: company.trade_name || '',
         cnpj: company.cnpj || '',
         email: company.email || '',
         phone: company.phone || '',
@@ -115,12 +126,15 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
         advance_percentage: typeof company.advance_percentage === 'number' ? company.advance_percentage : 40,
         fee_percentage: typeof company.fee_percentage === 'number' ? company.fee_percentage : 2.5,
         payroll_day: typeof company.payroll_day === 'number' ? company.payroll_day : 5,
-        status: (company.status as any) || 'active',
+        status: company.status || 'active',
         responsible_name: company.responsible_name || '',
         responsible_email: company.responsible_email || '',
         responsible_phone: company.responsible_phone || '',
-        responsible_role: company.responsible_role || ''
-      })
+        responsible_role: company.responsible_role || '',
+        bns_company_id: company.bns_company_id
+      }
+      console.log('New FormData state:', newFormData.state)
+      setFormData(newFormData)
     }
   }, [company])
 
@@ -152,17 +166,18 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
     }
 
     // Percentage validations
-    if (formData.advance_percentage < 1 || formData.advance_percentage > 100) {
-      newErrors.advance_percentage = 'Percentual deve estar entre 1% e 100%'
+    if (formData.advance_percentage < 0) {
+      newErrors.advance_percentage = 'Percentual não pode ser negativo'
     }
-    if (formData.fee_percentage < 0 || formData.fee_percentage > 10) {
-      newErrors.fee_percentage = 'Taxa deve estar entre 0% e 10%'
+    if (formData.fee_percentage < 0) {
+      newErrors.fee_percentage = 'Tarifa não pode ser negativa'
     }
 
     // Payroll day validation
     if (formData.payroll_day < 1 || formData.payroll_day > 31) {
       newErrors.payroll_day = 'Dia deve estar entre 1 e 31'
     }
+
 
     setErrors(newErrors)
     return Object.keys(newErrors).length === 0
@@ -176,11 +191,39 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
     setIsSubmitting(true)
     
     try {
+      console.log('Form data being sent:', formData)
+      
+      // Clean up the data before sending
+      const cleanData = {
+        name: formData.name,
+        company_code: formData.company_code,
+        trade_name: formData.trade_name,
+        cnpj: formData.cnpj,
+        email: formData.email,
+        phone: formData.phone,
+        address: formData.address,
+        city: formData.city,
+        state: formData.state,
+        zip_code: formData.zip_code,
+        advance_percentage: formData.advance_percentage,
+        fee_percentage: formData.fee_percentage,
+        payroll_day: formData.payroll_day,
+        status: formData.status,
+        responsible_name: formData.responsible_name,
+        responsible_email: formData.responsible_email,
+        responsible_phone: formData.responsible_phone,
+        responsible_role: formData.responsible_role,
+        bns_company_id: formData.bns_company_id
+      }
+      
+      console.log('Clean data being sent:', cleanData)
       let savedCompany: Company
 
       if (company) {
         // Edit existing company
-        savedCompany = await companiesAPI.update(company.id, formData)
+        console.log('Updating company with ID:', company.id)
+        savedCompany = await companiesAPI.update(company.id, cleanData)
+        console.log('Updated company response:', savedCompany)
       } else {
         // Create new company
         savedCompany = await companiesAPI.create(formData)
@@ -195,7 +238,9 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
   }
 
   const handleInputChange = (field: keyof FormData, value: string | number) => {
-    setFormData(prev => ({ ...prev, [field]: value }))
+    // Convert empty string to undefined for optional fields
+    const processedValue = (field === 'bns_company_id' && value === '') ? undefined : value
+    setFormData(prev => ({ ...prev, [field]: processedValue }))
     // Clear error when user starts typing
     if (errors[field]) {
       setErrors(prev => ({ ...prev, [field]: '' }))
@@ -247,15 +292,15 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="lg:col-span-2">
+            <div>
               <Label htmlFor="name" className="text-sm font-semibold text-gray-700 mb-2 block">
-                Nome da Empresa *
+                Razão Social *
               </Label>
               <Input
                 id="name"
                 value={formData.name}
                 onChange={(e) => handleInputChange('name', e.target.value)}
-                placeholder="Digite o nome da empresa"
+                placeholder="Digite a razão social"
                 className={`h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.name ? 'border-red-300 focus:border-red-400' : ''}`}
               />
               {errors.name && (
@@ -264,6 +309,32 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
                   {errors.name}
                 </p>
               )}
+            </div>
+
+            <div>
+              <Label htmlFor="company_code" className="text-sm font-semibold text-gray-700 mb-2 block">
+                Código da Empresa
+              </Label>
+              <Input
+                id="company_code"
+                value={formData.company_code}
+                onChange={(e) => handleInputChange('company_code', e.target.value)}
+                placeholder="EMP001"
+                className="h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="trade_name" className="text-sm font-semibold text-gray-700 mb-2 block">
+                Nome Fantasia
+              </Label>
+              <Input
+                id="trade_name"
+                value={formData.trade_name}
+                onChange={(e) => handleInputChange('trade_name', e.target.value)}
+                placeholder="Digite o nome fantasia"
+                className="h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200"
+              />
             </div>
 
             <div>
@@ -333,8 +404,14 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
                 <Input
                   id="phone"
                   value={formatPhone(formData.phone)}
-                  onChange={(e) => handleInputChange('phone', e.target.value.replace(/\D/g, ''))}
+                  onChange={(e) => {
+                    const value = e.target.value.replace(/\D/g, '')
+                    if (value.length <= 11) {
+                      handleInputChange('phone', value)
+                    }
+                  }}
                   placeholder="(11) 99999-9999"
+                  maxLength={15}
                   className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.phone ? 'border-red-300 focus:border-red-400' : ''}`}
                 />
               </div>
@@ -411,7 +488,11 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
               <Label htmlFor="state" className="text-sm font-semibold text-gray-700 mb-2 block">
                 Estado *
               </Label>
-              <Select value={formData.state} onValueChange={(value) => handleInputChange('state', value)}>
+              <Select 
+                key={formData.state} 
+                value={formData.state} 
+                onValueChange={(value) => handleInputChange('state', value)}
+              >
                 <SelectTrigger className={`h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 ${errors.state ? 'border-red-300 focus:border-red-400' : ''}`}>
                   <SelectValue placeholder="Selecione o estado" />
                 </SelectTrigger>
@@ -452,15 +533,19 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
               </Label>
               <div className="relative">
                 <Percent className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <Input
-                  id="advance_percentage"
-                  type="number"
-                  min="1"
-                  max="100"
-                  value={formData.advance_percentage}
-                  onChange={(e) => handleInputChange('advance_percentage', Number(e.target.value))}
-                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.advance_percentage ? 'border-red-300 focus:border-red-400' : ''}`}
-                />
+              <Input
+                id="advance_percentage"
+                type="text"
+                value={formData.advance_percentage}
+                onChange={(e) => {
+                  const value = e.target.value.replace(/[^0-9.]/g, '')
+                  if (value === '' || (!isNaN(Number(value)) && Number(value) >= 0)) {
+                    handleInputChange('advance_percentage', value === '' ? 0 : Number(value))
+                  }
+                }}
+                placeholder="40.0"
+                className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.advance_percentage ? 'border-red-300 focus:border-red-400' : ''}`}
+              />
               </div>
               {errors.advance_percentage && (
                 <p className="text-red-600 text-xs mt-1 flex items-center gap-1">
@@ -472,20 +557,23 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
 
             <div>
               <Label htmlFor="fee_percentage" className="text-sm font-semibold text-gray-700 mb-2 block">
-                Taxa da Empresa (%)
+                Tarifa da Empresa (%)
               </Label>
               <div className="relative">
                 <Percent className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <Input
-                  id="fee_percentage"
-                  type="number"
-                  step="0.1"
-                  min="0"
-                  max="10"
-                  value={formData.fee_percentage}
-                  onChange={(e) => handleInputChange('fee_percentage', Number(e.target.value))}
-                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.fee_percentage ? 'border-red-300 focus:border-red-400' : ''}`}
-                />
+              <Input
+                id="fee_percentage"
+                type="text"
+                value={formData.fee_percentage}
+                onChange={(e) => {
+                  const value = e.target.value.replace(/[^0-9.]/g, '')
+                  if (value === '' || (!isNaN(Number(value)) && Number(value) >= 0)) {
+                    handleInputChange('fee_percentage', value === '' ? 0 : Number(value))
+                  }
+                }}
+                placeholder="18.0"
+                className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.fee_percentage ? 'border-red-300 focus:border-red-400' : ''}`}
+              />
               </div>
               {errors.fee_percentage && (
                 <p className="text-red-600 text-xs mt-1 flex items-center gap-1">
@@ -496,20 +584,52 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
             </div>
 
             <div>
+              <Label htmlFor="bns_company_id" className="text-sm font-semibold text-gray-700 mb-2 block">
+                Número Conta BNS
+              </Label>
+              <div className="relative">
+                <Hash className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Input
+                  id="bns_company_id"
+                  type="text"
+                  value={formData.bns_company_id || ''}
+                  onChange={(e) => {
+                    const value = e.target.value.replace(/[^0-9]/g, '')
+                    if (value === '' || !isNaN(Number(value))) {
+                      handleInputChange('bns_company_id', value === '' ? '' : Number(value))
+                    }
+                  }}
+                  placeholder="1001"
+                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.bns_company_id ? 'border-red-300 focus:border-red-400' : ''}`}
+                />
+              </div>
+              {errors.bns_company_id && (
+                <p className="text-red-600 text-xs mt-1 flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3" />
+                  {errors.bns_company_id}
+                </p>
+              )}
+            </div>
+
+            <div>
               <Label htmlFor="payroll_day" className="text-sm font-semibold text-gray-700 mb-2 block">
                 Dia do Pagamento
               </Label>
               <div className="relative">
                 <Calendar className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <Input
-                  id="payroll_day"
-                  type="number"
-                  min="1"
-                  max="31"
-                  value={formData.payroll_day}
-                  onChange={(e) => handleInputChange('payroll_day', Number(e.target.value))}
-                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.payroll_day ? 'border-red-300 focus:border-red-400' : ''}`}
-                />
+              <Input
+                id="payroll_day"
+                type="text"
+                value={formData.payroll_day}
+                onChange={(e) => {
+                  const value = e.target.value.replace(/[^0-9]/g, '')
+                  if (value === '' || (!isNaN(Number(value)) && Number(value) >= 1 && Number(value) <= 31)) {
+                    handleInputChange('payroll_day', value === '' ? 0 : Number(value))
+                  }
+                }}
+                placeholder="5"
+                className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.payroll_day ? 'border-red-300 focus:border-red-400' : ''}`}
+              />
               </div>
               {errors.payroll_day && (
                 <p className="text-red-600 text-xs mt-1 flex items-center gap-1">
@@ -598,14 +718,21 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
                 <Input
                   id="responsible_phone"
                   value={formatPhone(formData.responsible_phone)}
-                  onChange={(e) => handleInputChange('responsible_phone', e.target.value.replace(/\D/g, ''))}
+                  onChange={(e) => {
+                    const value = e.target.value.replace(/\D/g, '')
+                    if (value.length <= 11) {
+                      handleInputChange('responsible_phone', value)
+                    }
+                  }}
                   placeholder="(11) 99999-9999"
+                  maxLength={15}
                   className="h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200"
                 />
               </div>
             </div>
           </div>
         </div>
+
 
         {/* Action Buttons */}
         <div className="bg-white/40 backdrop-blur-sm border border-white/20 rounded-2xl p-6 shadow-lg shadow-blue-500/5">

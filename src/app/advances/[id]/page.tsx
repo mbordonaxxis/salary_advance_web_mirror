@@ -156,12 +156,12 @@ export default function AdvanceDetailsPage() {
         Status: ${getStatusLabel(advance.status)}
         Data da Solicitação: ${formatDate(advance.requested_at)}
         Data de Vencimento: ${formatDate(advance.due_date)}
-        
-        Taxas:
+
+        Tarifas:
         - Funding: ${formatCurrency(advance.fee_amount_funding)}
         - Empresa: ${formatCurrency(advance.fee_amount_company)}
         - Corporação: ${formatCurrency(advance.fee_amount_corporation)}
-        
+
         Observações: ${advance.notes || 'Nenhuma observação'}
       `
 
@@ -452,17 +452,17 @@ export default function AdvanceDetailsPage() {
                       </div>
                       
                       <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                        <span className="text-gray-600">Taxa do Funding</span>
+                        <span className="text-gray-600">Tarifa do Funding</span>
                         <span className="text-purple-600 font-medium">{formatCurrency(advance.fee_amount_funding)}</span>
                       </div>
-                      
+
                       <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                        <span className="text-gray-600">Taxa da Empresa</span>
+                        <span className="text-gray-600">Tarifa da Empresa</span>
                         <span className="text-blue-600 font-medium">{formatCurrency(advance.fee_amount_company)}</span>
                       </div>
-                      
+
                       <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                        <span className="text-gray-600">Taxa Corporativa</span>
+                        <span className="text-gray-600">Tarifa Corporativa</span>
                         <span className="text-orange-600 font-medium">{formatCurrency(advance.fee_amount_corporation)}</span>
                       </div>
                       
@@ -484,7 +484,7 @@ export default function AdvanceDetailsPage() {
                       </div>
                       
                       <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                        <span className="text-gray-600">Taxa Total</span>
+                        <span className="text-gray-600">Tarifa Total</span>
                         <span className="font-semibold text-red-600">
                           {(
                             (
