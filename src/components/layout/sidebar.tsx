@@ -63,6 +63,13 @@ const menuItems: MenuItem[] = [
     roles: ['COMPANY']
   },
   {
+    id: 'company-users',
+    label: 'Usuários',
+    icon: User,
+    href: '/company/users',
+    roles: ['COMPANY']
+  },
+  {
     id: 'cnab-upload',
     label: 'Upload CNAB',
     icon: Upload,
