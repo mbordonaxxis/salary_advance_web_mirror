@@ -65,9 +65,18 @@ export interface Funding {
   responsible_role: string;
   responsible_email: string;
   responsible_phone: string;
+  associated_companies?: AssociatedCompany[];
   created_at: string;
   updated_at: string;
   bns_funding_id?: number;
+}
+
+export interface AssociatedCompany {
+  id: string;
+  name: string;
+  cnpj: string;
+  is_primary: boolean;
+  assigned_at: string;
 }
 
 // Employee Types

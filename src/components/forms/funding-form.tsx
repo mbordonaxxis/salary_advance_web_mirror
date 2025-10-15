@@ -16,7 +16,8 @@ import {
   AlertCircle,
   Hash,
   User,
-  Briefcase
+  Briefcase,
+  Building
 } from 'lucide-react'
 import { Funding } from '@/types'
 import { fundingsAPI } from '@/lib/client'
@@ -26,6 +27,14 @@ interface FundingFormProps {
   onSave: (funding: Funding) => void
   onCancel: () => void
   loading?: boolean
+}
+
+interface AssociatedCompany {
+  id: string
+  name: string
+  cnpj: string
+  is_primary: boolean
+  assigned_at: string
 }
 
 interface FormData {
@@ -55,6 +64,16 @@ export default function FundingForm({ funding, onSave, onCancel, loading }: Fund
 
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [associatedCompanies, setAssociatedCompanies] = useState<AssociatedCompany[]>([])
+
+  // Function to load associated companies from funding data
+  const loadAssociatedCompanies = (funding: Funding) => {
+    if (funding.associated_companies && funding.associated_companies.length > 0) {
+      setAssociatedCompanies(funding.associated_companies)
+    } else {
+      setAssociatedCompanies([])
+    }
+  }
 
   // Load funding data if editing
   useEffect(() => {
@@ -74,6 +93,9 @@ export default function FundingForm({ funding, onSave, onCancel, loading }: Fund
       
       // Clear any existing errors when loading data
       setErrors({})
+      
+      // Load associated companies from funding data
+      loadAssociatedCompanies(funding)
     }
   }, [funding])
 
@@ -416,6 +438,61 @@ export default function FundingForm({ funding, onSave, onCancel, loading }: Fund
             </div>
           </div>
         </div>
+
+        {/* Associated Companies Section */}
+        {funding && (
+          <div className="bg-white/40 backdrop-blur-sm border border-white/20 rounded-2xl p-8 shadow-lg shadow-blue-500/5">
+            <div className="flex items-center gap-3 mb-8">
+              <div className="w-12 h-12 bg-gradient-to-br from-green-500 to-emerald-600 rounded-xl flex items-center justify-center shadow-lg shadow-green-500/25">
+                <Building className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h3 className="text-xl font-bold text-gray-900">Empresas Financiadas</h3>
+                <p className="text-gray-600 text-sm">Empresas associadas a este funding</p>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              {associatedCompanies.length > 0 ? (
+                associatedCompanies.map((company, index) => (
+                  <div key={company.id} className="bg-white/60 border border-white/40 rounded-xl p-6">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-4">
+                        <div className={`w-12 h-12 rounded-xl flex items-center justify-center shadow-lg ${
+                          index % 3 === 0 ? 'bg-gradient-to-br from-blue-500 to-indigo-600 shadow-blue-500/25' :
+                          index % 3 === 1 ? 'bg-gradient-to-br from-purple-500 to-pink-600 shadow-purple-500/25' :
+                          'bg-gradient-to-br from-green-500 to-emerald-600 shadow-green-500/25'
+                        }`}>
+                          <Building className="w-6 h-6 text-white" />
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <h4 className="font-semibold text-gray-900">{company.name}</h4>
+                            {company.is_primary && (
+                              <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                Principal
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-sm text-gray-600">CNPJ: {company.cnpj}</p>
+                          <p className="text-sm text-gray-500">
+                            Associada em: {new Date(company.assigned_at).toLocaleDateString('pt-BR')}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="text-center py-8">
+                  <Building className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                  <p className="text-gray-500 text-sm">Nenhuma empresa associada ainda</p>
+                  <p className="text-gray-400 text-xs mt-1">As empresas aparecerão aqui quando forem associadas a este funding</p>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Action Buttons */}
         <div className="bg-white/40 backdrop-blur-sm border border-white/20 rounded-2xl p-6 shadow-lg shadow-blue-500/5">
