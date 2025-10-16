@@ -181,7 +181,7 @@ export default function AdvancesPage() {
 
   const handleDownloadPDF = async (advance: SalaryAdvance) => {
     try {
-      const pdfContent = `\n        COMPROVANTE DE ADIANTAMENTO\n\n        ID: ${advance.id}\n        Funcionário: ${advance.employee_name}\n        CPF: ${advance.employee_cpf}\n        Valor Solicitado: ${formatCurrency(advance.amount)}\n        Valor Total: ${formatCurrency(advance.total_amount)}\n        Status: ${getStatusLabel(advance.status)}\n        Data da Solicitação: ${formatDate(advance.requested_at)}\n        Data de Vencimento: ${formatDate(advance.due_date)}\n        \n        Taxas:\n        - Funding: ${formatCurrency(advance.fee_amount_funding)}\n        - Empresa: ${formatCurrency(advance.fee_amount_company)}\n        - Corporação: ${formatCurrency(advance.fee_amount_corporation)}\n        \n        Observações: ${advance.notes || 'Nenhuma observação'}\n      `
+      const pdfContent = `\n        COMPROVANTE DE ADIANTAMENTO\n\n        ID: ${advance.id}\n        Funcionário: ${advance.employee_name}\n        CPF: ${advance.employee_cpf}\n        Valor Solicitado: ${formatCurrency(advance.amount)}\n        Valor Total: ${formatCurrency(advance.total_amount)}\n        Status: ${getStatusLabel(advance.status)}\n        Data da Solicitação: ${formatDate(advance.requested_at)}\n        Data de Vencimento: ${formatDate(advance.due_date)}\n        \n        Tarifas:\n        - Funding: ${formatCurrency(advance.fee_amount_funding)}\n        - Empresa: ${formatCurrency(advance.fee_amount_company)}\n        - Corporação: ${formatCurrency(advance.fee_amount_corporation)}\n        \n        Observações: ${advance.notes || 'Nenhuma observação'}\n      `
       const blob = new Blob([pdfContent], { type: 'application/pdf' })
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
@@ -438,7 +438,7 @@ export default function AdvancesPage() {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm font-medium text-gray-600">Receita em Taxas</p>
+                      <p className="text-sm font-medium text-gray-600">Receita em Tarifas</p>
                       <p className="text-2xl font-bold text-gray-900">{formatCurrency(stats.totalFees)}</p>
                     </div>
                     <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-xl flex items-center justify-center">

@@ -241,7 +241,7 @@ export default function FundingCompaniesPage() {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium text-gray-600">Receita em Taxas</p>
+                    <p className="text-sm font-medium text-gray-600">Receita em Tarifas</p>
                     <p className="text-2xl font-bold text-gray-900">{formatCurrency(totalFees)}</p>
                   </div>
                   <div className="w-12 h-12 bg-gradient-to-br from-green-500 to-emerald-600 rounded-xl flex items-center justify-center">

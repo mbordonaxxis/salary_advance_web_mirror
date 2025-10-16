@@ -75,7 +75,7 @@ export default function StatsCards({
           { title: 'Valor no Mês', value: formatMoney(company?.amount_month), icon: DollarSign, bgColor: 'from-green-500 to-emerald-600' },
           { title: 'Funcionários Ativos', value: String(company?.active_employees ?? '—'), icon: Users, bgColor: 'from-blue-500 to-indigo-600' },
           { title: 'Folha (mês)', value: formatMoney(company?.payroll_amount), icon: Wallet, bgColor: 'from-purple-500 to-pink-600' },
-          { title: 'Taxas Totais', value: formatMoney(company?.total_fees), icon: CreditCard, bgColor: 'from-orange-500 to-red-600' },
+          { title: 'Tarifas Totais', value: formatMoney(company?.total_fees), icon: CreditCard, bgColor: 'from-orange-500 to-red-600' },
           { title: 'Pendências de Aprovação', value: String(company?.pending_approvals ?? '—'), icon: FileText, bgColor: 'from-cyan-500 to-blue-600' },
         ]
       case 'ADMIN':
@@ -93,7 +93,7 @@ export default function StatsCards({
           { title: 'Total Investido', value: formatMoney(funding?.total_invested), icon: Wallet, bgColor: 'from-blue-500 to-indigo-600' },
           { title: 'Adiantamentos Ativos', value: String(funding?.active_advances ?? '—'), icon: Activity, bgColor: 'from-purple-500 to-pink-600' },
           { title: 'Inadimplência', value: formatPercent(funding?.default_rate), icon: Target, bgColor: 'from-emerald-500 to-green-600' },
-          { title: 'Taxas Totais', value: formatMoney(funding?.total_fees), icon: DollarSign, bgColor: 'from-orange-500 to-red-600' },
+          { title: 'Tarifas Totais', value: formatMoney(funding?.total_fees), icon: DollarSign, bgColor: 'from-orange-500 to-red-600' },
         ]
       default:
         return []

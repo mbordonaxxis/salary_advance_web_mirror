@@ -329,7 +329,7 @@ export default function AdvancesHistoryModal({ isOpen, onClose, employee }: Adva
                                 <p className="font-bold text-green-600">{formatCurrency(advance.amount)}</p>
                               </div>
                               <div>
-                                <p className="text-gray-600">Total com Taxas</p>
+                                <p className="text-gray-600">Total com Tarifas</p>
                                 <p className="font-bold text-blue-600">{formatCurrency(advance.total_amount)}</p>
                               </div>
                               <div>
@@ -413,7 +413,7 @@ export default function AdvancesHistoryModal({ isOpen, onClose, employee }: Adva
                   <p className="text-sm text-gray-600">Vencimento: {formatDate(selectedAdvance.due_date)}</p>
                 </div>
                 <div>
-                  <h4 className="font-medium text-gray-900 mb-2">Taxas</h4>
+                  <h4 className="font-medium text-gray-900 mb-2">Tarifas</h4>
                   <p className="text-sm text-gray-600">Funding: {formatCurrency(selectedAdvance.fee_amount_funding)}</p>
                   <p className="text-sm text-gray-600">Empresa: {formatCurrency(selectedAdvance.fee_amount_company)}</p>
                 </div>

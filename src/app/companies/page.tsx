@@ -334,7 +334,7 @@ export default function CompaniesPage() {
                               <TrendingUp className="w-3 h-3 text-green-500 mr-2" />
                               <span>Adiantamento: {company.advance_percentage}%</span>
                             </div>
-                            <div>Taxa: {company.fee_percentage}%</div>
+                            <div>Tarifa: {company.fee_percentage}%</div>
                             <div>Pagamento: Dia {company.payroll_day}</div>
                           </div>
                         </td>

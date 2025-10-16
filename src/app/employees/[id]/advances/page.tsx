@@ -105,7 +105,7 @@ export default function EmployeeAdvancesPage() {
         `Status: ${getStatusLabel(advance.status)}\n` +
         `Solicitado: ${formatDate(advance.requested_at)}\n` +
         `Vencimento: ${formatDate(advance.due_date)}\n\n` +
-        `Taxas:\n` +
+        `Tarifas:\n` +
         `- Funding: ${formatCurrency(advance.fee_amount_funding)}\n` +
         `- Empresa: ${formatCurrency(advance.fee_amount_company)}\n` +
         `- Corporação: ${formatCurrency(advance.fee_amount_corporation)}`
