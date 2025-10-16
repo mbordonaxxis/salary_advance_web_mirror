@@ -190,7 +190,7 @@ export default function FundingDetailsPage() {
                 <div className="flex items-center gap-3 p-3 bg-white/40 rounded-lg border border-white/30">
                   <Percent className="w-4 h-4 text-green-600" />
                   <div className="flex-1">
-                    <p className="text-sm font-medium text-gray-900">Taxa de Adiantamento</p>
+                    <p className="text-sm font-medium text-gray-900">Tarifa de Adiantamento</p>
                     <p className="text-sm text-gray-600">{funding.advance_fee}%</p>
                   </div>
                 </div>

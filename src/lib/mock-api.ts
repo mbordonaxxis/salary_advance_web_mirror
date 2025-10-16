@@ -416,3 +416,11 @@ export const cnabAPI = {
   reprocess: (id: string) => ({ success: true } as any),
   download: (id: string) => ({ url: `/download/${id}` } as any),
 }
+
+export const fundingUsersAPI = {
+  list: (fundingId: string, params?: Record<string, any>) => ({ Users: Object.values(mockUsers), Total: Object.keys(mockUsers).length }),
+  get: (fundingId: string, userId: string) => Object.values(mockUsers).find(u => u.id === userId) || Object.values(mockUsers)[0],
+  create: (fundingId: string, data: any) => ({ id: `user-${Date.now()}`, ...data, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }),
+  update: (fundingId: string, userId: string, data: any) => ({ id: userId, ...data, updated_at: new Date().toISOString() }),
+  delete: (fundingId: string, userId: string) => ({ success: true }),
+}

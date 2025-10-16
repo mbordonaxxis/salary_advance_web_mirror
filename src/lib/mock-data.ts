@@ -259,8 +259,10 @@ export const mockFundings: Funding[] = [
     code: 'CAPINV001',
     advance_fee: 3.5,
     status: 'active',
-    contact_email: 'contato@capitalinvest.com',
-    contact_phone: '(11) 3333-4444',
+    responsible_name: 'João Silva',
+    responsible_role: 'Gerente de Operações',
+    responsible_email: 'contato@capitalinvest.com',
+    responsible_phone: '(11) 3333-4444',
     created_at: '2024-01-01T00:00:00Z',
     updated_at: '2024-01-01T00:00:00Z',
     bns_funding_id: 1001
@@ -271,8 +273,10 @@ export const mockFundings: Funding[] = [
     code: 'FINTECH002',
     advance_fee: 2.8,
     status: 'active',
-    contact_email: 'admin@fintechsolutions.com.br',
-    contact_phone: '(11) 5555-6666',
+    responsible_name: 'Maria Santos',
+    responsible_role: 'Diretora Financeira',
+    responsible_email: 'admin@fintechsolutions.com.br',
+    responsible_phone: '(11) 5555-6666',
     created_at: '2024-01-15T00:00:00Z',
     updated_at: '2024-01-15T00:00:00Z',
     bns_funding_id: 1002
@@ -283,8 +287,10 @@ export const mockFundings: Funding[] = [
     code: 'SMART003',
     advance_fee: 4.2,
     status: 'active',
-    contact_email: 'operacoes@smartcredit.com',
-    contact_phone: '(21) 7777-8888',
+    responsible_name: 'Pedro Costa',
+    responsible_role: 'Analista de Crédito',
+    responsible_email: 'operacoes@smartcredit.com',
+    responsible_phone: '(21) 7777-8888',
     created_at: '2024-02-01T00:00:00Z',
     updated_at: '2024-02-01T00:00:00Z',
     bns_funding_id: 1003
@@ -295,8 +301,10 @@ export const mockFundings: Funding[] = [
     code: 'DIGFIN004',
     advance_fee: 3.1,
     status: 'inactive',
-    contact_email: 'contato@digitalfinance.com',
-    contact_phone: '(47) 9999-0000',
+    responsible_name: 'Ana Lima',
+    responsible_role: 'Coordenadora de Operações',
+    responsible_email: 'contato@digitalfinance.com',
+    responsible_phone: '(47) 9999-0000',
     created_at: '2024-01-20T00:00:00Z',
     updated_at: '2024-03-10T00:00:00Z',
     bns_funding_id: 1004
@@ -307,8 +315,10 @@ export const mockFundings: Funding[] = [
     code: 'ADVPRO005',
     advance_fee: 2.5,
     status: 'active',
-    contact_email: 'suporte@advancepro.com.br',
-    contact_phone: '(31) 4444-5555',
+    responsible_name: 'Carlos Oliveira',
+    responsible_role: 'Supervisor de Crédito',
+    responsible_email: 'suporte@advancepro.com.br',
+    responsible_phone: '(31) 4444-5555',
     created_at: '2024-02-15T00:00:00Z',
     updated_at: '2024-02-15T00:00:00Z',
     bns_funding_id: 1005
@@ -319,8 +329,10 @@ export const mockFundings: Funding[] = [
     code: 'QUICK006',
     advance_fee: 3.8,
     status: 'active',
-    contact_email: 'parceria@quickcash.com',
-    contact_phone: '(85) 2222-3333',
+    responsible_name: 'Roberto Silva',
+    responsible_role: 'Gerente de Parcerias',
+    responsible_email: 'parceria@quickcash.com',
+    responsible_phone: '(85) 2222-3333',
     created_at: '2024-01-30T00:00:00Z',
     updated_at: '2024-01-30T00:00:00Z',
     bns_funding_id: 1006
@@ -1176,7 +1188,7 @@ export const mockAPI = {
         filtered = filtered.filter(funding => 
           funding.name.toLowerCase().includes(search) ||
           funding.code.toLowerCase().includes(search) ||
-          funding.contact_email.toLowerCase().includes(search)
+          funding.responsible_email.toLowerCase().includes(search)
         )
       }
       

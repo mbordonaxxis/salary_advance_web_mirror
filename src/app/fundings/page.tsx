@@ -282,7 +282,7 @@ export default function FundingsPage() {
                             <Percent className="w-4 h-4 text-purple-500 mr-2" />
                             <div>
                               <div className="font-semibold text-purple-700">
-                                Taxa: {funding.advance_fee}%
+                                Tarifa: {funding.advance_fee}%
                               </div>
                               <div className="text-xs text-gray-500">
                                 Adiantamento

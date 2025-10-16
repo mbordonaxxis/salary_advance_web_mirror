@@ -95,7 +95,7 @@ export default function AdvanceDetailsPage() {
       `Status: ${getStatusLabel(advance?.status || '')}\n` +
       `Solicitado: ${formatDate(advance?.requested_at || '')}\n` +
       `Vencimento: ${formatDate(advance?.due_date || '')}\n\n` +
-      `Taxas:\n` +
+      `Tarifas:\n` +
       `- Funding: ${formatCurrency(advance?.fee_amount_funding || 0)}\n` +
       `- Empresa: ${formatCurrency(advance?.fee_amount_company || 0)}\n` +
       `- Corporação: ${formatCurrency(advance?.fee_amount_corporation || 0)}`
@@ -297,7 +297,7 @@ export default function AdvanceDetailsPage() {
                 </div>
                 
                 <div className="pt-4 border-t border-gray-200">
-                  <h4 className="text-sm font-medium text-gray-700 mb-3">Taxas</h4>
+                  <h4 className="text-sm font-medium text-gray-700 mb-3">Tarifas</h4>
                   <div className="space-y-2">
                     <div className="flex justify-between">
                       <span className="text-sm text-gray-600">Funding</span>

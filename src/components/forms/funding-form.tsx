@@ -14,7 +14,10 @@ import {
   Code,
   Percent,
   AlertCircle,
-  Hash
+  Hash,
+  User,
+  Briefcase,
+  Building
 } from 'lucide-react'
 import { Funding } from '@/types'
 import { fundingsAPI } from '@/lib/client'
@@ -26,13 +29,23 @@ interface FundingFormProps {
   loading?: boolean
 }
 
+interface AssociatedCompany {
+  id: string
+  name: string
+  cnpj: string
+  is_primary: boolean
+  assigned_at: string
+}
+
 interface FormData {
   name: string
   code: string
   advance_fee: number
   status: 'active' | 'inactive'
-  contact_email: string
-  contact_phone: string
+  responsible_name: string
+  responsible_role: string
+  responsible_email: string
+  responsible_phone: string
   bns_funding_id?: number
 }
 
@@ -42,26 +55,47 @@ export default function FundingForm({ funding, onSave, onCancel, loading }: Fund
     code: '',
     advance_fee: 3.0,
     status: 'active',
-    contact_email: '',
-    contact_phone: '',
+    responsible_name: '',
+    responsible_role: '',
+    responsible_email: '',
+    responsible_phone: '',
     bns_funding_id: undefined
   })
 
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [associatedCompanies, setAssociatedCompanies] = useState<AssociatedCompany[]>([])
+
+  // Function to load associated companies from funding data
+  const loadAssociatedCompanies = (funding: Funding) => {
+    if (funding.associated_companies && funding.associated_companies.length > 0) {
+      setAssociatedCompanies(funding.associated_companies)
+    } else {
+      setAssociatedCompanies([])
+    }
+  }
 
   // Load funding data if editing
   useEffect(() => {
     if (funding) {
+      console.log('Loading funding data:', funding)
       setFormData({
         name: funding.name || '',
         code: (funding.code || '').toString().toUpperCase(),
         advance_fee: typeof funding.advance_fee === 'number' ? funding.advance_fee : 3.0,
         status: (funding.status as any) || 'active',
-        contact_email: funding.contact_email || '',
-        contact_phone: funding.contact_phone || '',
+        responsible_name: funding.responsible_name || '',
+        responsible_role: funding.responsible_role || '',
+        responsible_email: funding.responsible_email || '',
+        responsible_phone: funding.responsible_phone || '',
         bns_funding_id: typeof funding.bns_funding_id === 'number' ? funding.bns_funding_id : undefined,
       })
+      
+      // Clear any existing errors when loading data
+      setErrors({})
+      
+      // Load associated companies from funding data
+      loadAssociatedCompanies(funding)
     }
   }, [funding])
 
@@ -71,13 +105,14 @@ export default function FundingForm({ funding, onSave, onCancel, loading }: Fund
     // Required fields
     if (!formData.name.trim()) newErrors.name = 'Nome do funding é obrigatório'
     if (!formData.code.trim()) newErrors.code = 'Código é obrigatório'
-    if (!formData.contact_email.trim()) newErrors.contact_email = 'Email de contato é obrigatório'
-    if (!formData.contact_phone.trim()) newErrors.contact_phone = 'Telefone de contato é obrigatório'
+    if (!formData.responsible_name.trim()) newErrors.responsible_name = 'Nome do responsável é obrigatório'
+    if (!formData.responsible_email.trim()) newErrors.responsible_email = 'Email do responsável é obrigatório'
+    if (!formData.responsible_phone.trim()) newErrors.responsible_phone = 'Telefone do responsável é obrigatório'
 
     // Email validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-    if (formData.contact_email && !emailRegex.test(formData.contact_email)) {
-      newErrors.contact_email = 'Email inválido'
+    if (formData.responsible_email && !emailRegex.test(formData.responsible_email)) {
+      newErrors.responsible_email = 'Email inválido'
     }
 
     // Code validation (uppercase letters and numbers only)
@@ -86,14 +121,11 @@ export default function FundingForm({ funding, onSave, onCancel, loading }: Fund
     }
 
     // Fee validation
-    if (formData.advance_fee < 0.1 || formData.advance_fee > 15) {
-      newErrors.advance_fee = 'Taxa deve estar entre 0.1% e 15%'
+    if (formData.advance_fee < 0) {
+      newErrors.advance_fee = 'Tarifa não pode ser negativa'
     }
 
-    // BNS Funding ID validation
-    if (formData.bns_funding_id && (formData.bns_funding_id < 1000 || formData.bns_funding_id > 9999)) {
-      newErrors.bns_funding_id = 'ID BNS deve estar entre 1000 e 9999'
-    }
+    // BNS Funding ID validation removed - no range restrictions
 
     setErrors(newErrors)
     return Object.keys(newErrors).length === 0
@@ -126,7 +158,9 @@ export default function FundingForm({ funding, onSave, onCancel, loading }: Fund
   }
 
   const handleInputChange = (field: keyof FormData, value: string | number) => {
-    setFormData(prev => ({ ...prev, [field]: value }))
+    // Convert empty string to undefined for optional fields
+    const processedValue = (field === 'bns_funding_id' && value === '') ? undefined : value
+    setFormData(prev => ({ ...prev, [field]: processedValue }))
     // Clear error when user starts typing
     if (errors[field]) {
       setErrors(prev => ({ ...prev, [field]: '' }))
@@ -238,25 +272,28 @@ export default function FundingForm({ funding, onSave, onCancel, loading }: Fund
             </div>
             <div>
               <h3 className="text-xl font-bold text-gray-900">Configuração Financeira</h3>
-              <p className="text-gray-600 text-sm">Taxa de adiantamento e identificação</p>
+              <p className="text-gray-600 text-sm">Tarifa de adiantamento e identificação</p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div>
               <Label htmlFor="advance_fee" className="text-sm font-semibold text-gray-700 mb-2 block">
-                Taxa de Adiantamento (%)
+                Tarifa de Adiantamento (%)
               </Label>
               <div className="relative">
                 <Percent className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
                 <Input
                   id="advance_fee"
-                  type="number"
-                  step="0.1"
-                  min="0.1"
-                  max="15"
+                  type="text"
                   value={formData.advance_fee}
-                  onChange={(e) => handleInputChange('advance_fee', Number(e.target.value))}
+                  onChange={(e) => {
+                    const value = e.target.value.replace(/[^0-9.]/g, '')
+                    if (value === '' || (!isNaN(Number(value)) && Number(value) >= 0)) {
+                      handleInputChange('advance_fee', value === '' ? 0 : Number(value))
+                    }
+                  }}
+                  placeholder="3.0"
                   className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.advance_fee ? 'border-red-300 focus:border-red-400' : ''}`}
                 />
               </div>
@@ -270,19 +307,19 @@ export default function FundingForm({ funding, onSave, onCancel, loading }: Fund
 
             <div>
               <Label htmlFor="bns_funding_id" className="text-sm font-semibold text-gray-700 mb-2 block">
-                ID BNS (Opcional)
+                Número Conta BNS
               </Label>
               <div className="relative">
                 <Hash className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
                 <Input
                   id="bns_funding_id"
-                  type="number"
-                  min="1000"
-                  max="9999"
+                  type="text"
                   value={formData.bns_funding_id || ''}
                   onChange={(e) => {
-                    const value = e.target.value
-                    handleInputChange('bns_funding_id', value ? Number(value) : '')
+                    const value = e.target.value.replace(/[^0-9]/g, '')
+                    if (value === '' || !isNaN(Number(value))) {
+                      handleInputChange('bns_funding_id', value === '' ? '' : Number(value))
+                    }
                   }}
                   placeholder="1001"
                   className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.bns_funding_id ? 'border-red-300 focus:border-red-400' : ''}`}
@@ -312,51 +349,150 @@ export default function FundingForm({ funding, onSave, onCancel, loading }: Fund
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div>
-              <Label htmlFor="contact_email" className="text-sm font-semibold text-gray-700 mb-2 block">
-                Email de Contato *
+              <Label htmlFor="responsible_name" className="text-sm font-semibold text-gray-700 mb-2 block">
+                Nome do Responsável *
               </Label>
               <div className="relative">
-                <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <User className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
                 <Input
-                  id="contact_email"
-                  type="email"
-                  value={formData.contact_email ?? ''}
-                  onChange={(e) => handleInputChange('contact_email', e.target.value)}
-                  placeholder="contato@funding.com"
-                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.contact_email ? 'border-red-300 focus:border-red-400' : ''}`}
+                  id="responsible_name"
+                  value={formData.responsible_name ?? ''}
+                  onChange={(e) => handleInputChange('responsible_name', e.target.value)}
+                  placeholder="João Silva"
+                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.responsible_name ? 'border-red-300 focus:border-red-400' : ''}`}
                 />
               </div>
-              {errors.contact_email && (
+              {errors.responsible_name && (
                 <p className="text-red-600 text-xs mt-1 flex items-center gap-1">
                   <AlertCircle className="w-3 h-3" />
-                  {errors.contact_email}
+                  {errors.responsible_name}
                 </p>
               )}
             </div>
 
             <div>
-              <Label htmlFor="contact_phone" className="text-sm font-semibold text-gray-700 mb-2 block">
-                Telefone de Contato *
+              <Label htmlFor="responsible_role" className="text-sm font-semibold text-gray-700 mb-2 block">
+                Cargo
+              </Label>
+              <div className="relative">
+                <Briefcase className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Input
+                  id="responsible_role"
+                  value={formData.responsible_role ?? ''}
+                  onChange={(e) => handleInputChange('responsible_role', e.target.value)}
+                  placeholder="Gerente Financeiro"
+                  className="h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200"
+                />
+              </div>
+            </div>
+
+            <div>
+              <Label htmlFor="responsible_email" className="text-sm font-semibold text-gray-700 mb-2 block">
+                Email do Responsável *
+              </Label>
+              <div className="relative">
+                <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Input
+                  id="responsible_email"
+                  type="email"
+                  value={formData.responsible_email ?? ''}
+                  onChange={(e) => handleInputChange('responsible_email', e.target.value)}
+                  placeholder="responsavel@funding.com"
+                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.responsible_email ? 'border-red-300 focus:border-red-400' : ''}`}
+                />
+              </div>
+              {errors.responsible_email && (
+                <p className="text-red-600 text-xs mt-1 flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3" />
+                  {errors.responsible_email}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="responsible_phone" className="text-sm font-semibold text-gray-700 mb-2 block">
+                Telefone do Responsável *
               </Label>
               <div className="relative">
                 <Phone className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
                 <Input
-                  id="contact_phone"
-                  value={formatPhone(formData.contact_phone)}
-                  onChange={(e) => handleInputChange('contact_phone', e.target.value.replace(/\D/g, ''))}
+                  id="responsible_phone"
+                  value={formatPhone(formData.responsible_phone)}
+                  onChange={(e) => {
+                    const value = e.target.value.replace(/\D/g, '')
+                    if (value.length <= 11) {
+                      handleInputChange('responsible_phone', value)
+                    }
+                  }}
                   placeholder="(11) 99999-9999"
-                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.contact_phone ? 'border-red-300 focus:border-red-400' : ''}`}
+                  maxLength={15}
+                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.responsible_phone ? 'border-red-300 focus:border-red-400' : ''}`}
                 />
               </div>
-              {errors.contact_phone && (
+              {errors.responsible_phone && (
                 <p className="text-red-600 text-xs mt-1 flex items-center gap-1">
                   <AlertCircle className="w-3 h-3" />
-                  {errors.contact_phone}
+                  {errors.responsible_phone}
                 </p>
               )}
             </div>
           </div>
         </div>
+
+        {/* Associated Companies Section */}
+        {funding && (
+          <div className="bg-white/40 backdrop-blur-sm border border-white/20 rounded-2xl p-8 shadow-lg shadow-blue-500/5">
+            <div className="flex items-center gap-3 mb-8">
+              <div className="w-12 h-12 bg-gradient-to-br from-green-500 to-emerald-600 rounded-xl flex items-center justify-center shadow-lg shadow-green-500/25">
+                <Building className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h3 className="text-xl font-bold text-gray-900">Empresas Financiadas</h3>
+                <p className="text-gray-600 text-sm">Empresas associadas a este funding</p>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              {associatedCompanies.length > 0 ? (
+                associatedCompanies.map((company, index) => (
+                  <div key={company.id} className="bg-white/60 border border-white/40 rounded-xl p-6">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-4">
+                        <div className={`w-12 h-12 rounded-xl flex items-center justify-center shadow-lg ${
+                          index % 3 === 0 ? 'bg-gradient-to-br from-blue-500 to-indigo-600 shadow-blue-500/25' :
+                          index % 3 === 1 ? 'bg-gradient-to-br from-purple-500 to-pink-600 shadow-purple-500/25' :
+                          'bg-gradient-to-br from-green-500 to-emerald-600 shadow-green-500/25'
+                        }`}>
+                          <Building className="w-6 h-6 text-white" />
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <h4 className="font-semibold text-gray-900">{company.name}</h4>
+                            {company.is_primary && (
+                              <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                Principal
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-sm text-gray-600">CNPJ: {company.cnpj}</p>
+                          <p className="text-sm text-gray-500">
+                            Associada em: {new Date(company.assigned_at).toLocaleDateString('pt-BR')}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="text-center py-8">
+                  <Building className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                  <p className="text-gray-500 text-sm">Nenhuma empresa associada ainda</p>
+                  <p className="text-gray-400 text-xs mt-1">As empresas aparecerão aqui quando forem associadas a este funding</p>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Action Buttons */}
         <div className="bg-white/40 backdrop-blur-sm border border-white/20 rounded-2xl p-6 shadow-lg shadow-blue-500/5">
