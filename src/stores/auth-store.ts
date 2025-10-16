@@ -85,6 +85,7 @@ function buildUserFromToken(token: string): any | null {
       return null
     }
 
+
     const user = {
       id: claims.sub || claims.id || '',
       name: claims.name || '',
@@ -94,6 +95,7 @@ function buildUserFromToken(token: string): any | null {
       company_id: claims.company_id || '',
       funding_id: claims.funding_id || '',
     }
+
 
     // Verificar se temos pelo menos um ID válido
     if (!user.id) {

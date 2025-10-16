@@ -97,6 +97,13 @@ const menuItems: MenuItem[] = [
     href: '/funding/companies',
     roles: ['FUNDING']
   },
+  {
+    id: 'funding-users',
+    label: 'Usuários',
+    icon: User,
+    href: '/funding/users',
+    roles: ['FUNDING']
+  },
   // Temporarily hidden
   /*
   {
@@ -150,18 +157,17 @@ export default function Sidebar() {
   const pathname = usePathname()
   const [isProfileOpen, setIsProfileOpen] = useState(false)
 
-  console.log('🔍 Sidebar - User:', user?.name, 'Role:', user?.role)
-
   if (!user) return null
 
   const filteredMenuItems = menuItems.filter(item => {
     if (!item || !item.roles || !Array.isArray(item.roles)) {
       return false
     }
-    return user.role && item.roles.includes(user.role)
+    // Verificar se o role do usuário está na lista de roles permitidos
+    const userRole = user.role?.toString().toUpperCase()
+    const hasRole = userRole && item.roles.some(role => role.toString().toUpperCase() === userRole)
+    return hasRole
   })
-
-  console.log('🔍 Sidebar - Filtered menu items:', filteredMenuItems?.map(item => item?.label) || [])
 
   const handleLogout = () => {
     logout()

@@ -585,4 +585,23 @@ export function buildAPIParams(baseParams: Record<string, any> = {}): Record<str
   
   // Company and Funding users are automatically filtered by tenant
   return baseParams
+}
+
+// Funding Users API
+export const fundingUsersAPI = {
+  list(fundingId: string, params?: Record<string, any>) {
+    return http.get(`/fundings/${fundingId}/users`, params)
+  },
+  get(fundingId: string, userId: string) {
+    return http.get(`/fundings/${fundingId}/users/${userId}`)
+  },
+  create(fundingId: string, data: any) {
+    return http.post(`/fundings/${fundingId}/users`, data)
+  },
+  update(fundingId: string, userId: string, data: any) {
+    return http.put(`/fundings/${fundingId}/users/${userId}`, data)
+  },
+  delete(fundingId: string, userId: string) {
+    return http.delete(`/fundings/${fundingId}/users/${userId}`)
+  },
 } 
