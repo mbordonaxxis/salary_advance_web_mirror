@@ -283,7 +283,10 @@ export default function DashboardPage() {
     }
   }, [user])
 
-  const formatMoney = (value: number) => {
+  const formatMoney = (value: number | undefined | null) => {
+    if (value === undefined || value === null || isNaN(value)) {
+      return 'R$ 0,00'
+    }
     return new Intl.NumberFormat('pt-BR', {
       style: 'currency',
       currency: 'BRL'
@@ -1366,11 +1369,24 @@ export default function DashboardPage() {
                       dashboardData.recentActivity.map((item: any, index: number) => (
                         <div key={index} className="flex items-center justify-between p-3 bg-gradient-to-r from-orange-50 to-yellow-50 rounded-lg border border-orange-100">
                           <div>
-                            <span className="text-sm font-medium text-gray-700">{item.description}</span>
-                            <div className="text-xs text-muted-foreground">{item.company_name}</div>
+                            <span className="text-sm font-medium text-gray-700">{item.message}</span>
+                            <div className="text-xs text-muted-foreground">
+                              {item.type === 'advance' ? 'Adiantamento' : 
+                               item.type === 'cnab' ? 'CNAB' : 
+                               item.type === 'import' ? 'Importação' : 
+                               item.type === 'payroll' ? 'Folha' : 'Sistema'}
+                            </div>
                           </div>
                           <div className="text-right">
-                            <div className="text-sm font-bold text-orange-600">{formatMoney(item.amount)}</div>
+                            <div className="text-sm font-bold text-orange-600">
+                              {item.entity === 'created' ? 'Criado' :
+                               item.entity === 'paid' ? 'Pago' :
+                               item.entity === 'settled' ? 'Liquidado' :
+                               item.entity === 'uploaded' ? 'Enviado' :
+                               item.entity === 'processed' ? 'Processado' :
+                               item.entity === 'failed' ? 'Falhou' :
+                               item.entity}
+                            </div>
                             <div className="text-xs text-muted-foreground">{item.created_at}</div>
                           </div>
                         </div>
