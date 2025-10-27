@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useRouter } from 'next/navigation'
@@ -22,7 +22,8 @@ import {
 } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth-store'
 import { useSidebar } from '@/stores/ui-store'
-import { UserRole } from '@/types'
+import { UserRole, Company, Funding } from '@/types'
+import { companiesAPI, fundingsAPI } from '@/lib/client'
 
 interface MenuItem {
   id: string
@@ -156,6 +157,33 @@ export default function Sidebar() {
   const { collapsed, toggle } = useSidebar()
   const pathname = usePathname()
   const [isProfileOpen, setIsProfileOpen] = useState(false)
+  const [companyData, setCompanyData] = useState<Company | null>(null)
+  const [fundingData, setFundingData] = useState<Funding | null>(null)
+  const [loading, setLoading] = useState(false)
+
+  // Fetch company or funding data based on user role
+  useEffect(() => {
+    const fetchUserData = async () => {
+      if (!user) return
+      
+      setLoading(true)
+      try {
+        if (user.role === 'COMPANY' && user.company_id) {
+          const company = await companiesAPI.get(user.company_id)
+          setCompanyData(company)
+        } else if (user.role === 'FUNDING' && user.funding_id) {
+          const funding = await fundingsAPI.get(user.funding_id)
+          setFundingData(funding)
+        }
+      } catch (error) {
+        console.error('Erro ao buscar dados do usuário:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchUserData()
+  }, [user])
 
   if (!user) return null
 
@@ -174,6 +202,78 @@ export default function Sidebar() {
     router.push('/login')
   }
 
+  // Helper functions for display
+  const getDisplayName = () => {
+    if (user.role === 'ADMIN') {
+      return 'AxxisPay'
+    } else if (user.role === 'COMPANY' && companyData) {
+      const name = companyData.trade_name || companyData.name || 'Empresa'
+      return truncateText(name, 11)
+    } else if (user.role === 'FUNDING' && fundingData) {
+      const name = fundingData.name || 'Funding'
+      return truncateText(name, 11)
+    }
+    return 'AxxisPay'
+  }
+
+  const truncateText = (text: string, maxLength: number) => {
+    if (text.length <= maxLength) return text
+    return text.substring(0, maxLength) + '...'
+  }
+
+  const getSubtitle = () => {
+    if (user.role === 'ADMIN') {
+      return 'Financial System'
+    } else if (user.role === 'COMPANY') {
+      return 'Empresa'
+    } else if (user.role === 'FUNDING') {
+      return 'Funding Partner'
+    }
+    return 'Financial System'
+  }
+
+  const getFullName = () => {
+    if (user.role === 'ADMIN') {
+      return 'AxxisPay Financial System'
+    } else if (user.role === 'COMPANY' && companyData) {
+      return companyData.trade_name || companyData.name || 'Empresa'
+    } else if (user.role === 'FUNDING' && fundingData) {
+      return fundingData.name || 'Funding'
+    }
+    return 'AxxisPay'
+  }
+
+  const getInitials = () => {
+    if (user.role === 'ADMIN') {
+      return 'A'
+    } else if (user.role === 'COMPANY' && companyData) {
+      const name = companyData.name || companyData.trade_name || ''
+      return getCompanyInitials(name)
+    } else if (user.role === 'FUNDING' && fundingData) {
+      const name = fundingData.name || ''
+      return getFundingInitials(name)
+    }
+    return 'A'
+  }
+
+  const getCompanyInitials = (name: string) => {
+    if (!name) return 'E'
+    const words = name.trim().split(' ')
+    if (words.length === 1) {
+      return words[0].substring(0, 2).toUpperCase()
+    }
+    return (words[0].charAt(0) + words[1].charAt(0)).toUpperCase()
+  }
+
+  const getFundingInitials = (name: string) => {
+    if (!name) return 'F'
+    const words = name.trim().split(' ')
+    if (words.length === 1) {
+      return words[0].substring(0, 2).toUpperCase()
+    }
+    return (words[0].charAt(0) + words[1].charAt(0)).toUpperCase()
+  }
+
   return (
     <>
       {/* Sidebar */}
@@ -186,11 +286,18 @@ export default function Sidebar() {
           {!collapsed && (
             <div className="flex items-center space-x-3">
               <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
-                <span className="text-white font-bold text-sm">A</span>
+                <span className="text-white font-bold text-sm">
+                  {loading ? '...' : getInitials()}
+                </span>
               </div>
-              <div>
-                <span className="font-bold text-lg text-white">AxxisPay</span>
-                <p className="text-xs text-slate-400">Financial System</p>
+              <div className="min-w-0 flex-1">
+                <span 
+                  className="font-bold text-lg text-white block truncate" 
+                  title={getFullName()}
+                >
+                  {loading ? 'Carregando...' : getDisplayName()}
+                </span>
+                <p className="text-xs text-slate-400 truncate">{getSubtitle()}</p>
               </div>
             </div>
           )}

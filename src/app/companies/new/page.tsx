@@ -1,7 +1,8 @@
 'use client'
 
-import React from 'react'
+import React, { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { toast } from 'react-hot-toast'
 import MainLayout from '@/components/layout/main-layout'
 import FormLayout from '@/components/layout/form-layout'
 import { useAuthStore } from '@/stores/auth-store'
@@ -13,6 +14,7 @@ import { companiesAPI } from '@/lib/client'
 export default function NewCompanyPage() {
   const router = useRouter()
   const { user } = useAuthStore()
+  const [isLoading, setIsLoading] = useState(false)
 
   // Check permissions
   if (!user || user.role !== 'ADMIN') {
@@ -30,11 +32,19 @@ export default function NewCompanyPage() {
   }
 
   const handleSave = async (companyData: Company) => {
+    setIsLoading(true)
     try {
       await companiesAPI.create(companyData as any)
-      router.push('/companies')
+      toast.success('Empresa criada com sucesso!')
+      // Pequeno delay para garantir que o toast seja exibido
+      setTimeout(() => {
+        router.push('/companies')
+      }, 1000)
     } catch (error) {
       console.error('Erro ao criar empresa:', error)
+      toast.error('Erro ao criar empresa. Tente novamente.')
+    } finally {
+      setIsLoading(false)
     }
   }
 
@@ -52,6 +62,7 @@ export default function NewCompanyPage() {
         <CompanyForm 
           onSave={handleSave}
           onCancel={handleCancel}
+          loading={isLoading}
         />
       </FormLayout>
     </MainLayout>

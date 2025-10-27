@@ -452,18 +452,8 @@ export default function AdvanceDetailsPage() {
                       </div>
                       
                       <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                        <span className="text-gray-600">Tarifa do Funding</span>
-                        <span className="text-purple-600 font-medium">{formatCurrency(advance.fee_amount_funding)}</span>
-                      </div>
-
-                      <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                        <span className="text-gray-600">Tarifa da Empresa</span>
-                        <span className="text-blue-600 font-medium">{formatCurrency(advance.fee_amount_company)}</span>
-                      </div>
-
-                      <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                        <span className="text-gray-600">Tarifa Corporativa</span>
-                        <span className="text-orange-600 font-medium">{formatCurrency(advance.fee_amount_corporation)}</span>
+                        <span className="text-gray-600">Tarifas</span>
+                        <span className="text-blue-600 font-medium">{formatCurrency(advance.fee_amount_funding + advance.fee_amount_company + advance.fee_amount_corporation)}</span>
                       </div>
                       
                       <div className="flex justify-between items-center py-3 bg-green-50 px-4 rounded-lg border border-green-200">
@@ -632,7 +622,7 @@ export default function AdvanceDetailsPage() {
                 value={rejectionReason}
                 onChange={(e) => setRejectionReason(e.target.value)}
                 placeholder="Digite o motivo da rejeição..."
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 resize-none"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 resize-none selection:bg-primary selection:text-primary-foreground select-text"
                 rows={4}
               />
             </div>
