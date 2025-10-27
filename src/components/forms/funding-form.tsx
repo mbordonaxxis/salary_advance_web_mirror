@@ -214,7 +214,7 @@ export default function FundingForm({ funding, onSave, onCancel, loading }: Fund
                 value={formData.name ?? ''}
                 onChange={(e) => handleInputChange('name', e.target.value)}
                 placeholder="Digite o nome do funding"
-                className={`h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.name ? 'border-red-300 focus:border-red-400' : ''}`}
+                className={`h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-400 ${errors.name ? 'border-red-300 focus:border-red-400' : ''}`}
               />
               {errors.name && (
                 <p className="text-red-600 text-xs mt-1 flex items-center gap-1">
@@ -236,7 +236,7 @@ export default function FundingForm({ funding, onSave, onCancel, loading }: Fund
                   onChange={(e) => handleCodeChange(e.target.value)}
                   placeholder="FUNDING001"
                   maxLength={10}
-                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.code ? 'border-red-300 focus:border-red-400' : ''}`}
+                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-400 ${errors.code ? 'border-red-300 focus:border-red-400' : ''}`}
                 />
               </div>
               {errors.code && (
@@ -294,7 +294,7 @@ export default function FundingForm({ funding, onSave, onCancel, loading }: Fund
                     }
                   }}
                   placeholder="3.0"
-                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.advance_fee ? 'border-red-300 focus:border-red-400' : ''}`}
+                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-400 ${errors.advance_fee ? 'border-red-300 focus:border-red-400' : ''}`}
                 />
               </div>
               {errors.advance_fee && (
@@ -322,7 +322,7 @@ export default function FundingForm({ funding, onSave, onCancel, loading }: Fund
                     }
                   }}
                   placeholder="1001"
-                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.bns_funding_id ? 'border-red-300 focus:border-red-400' : ''}`}
+                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-400 ${errors.bns_funding_id ? 'border-red-300 focus:border-red-400' : ''}`}
                 />
               </div>
               {errors.bns_funding_id && (
@@ -359,7 +359,7 @@ export default function FundingForm({ funding, onSave, onCancel, loading }: Fund
                   value={formData.responsible_name ?? ''}
                   onChange={(e) => handleInputChange('responsible_name', e.target.value)}
                   placeholder="João Silva"
-                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.responsible_name ? 'border-red-300 focus:border-red-400' : ''}`}
+                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-400 ${errors.responsible_name ? 'border-red-300 focus:border-red-400' : ''}`}
                 />
               </div>
               {errors.responsible_name && (
@@ -381,7 +381,7 @@ export default function FundingForm({ funding, onSave, onCancel, loading }: Fund
                   value={formData.responsible_role ?? ''}
                   onChange={(e) => handleInputChange('responsible_role', e.target.value)}
                   placeholder="Gerente Financeiro"
-                  className="h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200"
+                  className="h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-400"
                 />
               </div>
             </div>
@@ -398,7 +398,7 @@ export default function FundingForm({ funding, onSave, onCancel, loading }: Fund
                   value={formData.responsible_email ?? ''}
                   onChange={(e) => handleInputChange('responsible_email', e.target.value)}
                   placeholder="responsavel@funding.com"
-                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.responsible_email ? 'border-red-300 focus:border-red-400' : ''}`}
+                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-400 ${errors.responsible_email ? 'border-red-300 focus:border-red-400' : ''}`}
                 />
               </div>
               {errors.responsible_email && (
@@ -426,7 +426,7 @@ export default function FundingForm({ funding, onSave, onCancel, loading }: Fund
                   }}
                   placeholder="(11) 99999-9999"
                   maxLength={15}
-                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${errors.responsible_phone ? 'border-red-300 focus:border-red-400' : ''}`}
+                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-400 ${errors.responsible_phone ? 'border-red-300 focus:border-red-400' : ''}`}
                 />
               </div>
               {errors.responsible_phone && (
