@@ -50,8 +50,37 @@ export default function CNABFileDetailsPage() {
         cnabAPI.getRecords(fileId)
       ])
       
-      setFile((fileResponse as any)?.data || (fileResponse as any))
-      setRecords((recordsResponse as any)?.data || (recordsResponse as any) || [])
+      // Mapear dados do arquivo (backend retorna em PascalCase)
+      const fileData = (fileResponse as any)?.data || (fileResponse as any)
+      const mappedFile = {
+        id: fileData.ID,
+        filename: fileData.Filename,
+        operation_type: fileData.OperationType,
+        status: fileData.Status,
+        created_at: fileData.CreatedAt,
+        processed_at: fileData.ProcessedAt,
+        total_records: fileData.RecordCount,
+        processed_records: fileData.ProcessedRecords,
+        failed_records: fileData.FailedRecords,
+        error_message: fileData.ErrorMessage
+      }
+      setFile(mappedFile)
+      
+      // Mapear dados dos registros
+      const recordsData = (recordsResponse as any)?.data || (recordsResponse as any)
+      const mappedRecords = (recordsData?.items || []).map((record: any) => ({
+        id: record.ID,
+        line_number: record.LineNumber,
+        status: record.Status,
+        data: {
+          name: record.Name,
+          cpf: record.CPF,
+          salary: record.Salary,
+          bank_account: record.BankAccount,
+          bank_agency: record.BankAgency
+        }
+      }))
+      setRecords(mappedRecords)
     } catch (error) {
       console.error('Erro ao carregar detalhes:', error)
       toast.error('Erro ao carregar detalhes do arquivo')
@@ -103,6 +132,7 @@ export default function CNABFileDetailsPage() {
       uploaded: { label: 'Enviado', className: 'bg-blue-100 text-blue-800', icon: FileText },
       processing: { label: 'Processando', className: 'bg-yellow-100 text-yellow-800', icon: Clock },
       processed: { label: 'Processado', className: 'bg-green-100 text-green-800', icon: CheckCircle },
+      completed: { label: 'Processado', className: 'bg-green-100 text-green-800', icon: CheckCircle },
       failed: { label: 'Falhou', className: 'bg-red-100 text-red-800', icon: XCircle }
     }
     
@@ -118,7 +148,7 @@ export default function CNABFileDetailsPage() {
   }
 
   const getOperationTypeLabel = (type: string) => {
-    return type === 'payroll' ? 'Folha de Pagamento' : 'Pagamento de Contas'
+    return type === 'payroll' || type === 'salary' ? 'Folha de Pagamento' : 'Pagamento de Contas'
   }
 
   const formatDate = (dateString: string) => {
