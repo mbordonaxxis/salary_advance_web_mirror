@@ -62,7 +62,8 @@ export default function CNABFileDetailsPage() {
         total_records: fileData.RecordCount,
         processed_records: fileData.ProcessedRecords,
         failed_records: fileData.FailedRecords,
-        error_message: fileData.ErrorMessage
+        error_message: fileData.ErrorMessage,
+        errors: [] // Será preenchido abaixo
       }
       setFile(mappedFile)
       
@@ -81,6 +82,19 @@ export default function CNABFileDetailsPage() {
         }
       }))
       setRecords(mappedRecords)
+
+      // Gerar erros baseados nos registros que falharam
+      const errors = mappedRecords
+        .filter((record: any) => record.status === 'error' || record.status === 'failed')
+        .map((record: any) => ({
+          line: record.line_number,
+          field: 'Registro',
+          message: `Erro no processamento do registro: ${record.data.name || 'N/A'}`,
+          severity: 'error' as const
+        }))
+
+      // Atualizar o arquivo com os erros
+      setFile(prev => prev ? { ...prev, errors } : null)
     } catch (error) {
       console.error('Erro ao carregar detalhes:', error)
       toast.error('Erro ao carregar detalhes do arquivo')

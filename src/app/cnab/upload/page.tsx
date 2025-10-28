@@ -82,7 +82,7 @@ export default function CNABUploadPage() {
         failed_records: f.failed_records ?? f.FailedRecords ?? 0,
         created_at: f.created_at ?? f.uploaded_at ?? f.UploadedAt ?? f.CreatedAt ?? null,
         processed_at: f.processed_at ?? f.ProcessedAt ?? null,
-        operation_type: f.operation_type ?? f.OperationType ?? 'payroll',
+        operation_type: (f.operation_type ?? f.OperationType ?? 'payroll') === 'salary' ? 'payroll' : (f.operation_type ?? f.OperationType ?? 'payroll'),
       })) as CNABFile[]
       setFiles(mapped)
       setTotal(response?.total ?? mapped.length)
@@ -224,7 +224,7 @@ export default function CNABUploadPage() {
   }
 
   const getOperationTypeLabel = (type: string) => {
-    return type === 'payroll' ? 'Folha de Pagamento' : 'Pagamento de Contas'
+    return type === 'payroll' || type === 'salary' ? 'Folha de Pagamento' : 'Pagamento de Contas'
   }
 
   const formatDate = (dateString: string) => {
