@@ -162,7 +162,7 @@ export interface CNABRecord {
   line_number: number;
   record_type: string;
   data: Record<string, any>;
-  status: 'processed' | 'failed';
+  status: 'processed' | 'failed' | 'pending';
   error_message?: string;
 }
 

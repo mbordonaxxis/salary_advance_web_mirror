@@ -444,9 +444,6 @@ export default function EmployeeAdvancesPage() {
                               <div className="text-sm font-bold text-green-600">
                                 {formatCurrency(advance.amount)}
                               </div>
-                              <div className="text-xs text-gray-500">
-                                Total: {formatCurrency(advance.total_amount)}
-                              </div>
                             </td>
                             <td className="px-6 py-5 whitespace-nowrap">
                               {getStatusBadge(advance.status)}

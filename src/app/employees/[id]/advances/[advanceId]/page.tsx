@@ -290,29 +290,8 @@ export default function AdvanceDetailsPage() {
                     <p className="text-sm font-medium text-gray-700">Valor Solicitado</p>
                     <p className="text-xl font-bold text-green-600">{formatCurrency(advance.amount)}</p>
                   </div>
-                  <div>
-                    <p className="text-sm font-medium text-gray-700">Valor Total</p>
-                    <p className="text-xl font-bold text-gray-900">{formatCurrency(advance.total_amount)}</p>
-                  </div>
                 </div>
                 
-                <div className="pt-4 border-t border-gray-200">
-                  <h4 className="text-sm font-medium text-gray-700 mb-3">Tarifas</h4>
-                  <div className="space-y-2">
-                    <div className="flex justify-between">
-                      <span className="text-sm text-gray-600">Funding</span>
-                      <span className="text-sm font-medium text-gray-900">{formatCurrency(advance.fee_amount_funding)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-sm text-gray-600">Empresa</span>
-                      <span className="text-sm font-medium text-gray-900">{formatCurrency(advance.fee_amount_company)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-sm text-gray-600">Corporação</span>
-                      <span className="text-sm font-medium text-gray-900">{formatCurrency(advance.fee_amount_corporation)}</span>
-                    </div>
-                  </div>
-                </div>
               </CardContent>
             </Card>
           </div>

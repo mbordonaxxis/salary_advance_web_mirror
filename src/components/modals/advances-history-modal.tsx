@@ -329,10 +329,6 @@ export default function AdvancesHistoryModal({ isOpen, onClose, employee }: Adva
                                 <p className="font-bold text-green-600">{formatCurrency(advance.amount)}</p>
                               </div>
                               <div>
-                                <p className="text-gray-600">Total com Tarifas</p>
-                                <p className="font-bold text-blue-600">{formatCurrency(advance.total_amount)}</p>
-                              </div>
-                              <div>
                                 <p className="text-gray-600">Solicitado em</p>
                                 <p className="font-medium">{formatDate(advance.requested_at)}</p>
                               </div>

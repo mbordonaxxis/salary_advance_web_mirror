@@ -301,7 +301,7 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
                 value={formData.name}
                 onChange={(e) => handleInputChange('name', e.target.value)}
                 placeholder="Digite a razão social"
-                className={`h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-400 ${errors.name ? 'border-red-300 focus:border-red-400' : ''}`}
+                className={`h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-500 ${errors.name ? 'border-red-300 focus:border-red-400' : ''}`}
               />
               {errors.name && (
                 <p className="text-red-600 text-xs mt-1 flex items-center gap-1">
@@ -320,7 +320,7 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
                 value={formData.company_code}
                 onChange={(e) => handleInputChange('company_code', e.target.value)}
                 placeholder="EMP001"
-                className="h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-400"
+                className="h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-500"
               />
             </div>
 
@@ -333,7 +333,7 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
                 value={formData.trade_name}
                 onChange={(e) => handleInputChange('trade_name', e.target.value)}
                 placeholder="Digite o nome fantasia"
-                className="h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-400"
+                className="h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-500"
               />
             </div>
 
@@ -347,7 +347,7 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
                 onChange={(e) => handleInputChange('cnpj', e.target.value.replace(/\D/g, ''))}
                 placeholder="00.000.000/0000-00"
                 maxLength={18}
-                className={`h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-400 ${errors.cnpj ? 'border-red-300 focus:border-red-400' : ''}`}
+                className={`h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-500 ${errors.cnpj ? 'border-red-300 focus:border-red-400' : ''}`}
               />
               {errors.cnpj && (
                 <p className="text-red-600 text-xs mt-1 flex items-center gap-1">
@@ -377,14 +377,14 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
                 Email *
               </Label>
               <div className="relative">
-                <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500" />
                 <Input
                   id="email"
                   type="email"
                   value={formData.email ?? ''}
                   onChange={(e) => handleInputChange('email', e.target.value)}
                   placeholder="contato@empresa.com"
-                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-400 ${errors.email ? 'border-red-300 focus:border-red-400' : ''}`}
+                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-500 ${errors.email ? 'border-red-300 focus:border-red-400' : ''}`}
                 />
               </div>
               {errors.email && (
@@ -400,7 +400,7 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
                 Telefone *
               </Label>
               <div className="relative">
-                <Phone className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Phone className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500" />
                 <Input
                   id="phone"
                   value={formatPhone(formData.phone)}
@@ -412,7 +412,7 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
                   }}
                   placeholder="(11) 99999-9999"
                   maxLength={15}
-                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-400 ${errors.phone ? 'border-red-300 focus:border-red-400' : ''}`}
+                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-500 ${errors.phone ? 'border-red-300 focus:border-red-400' : ''}`}
                 />
               </div>
               {errors.phone && (
@@ -447,7 +447,7 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
                 value={formData.address ?? ''}
                 onChange={(e) => handleInputChange('address', e.target.value)}
                 placeholder="Rua, Avenida, número"
-                className="h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-400"
+                className="h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-500"
               />
             </div>
 
@@ -461,7 +461,7 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
                 onChange={(e) => handleInputChange('zip_code', e.target.value.replace(/\D/g, ''))}
                 placeholder="00000-000"
                 maxLength={9}
-                className="h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-400"
+                className="h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-500"
               />
             </div>
 
@@ -474,7 +474,7 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
                 value={formData.city ?? ''}
                 onChange={(e) => handleInputChange('city', e.target.value)}
                 placeholder="Nome da cidade"
-                className={`h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-400 ${errors.city ? 'border-red-300 focus:border-red-400' : ''}`}
+                className={`h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-500 ${errors.city ? 'border-red-300 focus:border-red-400' : ''}`}
               />
               {errors.city && (
                 <p className="text-red-600 text-xs mt-1 flex items-center gap-1">
@@ -532,7 +532,7 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
                 % Máximo de Adiantamento
               </Label>
               <div className="relative">
-                <Percent className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Percent className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500" />
               <Input
                 id="advance_percentage"
                 type="text"
@@ -544,7 +544,7 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
                   }
                 }}
                 placeholder="40.0"
-                className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-400 ${errors.advance_percentage ? 'border-red-300 focus:border-red-400' : ''}`}
+                className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-500 ${errors.advance_percentage ? 'border-red-300 focus:border-red-400' : ''}`}
               />
               </div>
               {errors.advance_percentage && (
@@ -560,7 +560,7 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
                 Tarifa da Empresa (%)
               </Label>
               <div className="relative">
-                <Percent className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Percent className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500" />
               <Input
                 id="fee_percentage"
                 type="text"
@@ -572,7 +572,7 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
                   }
                 }}
                 placeholder="18.0"
-                className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-400 ${errors.fee_percentage ? 'border-red-300 focus:border-red-400' : ''}`}
+                className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-500 ${errors.fee_percentage ? 'border-red-300 focus:border-red-400' : ''}`}
               />
               </div>
               {errors.fee_percentage && (
@@ -588,7 +588,7 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
                 Número Conta BNS
               </Label>
               <div className="relative">
-                <Hash className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Hash className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500" />
                 <Input
                   id="bns_company_id"
                   type="text"
@@ -600,7 +600,7 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
                     }
                   }}
                   placeholder="1001"
-                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-400 ${errors.bns_company_id ? 'border-red-300 focus:border-red-400' : ''}`}
+                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-500 ${errors.bns_company_id ? 'border-red-300 focus:border-red-400' : ''}`}
                 />
               </div>
               {errors.bns_company_id && (
@@ -616,7 +616,7 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
                 Dia do Pagamento
               </Label>
               <div className="relative">
-                <Calendar className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Calendar className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500" />
               <Input
                 id="payroll_day"
                 type="text"
@@ -628,7 +628,7 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
                   }
                 }}
                 placeholder="5"
-                className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-400 ${errors.payroll_day ? 'border-red-300 focus:border-red-400' : ''}`}
+                className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-500 ${errors.payroll_day ? 'border-red-300 focus:border-red-400' : ''}`}
               />
               </div>
               {errors.payroll_day && (
@@ -663,7 +663,7 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
                 value={formData.responsible_name ?? ''}
                 onChange={(e) => handleInputChange('responsible_name', e.target.value)}
                 placeholder="Nome completo"
-                className={`h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-400 ${errors.responsible_name ? 'border-red-300 focus:border-red-400' : ''}`}
+                className={`h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-500 ${errors.responsible_name ? 'border-red-300 focus:border-red-400' : ''}`}
               />
               {errors.responsible_name && (
                 <p className="text-red-600 text-xs mt-1 flex items-center gap-1">
@@ -682,7 +682,7 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
                 value={formData.responsible_role ?? ''}
                 onChange={(e) => handleInputChange('responsible_role', e.target.value)}
                 placeholder="Ex: Diretor Financeiro"
-                className="h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-400"
+                className="h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-500"
               />
             </div>
 
@@ -691,14 +691,14 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
                 Email do Responsável *
               </Label>
               <div className="relative">
-                <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500" />
                 <Input
                   id="responsible_email"
                   type="email"
                   value={formData.responsible_email ?? ''}
                   onChange={(e) => handleInputChange('responsible_email', e.target.value)}
                   placeholder="responsavel@empresa.com"
-                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-400 ${errors.responsible_email ? 'border-red-300 focus:border-red-400' : ''}`}
+                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-500 ${errors.responsible_email ? 'border-red-300 focus:border-red-400' : ''}`}
                 />
               </div>
               {errors.responsible_email && (
@@ -714,7 +714,7 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
                 Telefone do Responsável
               </Label>
               <div className="relative">
-                <Phone className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Phone className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500" />
                 <Input
                   id="responsible_phone"
                   value={formatPhone(formData.responsible_phone)}
@@ -726,7 +726,7 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
                   }}
                   placeholder="(11) 99999-9999"
                   maxLength={15}
-                  className="h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-400"
+                  className="h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-500"
                 />
               </div>
             </div>

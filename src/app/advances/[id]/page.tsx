@@ -451,15 +451,6 @@ export default function AdvanceDetailsPage() {
                         <span className="font-semibold text-lg">{formatCurrency(advance.amount)}</span>
                       </div>
                       
-                      <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                        <span className="text-gray-600">Tarifas</span>
-                        <span className="text-blue-600 font-medium">{formatCurrency(advance.fee_amount_funding + advance.fee_amount_company + advance.fee_amount_corporation)}</span>
-                      </div>
-                      
-                      <div className="flex justify-between items-center py-3 bg-green-50 px-4 rounded-lg border border-green-200">
-                        <span className="font-semibold text-gray-900">Valor Total</span>
-                        <span className="font-bold text-xl text-green-700">{formatCurrency(advance.total_amount)}</span>
-                      </div>
                     </div>
                     
                     <div className="space-y-4">
@@ -473,18 +464,6 @@ export default function AdvanceDetailsPage() {
                         <span className="font-semibold text-blue-600">{safeNumber(advance.advance_percentage).toFixed(1)}%</span>
                       </div>
                       
-                      <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                        <span className="text-gray-600">Tarifa Total</span>
-                        <span className="font-semibold text-red-600">
-                          {(
-                            (
-                              safeNumber(advance.fee_amount_funding) +
-                              safeNumber(advance.fee_amount_company) +
-                              safeNumber(advance.fee_amount_corporation)
-                            ) / Math.max(1, safeNumber(advance.amount)) * 100
-                          ).toFixed(2)}%
-                        </span>
-                      </div>
                       
                       {advance.payroll_deduction_date && (
                         <div className="flex justify-between items-center py-2 border-b border-gray-100">
