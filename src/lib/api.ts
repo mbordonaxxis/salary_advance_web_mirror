@@ -523,7 +523,7 @@ export const cnabAPI = {
       id: f.id ?? f.ID ?? '',
       filename: f.filename ?? f.Filename ?? '',
       status: mapStatus(f.status ?? f.Status ?? ''),
-      total_records: f.record_count ?? f.total_records ?? 0,
+      total_records: f.RecordCount ?? f.record_count ?? f.total_records ?? 0,
       processed_records: f.processed_records ?? 0,
       failed_records: f.failed_records ?? 0,
       created_at: f.created_at ?? f.uploaded_at ?? f.UploadedAt ?? f.CreatedAt ?? null,
