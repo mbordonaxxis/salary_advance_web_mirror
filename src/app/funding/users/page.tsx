@@ -213,35 +213,35 @@ export default function FundingUsersPage() {
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
-                {paginatedUsers.map((user) => (
-                  <tr key={user.id} className="hover:bg-gray-50">
+                {paginatedUsers.map((fundingUser) => (
+                  <tr key={fundingUser.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center">
                         <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-pink-600 rounded-full flex items-center justify-center text-white font-semibold">
-                          {user.name.charAt(0).toUpperCase()}
+                          {fundingUser.name.charAt(0).toUpperCase()}
                         </div>
                         <div className="ml-4">
-                          <div className="text-sm font-medium text-gray-900">{user.name}</div>
-                          <div className="text-sm text-gray-500">ID: {user.id}</div>
+                          <div className="text-sm font-medium text-gray-900">{fundingUser.name}</div>
+                          <div className="text-sm text-gray-500">ID: {fundingUser.id}</div>
                         </div>
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-gray-900">{user.email}</div>
+                      <div className="text-sm text-gray-900">{fundingUser.email}</div>
                       <div className="text-sm text-gray-500">
-                        Criado em: {new Date(user.created_at).toLocaleDateString('pt-BR')}
+                        Criado em: {new Date(fundingUser.created_at).toLocaleDateString('pt-BR')}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <Badge
-                        variant={user.active ? 'default' : 'outline'}
+                        variant={fundingUser.active ? 'default' : 'outline'}
                         className={`text-xs ${
-                          user.active 
+                          fundingUser.active 
                             ? 'bg-green-100 text-green-800 border-green-200' 
                             : 'bg-gray-100 text-gray-800 border-gray-200'
                         }`}
                       >
-                        {user.active ? 'Ativo' : 'Inativo'}
+                        {fundingUser.active ? 'Ativo' : 'Inativo'}
                       </Badge>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
@@ -249,7 +249,7 @@ export default function FundingUsersPage() {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => router.push(`/funding/users/${user.id}/edit`)}
+                          onClick={() => router.push(`/funding/users/${fundingUser.id}/edit`)}
                           className="h-8 w-8 p-0"
                         >
                           <Edit className="w-4 h-4" />
@@ -257,8 +257,13 @@ export default function FundingUsersPage() {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => handleDelete(user)}
-                          className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                          onClick={() => handleDelete(fundingUser)}
+                          disabled={fundingUser.id === user?.id}
+                          className={`h-8 w-8 p-0 ${
+                            fundingUser.id === user?.id 
+                              ? 'text-gray-400 cursor-not-allowed' 
+                              : 'text-red-600 hover:text-red-700 hover:bg-red-50'
+                          }`}
                         >
                           <Trash2 className="w-4 h-4" />
                         </Button>

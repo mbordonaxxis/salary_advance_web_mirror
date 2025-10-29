@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useAuthStore } from '@/stores/auth-store'
-import { advancesAPI } from '@/lib/client'
+import { advancesAPI, dashboardFundingAPI } from '@/lib/client'
 import { SalaryAdvance, AdvanceStats } from '@/types'
 import { 
   DollarSign,
@@ -73,8 +73,8 @@ export default function AdvancesPage() {
       let s: any
       
       if (user?.role === 'FUNDING') {
-        // Para funding, usar endpoint global de stats
-        s = await advancesAPI.getGlobalStats()
+        // Para funding, usar endpoint específico do funding
+        s = await dashboardFundingAPI.getStats()
       } else {
         // Para company/admin, usar endpoint por empresa
         s = await advancesAPI.getCompanyStats()
