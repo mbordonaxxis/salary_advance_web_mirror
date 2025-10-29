@@ -68,8 +68,11 @@ export default function FundingCompaniesPage() {
       // Buscar dados reais do backend
       const data = await dashboardFundingAPI.getTopCompanies({ limit: 50 }) as any[]
       
+      // Verificar se data é null ou undefined e tratar como array vazio
+      const companiesData = data || []
+      
       // Transformar dados do backend para o formato da interface
-      const transformedCompanies: CompanyData[] = data.map((company: any) => ({
+      const transformedCompanies: CompanyData[] = companiesData.map((company: any) => ({
         id: company.company_id,
         name: company.name,
         cnpj: 'N/A', // Não disponível no endpoint atual
