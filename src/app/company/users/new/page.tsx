@@ -167,11 +167,11 @@ export default function NewCompanyUserPage() {
                       value={formData.name}
                       onChange={(e) => handleInputChange('name', e.target.value)}
                       placeholder="Digite o nome completo"
-                      className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${
+                      className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-400 ${
                         errors.name ? 'border-red-300 focus:border-red-400' : ''
                       }`}
                     />
-                    <UserPlus className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                    <UserPlus className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-500 w-4 h-4" />
                   </div>
                   {errors.name && (
                     <p className="text-red-500 text-sm mt-1">{errors.name}</p>
@@ -189,11 +189,11 @@ export default function NewCompanyUserPage() {
                       value={formData.email}
                       onChange={(e) => handleInputChange('email', e.target.value)}
                       placeholder="usuario@empresa.com"
-                      className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${
+                      className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-400 ${
                         errors.email ? 'border-red-300 focus:border-red-400' : ''
                       }`}
                     />
-                    <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                    <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-500 w-4 h-4" />
                   </div>
                   {errors.email && (
                     <p className="text-red-500 text-sm mt-1">{errors.email}</p>
@@ -224,11 +224,11 @@ export default function NewCompanyUserPage() {
                       value={formData.password}
                       onChange={(e) => handleInputChange('password', e.target.value)}
                       placeholder="Mínimo 6 caracteres"
-                      className={`h-12 pl-12 pr-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${
+                      className={`h-12 pl-12 pr-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-400 ${
                         errors.password ? 'border-red-300 focus:border-red-400' : ''
                       }`}
                     />
-                    <Shield className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                    <Shield className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-500 w-4 h-4" />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
@@ -253,11 +253,11 @@ export default function NewCompanyUserPage() {
                       value={formData.confirmPassword}
                       onChange={(e) => handleInputChange('confirmPassword', e.target.value)}
                       placeholder="Digite a senha novamente"
-                      className={`h-12 pl-12 pr-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 ${
+                      className={`h-12 pl-12 pr-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-400 ${
                         errors.confirmPassword ? 'border-red-300 focus:border-red-400' : ''
                       }`}
                     />
-                    <Shield className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                    <Shield className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-500 w-4 h-4" />
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}

@@ -17,9 +17,8 @@ import {
   Clock, 
   Download, 
   RotateCw,
-  AlertTriangle,
+  AlertCircle,
   Eye,
-  Play,
   Calendar,
   Filter,
   Search
@@ -185,15 +184,6 @@ export default function CNABUploadPage() {
     }
   }
 
-  const handleReprocess = async (fileId: string) => {
-    try {
-      await cnabAPI.reprocess(fileId)
-      toast.success('Arquivo enviado para reprocessamento')
-      loadFiles()
-    } catch (error: any) {
-      toast.error(error.message || 'Erro ao reprocessar arquivo')
-    }
-  }
 
   const handleDownload = async (fileId: string) => {
     try {
@@ -204,15 +194,33 @@ export default function CNABUploadPage() {
     }
   }
 
-  const getStatusBadge = (status: string) => {
+  const getStatusBadge = (file: any) => {
+    const { status, processed_records = 0, failed_records = 0, total_records = 0 } = file
+    
+    // Determinar status baseado nos contadores
+    let finalStatus = status
+    if (status === 'completed' || status === 'processed') {
+      if (failed_records === 0 && processed_records > 0) {
+        finalStatus = 'success_total'
+      } else if (failed_records > 0 && processed_records > 0) {
+        finalStatus = 'success_partial'
+      } else if (failed_records > 0 && processed_records === 0) {
+        finalStatus = 'failed_total'
+      }
+    }
+    
     const statusConfig = {
+      received: { label: 'Recebido', className: 'bg-blue-100 text-blue-800', icon: Upload },
       uploaded: { label: 'Enviado', className: 'bg-blue-100 text-blue-800', icon: Upload },
       processing: { label: 'Processando', className: 'bg-yellow-100 text-yellow-800', icon: Clock },
+      success_total: { label: 'Sucesso Total', className: 'bg-green-100 text-green-800', icon: CheckCircle },
+      success_partial: { label: 'Sucesso Parcial', className: 'bg-orange-100 text-orange-800', icon: AlertCircle },
+      failed_total: { label: 'Falha Total', className: 'bg-red-100 text-red-800', icon: XCircle },
       processed: { label: 'Processado', className: 'bg-green-100 text-green-800', icon: CheckCircle },
       failed: { label: 'Falhou', className: 'bg-red-100 text-red-800', icon: XCircle }
     }
     
-    const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.uploaded
+    const config = statusConfig[finalStatus as keyof typeof statusConfig] || statusConfig.uploaded
     const Icon = config.icon
     
     return (
@@ -266,10 +274,10 @@ export default function CNABUploadPage() {
               <div className="space-y-2">
                 <div className="flex items-center gap-3">
                   <div className="w-2 h-8 bg-gradient-to-b from-green-500 to-emerald-600 rounded-full"></div>
-                  <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Upload CNAB</h1>
+                  <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Upload Folha Pagto (CNAB)</h1>
                 </div>
                 <p className="text-gray-600 text-lg leading-relaxed max-w-2xl">
-                  Faça upload dos arquivos CNAB para processamento automático de folha de pagamento e pagamentos
+                  Faça upload dos arquivos CNAB para processamento automático de folha de pagamento
                 </p>
               </div>
               
@@ -298,38 +306,10 @@ export default function CNABUploadPage() {
                   Novo Upload
                 </CardTitle>
                 <CardDescription>
-                  Selecione o tipo de operação e faça upload do arquivo CNAB
+                  Faça upload do arquivo CNAB de folha de pagamento
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
-                {/* Operation Type Selection */}
-                <div className="space-y-3">
-                  <label className="text-sm font-medium text-gray-700">Tipo de Operação</label>
-                  <div className="grid grid-cols-2 gap-3">
-                    <Button
-                      onClick={() => setUploadState(prev => ({ ...prev, operationType: 'payroll' }))}
-                      className={`justify-start px-4 py-3 rounded-lg font-medium transition-all duration-200 ${
-                        uploadState.operationType === 'payroll'
-                          ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-500/25 hover:bg-emerald-700 border-emerald-600'
-                          : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 hover:border-gray-300'
-                      }`}
-                    >
-                      <FileText className="w-4 h-4 mr-2" />
-                      Folha de Pagamento
-                    </Button>
-                    <Button
-                      onClick={() => setUploadState(prev => ({ ...prev, operationType: 'bill_payment' }))}
-                      className={`justify-start px-4 py-3 rounded-lg font-medium transition-all duration-200 ${
-                        uploadState.operationType === 'bill_payment'
-                          ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-500/25 hover:bg-emerald-700 border-emerald-600'
-                          : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 hover:border-gray-300'
-                      }`}
-                    >
-                      <Calendar className="w-4 h-4 mr-2" />
-                      Pagamento de Contas
-                    </Button>
-                  </div>
-                </div>
 
                 {/* File Drop Zone */}
                 <div
@@ -431,7 +411,7 @@ export default function CNABUploadPage() {
             <Card className="bg-white/80 backdrop-blur-sm border-white/20 shadow-lg shadow-blue-500/5">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <AlertTriangle className="w-5 h-5 text-amber-600" />
+                  <AlertCircle className="w-5 h-5 text-amber-600" />
                   Informações Importantes
                 </CardTitle>
               </CardHeader>
@@ -470,13 +450,6 @@ export default function CNABUploadPage() {
                   </div>
                 </div>
 
-                <div className="pt-4 border-t">
-                  <h4 className="font-medium text-gray-900 mb-2">Tipos de Operação:</h4>
-                  <div className="space-y-2 text-sm text-gray-600">
-                    <p><strong>Folha de Pagamento:</strong> Para cadastro e atualização de funcionários</p>
-                    <p><strong>Pagamento de Contas:</strong> Para processamento de pagamentos diversos</p>
-                  </div>
-                </div>
               </CardContent>
             </Card>
           </div>
@@ -586,17 +559,15 @@ export default function CNABUploadPage() {
                               </span>
                             </td>
                             <td className="px-6 py-5 whitespace-nowrap">
-                              {getStatusBadge(file.status)}
+                              {getStatusBadge(file)}
                             </td>
                             <td className="px-6 py-5 whitespace-nowrap">
                               <div className="text-sm text-gray-900">
                                 <div>Total: {file.total_records}</div>
-                                {file.processed_records > 0 && (
-                                  <div className="text-xs text-gray-500">
-                                    Processados: {file.processed_records}
-                                    {file.failed_records > 0 && ` | Falhas: ${file.failed_records}`}
-                                  </div>
-                                )}
+                                <div className="text-xs text-gray-500">
+                                  Processados: {file.processed_records || 0}
+                                  {file.failed_records > 0 && ` | Falhas: ${file.failed_records}`}
+                                </div>
                               </div>
                             </td>
                             <td className="px-6 py-5 whitespace-nowrap">
@@ -620,16 +591,6 @@ export default function CNABUploadPage() {
                                   <Eye className="w-4 h-4" />
                                 </Button>
                                 
-                                {file.status === 'failed' && (
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => handleReprocess(file.id)}
-                                    className="text-orange-600 hover:text-orange-800 hover:bg-orange-50"
-                                  >
-                                    <Play className="w-4 h-4" />
-                                  </Button>
-                                )}
                                 
                                 <Button
                                   variant="ghost"

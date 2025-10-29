@@ -72,7 +72,7 @@ const menuItems: MenuItem[] = [
   },
   {
     id: 'cnab-upload',
-    label: 'Upload CNAB',
+    label: 'Upload Folha Pagto (CNAB)',
     icon: Upload,
     href: '/cnab/upload',
     roles: ['COMPANY']

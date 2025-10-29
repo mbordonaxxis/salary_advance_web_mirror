@@ -356,21 +356,6 @@ export default function CNABFileDetailsPage() {
                   </div>
                 </div>
 
-                {/* Progress Bar */}
-                {file.status === 'processing' && (
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span>Progresso</span>
-                      <span>{Math.round((file.processed_records / file.total_records) * 100)}%</span>
-                    </div>
-                    <div className="w-full bg-gray-200 rounded-full h-2">
-                      <div
-                        className="bg-blue-600 h-2 rounded-full transition-all duration-300"
-                        style={{ width: `${(file.processed_records / file.total_records) * 100}%` }}
-                      ></div>
-                    </div>
-                  </div>
-                )}
               </CardContent>
             </Card>
 
@@ -492,12 +477,19 @@ export default function CNABFileDetailsPage() {
                               <Badge variant="outline" className={
                                 record.status === 'processed' 
                                   ? 'bg-green-100 text-green-800' 
+                                  : record.status === 'pending'
+                                  ? 'bg-yellow-100 text-yellow-800'
                                   : 'bg-red-100 text-red-800'
                               }>
                                 {record.status === 'processed' ? (
                                   <>
                                     <CheckCircle className="w-3 h-3 mr-1" />
                                     Processado
+                                  </>
+                                ) : record.status === 'pending' ? (
+                                  <>
+                                    <Clock className="w-3 h-3 mr-1" />
+                                    Processando
                                   </>
                                 ) : (
                                   <>

@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { ArrowLeft, Save, User, Mail, Phone, CreditCard, Building2, Calendar, DollarSign } from 'lucide-react'
+import { ArrowLeft, Save, User, Mail, Phone, CreditCard, Building2, Building, Calendar, DollarSign } from 'lucide-react'
 import { Employee } from '@/types'
 
 interface EmployeeFormProps {
@@ -25,8 +25,8 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
     phone: employee?.phone || '',
     monthly_salary: employee?.monthly_salary ?? 0,
     employment_status: employee?.employment_status || 'active',
-    hire_date: (() => {
-      const v = (employee as any)?.hire_date
+    birth_date: (() => {
+      const v = (employee as any)?.birth_date
       if (!v) return ''
       const d = new Date(v)
       if (isNaN(d.getTime())) return ''
@@ -35,6 +35,26 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
       const dd = String(d.getDate()).padStart(2, '0')
       return `${yyyy}-${mm}-${dd}`
     })(),
+    hire_date: (() => {
+      const v = (employee as any)?.hire_date
+      if (!v) {
+        // Se não há data de contratação, usar data de hoje
+        const today = new Date()
+        const yyyy = today.getFullYear()
+        const mm = String(today.getMonth() + 1).padStart(2, '0')
+        const dd = String(today.getDate()).padStart(2, '0')
+        return `${yyyy}-${mm}-${dd}`
+      }
+      const d = new Date(v)
+      if (isNaN(d.getTime())) return ''
+      const yyyy = d.getFullYear()
+      const mm = String(d.getMonth() + 1).padStart(2, '0')
+      const dd = String(d.getDate()).padStart(2, '0')
+      return `${yyyy}-${mm}-${dd}`
+    })(),
+    position: employee?.position || '',
+    department: employee?.department || '',
+    bank_account_type: employee?.bank_account_type || 'checking',
     pix_key: employee?.pix_key || '',
     bank_account: employee?.bank_account || '',
     bank_agency: employee?.bank_agency || '',
@@ -46,9 +66,11 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
 
   // Sincronizar salaryInput com formData.monthly_salary
   useEffect(() => {
-    if (formData.monthly_salary !== undefined && formData.monthly_salary !== null) {
+    if (formData.monthly_salary !== undefined && formData.monthly_salary !== null && formData.monthly_salary > 0) {
       const cents = Math.round(formData.monthly_salary * 100)
       setSalaryInput(cents.toString())
+    } else if (formData.monthly_salary === 0) {
+      setSalaryInput('')
     }
   }, [formData.monthly_salary])
 
@@ -79,9 +101,18 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
       newErrors.monthly_salary = 'Salário deve ser maior ou igual a zero'
     }
 
-    // hire_date pode ser opcional na edição; se vier, validar formato yyyy-MM-dd
-    if (formData.hire_date && !/^\d{4}-\d{2}-\d{2}$/.test(formData.hire_date)) {
-      newErrors.hire_date = 'Data de contratação inválida'
+    if (!formData.position.trim()) {
+      newErrors.position = 'Cargo é obrigatório'
+    }
+
+    // birth_date pode ser opcional; se vier, validar formato yyyy-MM-dd
+    if (formData.birth_date && !/^\d{4}-\d{2}-\d{2}$/.test(formData.birth_date)) {
+      newErrors.birth_date = 'Data de nascimento inválida'
+    }
+
+    // hire_date é obrigatório; validar formato yyyy-MM-dd
+    if (!formData.hire_date || !/^\d{4}-\d{2}-\d{2}$/.test(formData.hire_date)) {
+      newErrors.hire_date = 'Data de contratação é obrigatória'
     }
 
     // Campos bancários não obrigatórios
@@ -104,7 +135,14 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
     }
 
     try {
-      await onSave(formData)
+      // Mapear os dados para o formato esperado pela API
+      const apiData = {
+        ...formData,
+        salary: formData.monthly_salary, // Mapear monthly_salary para salary
+        hire_date: formData.hire_date || new Date().toISOString().split('T')[0], // Garantir que hire_date não seja vazio
+      }
+      
+      await onSave(apiData)
     } catch (error) {
       console.error('Erro ao salvar funcionário:', error)
     }
@@ -173,7 +211,7 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
                       id="name"
                       value={formData.name}
                       onChange={(e) => handleInputChange('name', e.target.value)}
-                      className="bg-white/60 border-white/20 backdrop-blur-sm focus:bg-white/80 transition-all duration-200"
+                      className="bg-white/60 border-white/20 backdrop-blur-sm focus:bg-white/80 transition-all duration-200 placeholder:text-gray-400"
                       placeholder="Digite o nome completo"
                     />
                     {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name}</p>}
@@ -187,7 +225,7 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
                       id="cpf"
                       value={formData.cpf}
                       onChange={(e) => handleInputChange('cpf', formatCPF(e.target.value))}
-                      className="bg-white/60 border-white/20 backdrop-blur-sm focus:bg-white/80 transition-all duration-200"
+                      className="bg-white/60 border-white/20 backdrop-blur-sm focus:bg-white/80 transition-all duration-200 placeholder:text-gray-400"
                       placeholder="000.000.000-00"
                       maxLength={14}
                     />
@@ -201,13 +239,13 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
                       Email *
                     </Label>
                     <div className="relative">
-                      <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                      <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 w-4 h-4" />
                       <Input
                         id="email"
                         type="email"
                         value={formData.email}
                         onChange={(e) => handleInputChange('email', e.target.value)}
-                        className="pl-10 bg-white/60 border-white/20 backdrop-blur-sm focus:bg-white/80 transition-all duration-200"
+                        className="pl-10 bg-white/60 border-white/20 backdrop-blur-sm focus:bg-white/80 transition-all duration-200 placeholder:text-gray-400"
                         placeholder="funcionario@empresa.com"
                       />
                     </div>
@@ -219,12 +257,12 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
                       Telefone
                     </Label>
                     <div className="relative">
-                      <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                      <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 w-4 h-4" />
                       <Input
                         id="phone"
                         value={formData.phone}
                         onChange={(e) => handleInputChange('phone', formatPhone(e.target.value))}
-                        className="pl-10 bg-white/60 border-white/20 backdrop-blur-sm focus:bg-white/80 transition-all duration-200"
+                        className="pl-10 bg-white/60 border-white/20 backdrop-blur-sm focus:bg-white/80 transition-all duration-200 placeholder:text-gray-400"
                         placeholder="(00) 00000-0000"
                         maxLength={15}
                       />
@@ -235,22 +273,77 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
 
                 <div className="grid md:grid-cols-2 gap-4">
                   <div className="space-y-2">
+                    <Label htmlFor="birth_date" className="text-sm font-medium text-gray-700">
+                      Data de Nascimento
+                    </Label>
+                    <div className="relative">
+                      <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 w-4 h-4" />
+                      <Input
+                        id="birth_date"
+                        type="date"
+                        value={formData.birth_date}
+                        onChange={(e) => handleInputChange('birth_date', e.target.value)}
+                        className="pl-10 bg-white/60 border-white/20 backdrop-blur-sm focus:bg-white/80 transition-all duration-200 placeholder:text-gray-400"
+                      />
+                    </div>
+                    {errors.birth_date && <p className="text-red-500 text-xs mt-1">{errors.birth_date}</p>}
+                  </div>
+
+                  <div className="space-y-2">
                     <Label htmlFor="hire_date" className="text-sm font-medium text-gray-700">
                       Data de Contratação
                     </Label>
                     <div className="relative">
-                      <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                      <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 w-4 h-4" />
                       <Input
                         id="hire_date"
                         type="date"
                         value={formData.hire_date}
                         onChange={(e) => handleInputChange('hire_date', e.target.value)}
-                        className="pl-10 bg-white/60 border-white/20 backdrop-blur-sm focus:bg-white/80 transition-all duration-200"
+                        className="pl-10 bg-white/60 border-white/20 backdrop-blur-sm focus:bg-white/80 transition-all duration-200 placeholder:text-gray-400"
                       />
                     </div>
                     {errors.hire_date && <p className="text-red-500 text-xs mt-1">{errors.hire_date}</p>}
                   </div>
+                </div>
 
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="position" className="text-sm font-medium text-gray-700">
+                      Cargo *
+                    </Label>
+                    <div className="relative">
+                      <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 w-4 h-4" />
+                      <Input
+                        id="position"
+                        value={formData.position}
+                        onChange={(e) => handleInputChange('position', e.target.value)}
+                        className="pl-10 bg-white/60 border-white/20 backdrop-blur-sm focus:bg-white/80 transition-all duration-200 placeholder:text-gray-400"
+                        placeholder="Ex: Desenvolvedor, Analista, Gerente"
+                      />
+                    </div>
+                    {errors.position && <p className="text-red-500 text-xs mt-1">{errors.position}</p>}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="department" className="text-sm font-medium text-gray-700">
+                      Departamento
+                    </Label>
+                    <div className="relative">
+                      <Building className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 w-4 h-4" />
+                      <Input
+                        id="department"
+                        value={formData.department}
+                        onChange={(e) => handleInputChange('department', e.target.value)}
+                        className="pl-10 bg-white/60 border-white/20 backdrop-blur-sm focus:bg-white/80 transition-all duration-200 placeholder:text-gray-400"
+                        placeholder="Ex: TI, RH, Financeiro"
+                      />
+                    </div>
+                    {errors.department && <p className="text-red-500 text-xs mt-1">{errors.department}</p>}
+                  </div>
+                </div>
+
+                <div className="grid md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="employment_status" className="text-sm font-medium text-gray-700">
                       Status *
@@ -289,11 +382,10 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
                     Salário Mensal *
                   </Label>
                   <div className="relative">
-                    <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                    <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 w-4 h-4" />
                     <Input
                       id="monthly_salary"
-                      value={(() => {
-                        if (salaryInput === '') return ''
+                      value={salaryInput === '' ? '' : (() => {
                         const cents = parseInt(salaryInput) || 0
                         const amount = cents / 100
                         return amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })
@@ -310,7 +402,7 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
                           handleInputChange('monthly_salary', amount)
                         }
                       }}
-                      className="pl-10 bg-white/60 border-white/20 backdrop-blur-sm focus:bg-white/80 transition-all duration-200"
+                      className="pl-10 bg-white/60 border-white/20 backdrop-blur-sm focus:bg-white/80 transition-all duration-200 placeholder:text-gray-400"
                       placeholder="0,00"
                     />
                   </div>
@@ -325,7 +417,7 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
                     id="pix_key"
                     value={formData.pix_key}
                     onChange={(e) => handleInputChange('pix_key', e.target.value)}
-                    className="bg-white/60 border-white/20 backdrop-blur-sm focus:bg-white/80 transition-all duration-200"
+                    className="bg-white/60 border-white/20 backdrop-blur-sm focus:bg-white/80 transition-all duration-200 placeholder:text-gray-400"
                     placeholder="Email, CPF, telefone ou chave aleatória"
                   />
                 </div>
@@ -340,6 +432,7 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
                         <SelectValue placeholder="Banco" />
                       </SelectTrigger>
                       <SelectContent>
+                        <SelectItem value="0001">0001 - BNS Cred</SelectItem>
                         <SelectItem value="001">001 - Banco do Brasil</SelectItem>
                         <SelectItem value="237">237 - Bradesco</SelectItem>
                         <SelectItem value="341">341 - Itaú</SelectItem>
@@ -360,7 +453,7 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
                       id="bank_agency"
                       value={formData.bank_agency}
                       onChange={(e) => handleInputChange('bank_agency', e.target.value)}
-                      className="bg-white/60 border-white/20 backdrop-blur-sm focus:bg-white/80 transition-all duration-200"
+                      className="bg-white/60 border-white/20 backdrop-blur-sm focus:bg-white/80 transition-all duration-200 placeholder:text-gray-400"
                       placeholder="0000"
                     />
                     {errors.bank_agency && <p className="text-red-500 text-xs mt-1">{errors.bank_agency}</p>}
@@ -374,7 +467,7 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
                       id="bank_account"
                       value={formData.bank_account}
                       onChange={(e) => handleInputChange('bank_account', e.target.value)}
-                      className="bg-white/60 border-white/20 backdrop-blur-sm focus:bg-white/80 transition-all duration-200"
+                      className="bg-white/60 border-white/20 backdrop-blur-sm focus:bg-white/80 transition-all duration-200 placeholder:text-gray-400"
                       placeholder="00000-0"
                     />
                     {errors.bank_account && <p className="text-red-500 text-xs mt-1">{errors.bank_account}</p>}
