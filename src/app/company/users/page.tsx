@@ -36,7 +36,7 @@ interface CompanyUser {
 }
 
 export default function CompanyUsersPage() {
-  const { user } = useAuthStore()
+  const { user: authUser } = useAuthStore()
   const router = useRouter()
   
   const [users, setUsers] = useState<CompanyUser[]>([])
@@ -67,12 +67,12 @@ export default function CompanyUsersPage() {
         }
         
         // Carregar usuários com filtros
-        const data = await http.get(`/companies/${user?.company_id}/users`, params)
+        const data = await http.get(`/companies/${authUser?.company_id}/users`, params)
         setUsers(data.users || [])
         setTotal(data.total || 0)
         
         // Para estatísticas, carregar todos os usuários (sem filtros)
-        const statsData = await http.get(`/companies/${user?.company_id}/users`, { limit: 1000 })
+        const statsData = await http.get(`/companies/${authUser?.company_id}/users`, { limit: 1000 })
         setAllUsers(statsData.users || [])
         
       } catch (error) {
@@ -85,10 +85,10 @@ export default function CompanyUsersPage() {
       }
     }
     
-    if (user?.company_id) {
+    if (authUser?.company_id) {
       loadUsers()
     }
-  }, [search, statusFilter, page, user?.company_id])
+  }, [search, statusFilter, page, authUser?.company_id])
 
   // Os usuários já vêm filtrados e paginados do useEffect
 
@@ -110,7 +110,7 @@ export default function CompanyUsersPage() {
     setDeleteModal(prev => ({ ...prev, loading: true }))
     
     try {
-      await http.delete(`/companies/${user?.company_id}/users/${deleteModal.user.id}`)
+      await http.delete(`/companies/${authUser?.company_id}/users/${deleteModal.user.id}`)
       
       // Atualizar estado local
       setUsers(prev => prev.map(u => 
@@ -223,35 +223,35 @@ export default function CompanyUsersPage() {
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
-                {users.map((user) => (
-                  <tr key={user.id} className="hover:bg-gray-50">
+                {users.map((companyUser) => (
+                  <tr key={companyUser.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center">
                         <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-pink-600 rounded-full flex items-center justify-center text-white font-semibold">
-                          {user.name.charAt(0).toUpperCase()}
+                          {companyUser.name.charAt(0).toUpperCase()}
                         </div>
                         <div className="ml-4">
-                          <div className="text-sm font-medium text-gray-900">{user.name}</div>
-                          <div className="text-sm text-gray-500">ID: {user.id}</div>
+                          <div className="text-sm font-medium text-gray-900">{companyUser.name}</div>
+                          <div className="text-sm text-gray-500">ID: {companyUser.id}</div>
                         </div>
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-gray-900">{user.email}</div>
+                      <div className="text-sm text-gray-900">{companyUser.email}</div>
                       <div className="text-sm text-gray-500">
-                        Criado em: {new Date(user.created_at).toLocaleDateString('pt-BR')}
+                        Criado em: {new Date(companyUser.created_at).toLocaleDateString('pt-BR')}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <Badge
-                        variant={user.active ? 'default' : 'outline'}
+                        variant={companyUser.active ? 'default' : 'outline'}
                         className={`text-xs ${
-                          user.active 
+                          companyUser.active 
                             ? 'bg-green-100 text-green-800 border-green-200' 
                             : 'bg-gray-100 text-gray-800 border-gray-200'
                         }`}
                       >
-                        {user.active ? 'Ativo' : 'Inativo'}
+                        {companyUser.active ? 'Ativo' : 'Inativo'}
                       </Badge>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
@@ -259,7 +259,7 @@ export default function CompanyUsersPage() {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => handleEditUser(user.id)}
+                          onClick={() => handleEditUser(companyUser.id)}
                           className="h-8 w-8 p-0"
                         >
                           <Edit className="w-4 h-4" />
@@ -267,8 +267,13 @@ export default function CompanyUsersPage() {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => handleDeleteUser(user)}
-                          className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                          onClick={() => handleDeleteUser(companyUser)}
+                          disabled={companyUser.id === authUser?.id}
+                          className={`h-8 w-8 p-0 ${
+                            companyUser.id === authUser?.id
+                              ? 'text-gray-400 cursor-not-allowed'
+                              : 'text-red-600 hover:text-red-700 hover:bg-red-50'
+                          }`}
                         >
                           <Trash2 className="w-4 h-4" />
                         </Button>

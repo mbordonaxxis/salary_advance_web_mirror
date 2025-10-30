@@ -89,10 +89,14 @@ export interface Employee {
   monthly_salary: number;
   employment_status: 'active' | 'inactive' | 'terminated';
   hire_date: string;
+  birth_date?: string;
+  position?: string;
+  department?: string;
   pix_key?: string;
   bank_account?: string;
   bank_agency?: string;
   bank_code?: string;
+  bank_account_type?: string;
   company_id: string;
   created_at: string;
   updated_at: string;
