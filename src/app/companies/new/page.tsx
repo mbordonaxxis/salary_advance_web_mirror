@@ -9,7 +9,6 @@ import { useAuthStore } from '@/stores/auth-store'
 import { Company } from '@/types'
 import { Building2 } from 'lucide-react'
 import CompanyForm from '@/components/forms/company-form'
-import { companiesAPI } from '@/lib/client'
 
 export default function NewCompanyPage() {
   const router = useRouter()
@@ -31,18 +30,16 @@ export default function NewCompanyPage() {
     )
   }
 
-  const handleSave = async (companyData: Company) => {
+  const handleSave = async (_created: Company) => {
     setIsLoading(true)
     try {
-      await companiesAPI.create(companyData as any)
       toast.success('Empresa criada com sucesso!')
-      // Pequeno delay para garantir que o toast seja exibido
       setTimeout(() => {
         router.push('/companies')
       }, 1000)
     } catch (error) {
-      console.error('Erro ao criar empresa:', error)
-      toast.error('Erro ao criar empresa. Tente novamente.')
+      console.error('Erro pós-criação de empresa:', error)
+      toast.error('Erro ao finalizar criação. Tente novamente.')
     } finally {
       setIsLoading(false)
     }
