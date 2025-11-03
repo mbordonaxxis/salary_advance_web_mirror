@@ -679,7 +679,7 @@ export interface Provider {
   account?: string
   account_type?: string
   bns_provider_id?: number
-  status: 'active' | 'inactive' | 'suspended'
+  status: 'active' | 'inactive'
   responsible_name?: string
   responsible_role?: string
   responsible_email?: string
@@ -761,5 +761,5 @@ export interface UpdateProviderRequest {
   responsible_role?: string
   responsible_email?: string
   responsible_phone?: string
-  status?: 'active' | 'inactive' | 'suspended'
+  status?: 'active' | 'inactive'
 } 

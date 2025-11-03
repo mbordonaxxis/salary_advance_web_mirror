@@ -120,7 +120,6 @@ export default function ProvidersPage() {
     switch (status) {
       case 'active': return <Badge className="bg-green-100 text-green-700 border-green-200">Ativo</Badge>
       case 'inactive': return <Badge className="bg-red-100 text-red-700 border-red-200">Inativo</Badge>
-      case 'suspended': return <Badge className="bg-yellow-100 text-yellow-700 border-yellow-200">Suspenso</Badge>
       default: return <Badge variant="outline">{status}</Badge>
     }
   }
@@ -142,7 +141,6 @@ export default function ProvidersPage() {
 
   const activeProviders = (state.providers || []).filter((p: any) => p.status === 'active').length
   const inactiveProviders = (state.providers || []).filter((p: any) => p.status === 'inactive').length
-  const suspendedProviders = (state.providers || []).filter((p: any) => p.status === 'suspended').length
 
   // Stats for the layout
   const stats = [
@@ -169,13 +167,6 @@ export default function ProvidersPage() {
       iconBg: 'bg-gradient-to-br from-red-500 to-red-600',
       iconColor: 'text-white',
       trend: { value: '-2%', type: 'down' as const, color: 'text-red-600' }
-    },
-    {
-      label: 'SUSPENSOS',
-      value: suspendedProviders,
-      icon: <Ban className="w-8 h-8" />,
-      iconBg: 'bg-gradient-to-br from-yellow-500 to-yellow-600',
-      iconColor: 'text-white'
     }
   ]
 
@@ -196,11 +187,6 @@ export default function ProvidersPage() {
         label: 'Inativos',
         active: state.statusFilter === 'inactive',
         onClick: () => handleStatusFilter('inactive')
-      },
-      {
-        label: 'Suspensos',
-        active: state.statusFilter === 'suspended',
-        onClick: () => handleStatusFilter('suspended')
       }
     ]
   }

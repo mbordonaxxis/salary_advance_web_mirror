@@ -17,7 +17,9 @@ import {
   Code,
   Hash,
   CreditCard,
-  Building2
+  Building2,
+  Activity,
+  Calendar
 } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth-store'
 import { providersAPI } from '@/lib/client'
@@ -74,8 +76,6 @@ export default function ProviderDetailsPage() {
         return <Badge className="bg-green-100 text-green-700 border-green-200">Ativo</Badge>
       case 'inactive':
         return <Badge className="bg-red-100 text-red-700 border-red-200">Inativo</Badge>
-      case 'suspended':
-        return <Badge className="bg-yellow-100 text-yellow-700 border-yellow-200">Suspenso</Badge>
       default:
         return <Badge className="bg-gray-100 text-gray-700 border-gray-200">{status}</Badge>
     }
@@ -149,196 +149,324 @@ export default function ProviderDetailsPage() {
           {user?.role === 'ADMIN' && (
             <Button
               onClick={() => router.push(`/providers/${provider.id}/edit`)}
-              className="bg-gradient-to-r from-orange-600 to-red-600 hover:from-orange-700 hover:to-red-700 text-white"
+              className="bg-indigo-600 hover:bg-indigo-700"
             >
               <Edit className="w-4 h-4 mr-2" />
-              Editar Provider
+              Editar
             </Button>
           )}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Basic Information */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Handshake className="w-5 h-5 text-orange-600" />
-                Informações Básicas
-              </CardTitle>
+          {/* Informações Básicas */}
+          <Card className="bg-white/40 backdrop-blur-sm border border-white/20 shadow-lg">
+            <CardHeader className="pb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center shadow-lg">
+                  <Handshake className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <CardTitle className="text-lg font-bold text-gray-900">
+                    Informações Básicas
+                  </CardTitle>
+                  <p className="text-gray-600 text-sm">Dados principais do provider</p>
+                </div>
+              </div>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div>
-                <p className="text-sm font-semibold text-gray-500 mb-1">Nome</p>
-                <p className="text-gray-900">{provider.name}</p>
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-gray-500 mb-1">Código</p>
-                <p className="text-gray-900 font-mono flex items-center gap-2">
-                  <Code className="w-4 h-4" />
-                  {provider.code}
-                </p>
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-gray-500 mb-1">CNPJ</p>
-                <p className="text-gray-900 font-mono">{provider.document}</p>
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-gray-500 mb-1">Status</p>
-                {getStatusBadge(provider.status)}
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-gray-500 mb-1">Email</p>
-                <p className="text-gray-900 flex items-center gap-2">
-                  <Mail className="w-4 h-4 text-gray-400" />
-                  {provider.email}
-                </p>
-              </div>
-              {provider.phone && (
-                <div>
-                  <p className="text-sm font-semibold text-gray-500 mb-1">Telefone</p>
-                  <p className="text-gray-900 flex items-center gap-2">
-                    <Phone className="w-4 h-4 text-gray-400" />
-                    {provider.phone}
-                  </p>
+              <div className="grid grid-cols-1 gap-4">
+                <div className="flex items-center gap-3 p-3 bg-white/40 rounded-lg border border-white/30">
+                  <Handshake className="w-4 h-4 text-orange-600" />
+                  <div className="flex-1">
+                    <p className="text-sm font-medium text-gray-900">Nome</p>
+                    <p className="text-sm text-gray-600">{provider.name}</p>
+                  </div>
                 </div>
-              )}
+
+                <div className="flex items-center gap-3 p-3 bg-white/40 rounded-lg border border-white/30">
+                  <Code className="w-4 h-4 text-blue-600" />
+                  <div className="flex-1">
+                    <p className="text-sm font-medium text-gray-900">Código</p>
+                    <p className="text-sm text-gray-600 font-mono">{provider.code}</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 p-3 bg-white/40 rounded-lg border border-white/30">
+                  <Hash className="w-4 h-4 text-green-600" />
+                  <div className="flex-1">
+                    <p className="text-sm font-medium text-gray-900">CNPJ</p>
+                    <p className="text-sm text-gray-600 font-mono">{provider.document}</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 p-3 bg-white/40 rounded-lg border border-white/30">
+                  <Mail className="w-4 h-4 text-purple-600" />
+                  <div className="flex-1">
+                    <p className="text-sm font-medium text-gray-900">Email</p>
+                    <p className="text-sm text-gray-600">{provider.email}</p>
+                  </div>
+                </div>
+
+                {provider.phone && (
+                  <div className="flex items-center gap-3 p-3 bg-white/40 rounded-lg border border-white/30">
+                    <Phone className="w-4 h-4 text-teal-600" />
+                    <div className="flex-1">
+                      <p className="text-sm font-medium text-gray-900">Telefone</p>
+                      <p className="text-sm text-gray-600">{provider.phone}</p>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex items-center gap-3 p-3 bg-white/40 rounded-lg border border-white/30">
+                  <Activity className="w-4 h-4 text-indigo-600" />
+                  <div className="flex-1">
+                    <p className="text-sm font-medium text-gray-900">Status</p>
+                    <div className="mt-1">{getStatusBadge(provider.status)}</div>
+                  </div>
+                </div>
+              </div>
             </CardContent>
           </Card>
 
-          {/* Address */}
-          {(provider.address || provider.city || provider.state) && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <MapPin className="w-5 h-5 text-emerald-600" />
-                  Endereço
-                </CardTitle>
+          {/* Endereço */}
+          {(provider.address || provider.city || provider.state || provider.zip_code) && (
+            <Card className="bg-white/40 backdrop-blur-sm border border-white/20 shadow-lg">
+              <CardHeader className="pb-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center shadow-lg">
+                    <MapPin className="w-5 h-5 text-white" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-lg font-bold text-gray-900">
+                      Endereço
+                    </CardTitle>
+                    <p className="text-gray-600 text-sm">Localização</p>
+                  </div>
+                </div>
               </CardHeader>
               <CardContent className="space-y-4">
-                {provider.address && (
-                  <div>
-                    <p className="text-sm font-semibold text-gray-500 mb-1">Endereço</p>
-                    <p className="text-gray-900">{provider.address}</p>
-                  </div>
-                )}
-                {provider.city && (
-                  <div>
-                    <p className="text-sm font-semibold text-gray-500 mb-1">Cidade</p>
-                    <p className="text-gray-900">{provider.city}</p>
-                  </div>
-                )}
-                {provider.state && (
-                  <div>
-                    <p className="text-sm font-semibold text-gray-500 mb-1">Estado</p>
-                    <p className="text-gray-900">{provider.state}</p>
-                  </div>
-                )}
-                {provider.zip_code && (
-                  <div>
-                    <p className="text-sm font-semibold text-gray-500 mb-1">CEP</p>
-                    <p className="text-gray-900">{provider.zip_code}</p>
-                  </div>
-                )}
+                <div className="grid grid-cols-1 gap-4">
+                  {provider.address && (
+                    <div className="flex items-center gap-3 p-3 bg-white/40 rounded-lg border border-white/30">
+                      <MapPin className="w-4 h-4 text-red-600" />
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-gray-900">Endereço</p>
+                        <p className="text-sm text-gray-600">{provider.address}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {(provider.city || provider.state) && (
+                    <div className="flex items-center gap-3 p-3 bg-white/40 rounded-lg border border-white/30">
+                      <MapPin className="w-4 h-4 text-blue-600" />
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-gray-900">Cidade/Estado</p>
+                        <p className="text-sm text-gray-600">
+                          {provider.city}{provider.city && provider.state && ', '}{provider.state}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {provider.zip_code && (
+                    <div className="flex items-center gap-3 p-3 bg-white/40 rounded-lg border border-white/30">
+                      <Hash className="w-4 h-4 text-purple-600" />
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-gray-900">CEP</p>
+                        <p className="text-sm text-gray-600">{provider.zip_code}</p>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </CardContent>
             </Card>
           )}
 
-          {/* Bank Information */}
+          {/* Dados Bancários */}
           {(provider.bank_code || provider.bank_name || provider.agency || provider.account || provider.bns_provider_id) && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <CreditCard className="w-5 h-5 text-blue-600" />
-                  Dados Bancários
-                </CardTitle>
+            <Card className="bg-white/40 backdrop-blur-sm border border-white/20 shadow-lg">
+              <CardHeader className="pb-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg">
+                    <CreditCard className="w-5 h-5 text-white" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-lg font-bold text-gray-900">
+                      Dados Bancários
+                    </CardTitle>
+                    <p className="text-gray-600 text-sm">Informações financeiras</p>
+                  </div>
+                </div>
               </CardHeader>
               <CardContent className="space-y-4">
-                {provider.bank_code && (
-                  <div>
-                    <p className="text-sm font-semibold text-gray-500 mb-1">Código do Banco</p>
-                    <p className="text-gray-900">{provider.bank_code}</p>
-                  </div>
-                )}
-                {provider.bank_name && (
-                  <div>
-                    <p className="text-sm font-semibold text-gray-500 mb-1">Nome do Banco</p>
-                    <p className="text-gray-900">{provider.bank_name}</p>
-                  </div>
-                )}
-                {provider.agency && (
-                  <div>
-                    <p className="text-sm font-semibold text-gray-500 mb-1">Agência</p>
-                    <p className="text-gray-900">{provider.agency}</p>
-                  </div>
-                )}
-                {provider.account && (
-                  <div>
-                    <p className="text-sm font-semibold text-gray-500 mb-1">Conta</p>
-                    <p className="text-gray-900">{provider.account}</p>
-                  </div>
-                )}
-                {provider.account_type && (
-                  <div>
-                    <p className="text-sm font-semibold text-gray-500 mb-1">Tipo de Conta</p>
-                    <p className="text-gray-900">{provider.account_type === 'checking' ? 'Corrente' : 'Poupança'}</p>
-                  </div>
-                )}
-                {provider.bns_provider_id && (
-                  <div>
-                    <p className="text-sm font-semibold text-gray-500 mb-1">Número Conta BNS</p>
-                    <p className="text-gray-900 font-mono flex items-center gap-2">
-                      <Hash className="w-4 h-4" />
-                      {provider.bns_provider_id}
-                    </p>
-                  </div>
-                )}
+                <div className="grid grid-cols-1 gap-4">
+                  {provider.bank_code && (
+                    <div className="flex items-center gap-3 p-3 bg-white/40 rounded-lg border border-white/30">
+                      <Hash className="w-4 h-4 text-blue-600" />
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-gray-900">Código do Banco</p>
+                        <p className="text-sm text-gray-600 font-mono">{provider.bank_code}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {provider.bank_name && (
+                    <div className="flex items-center gap-3 p-3 bg-white/40 rounded-lg border border-white/30">
+                      <Building2 className="w-4 h-4 text-indigo-600" />
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-gray-900">Nome do Banco</p>
+                        <p className="text-sm text-gray-600">{provider.bank_name}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {provider.agency && (
+                    <div className="flex items-center gap-3 p-3 bg-white/40 rounded-lg border border-white/30">
+                      <Hash className="w-4 h-4 text-green-600" />
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-gray-900">Agência</p>
+                        <p className="text-sm text-gray-600">{provider.agency}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {provider.account && (
+                    <div className="flex items-center gap-3 p-3 bg-white/40 rounded-lg border border-white/30">
+                      <CreditCard className="w-4 h-4 text-purple-600" />
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-gray-900">Conta</p>
+                        <p className="text-sm text-gray-600">{provider.account}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {provider.account_type && (
+                    <div className="flex items-center gap-3 p-3 bg-white/40 rounded-lg border border-white/30">
+                      <CreditCard className="w-4 h-4 text-orange-600" />
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-gray-900">Tipo de Conta</p>
+                        <p className="text-sm text-gray-600">{provider.account_type === 'checking' ? 'Corrente' : 'Poupança'}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {provider.bns_provider_id && (
+                    <div className="flex items-center gap-3 p-3 bg-white/40 rounded-lg border border-white/30">
+                      <Hash className="w-4 h-4 text-teal-600" />
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-gray-900">Número Conta BNS</p>
+                        <p className="text-sm text-gray-600 font-mono">{provider.bns_provider_id}</p>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </CardContent>
             </Card>
           )}
 
-          {/* Responsible Person */}
-          {(provider.responsible_name || provider.responsible_email || provider.responsible_phone) && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <User className="w-5 h-5 text-purple-600" />
-                  Responsável
-                </CardTitle>
+          {/* Responsável */}
+          {(provider.responsible_name || provider.responsible_email || provider.responsible_phone || provider.responsible_role) && (
+            <Card className="bg-white/40 backdrop-blur-sm border border-white/20 shadow-lg">
+              <CardHeader className="pb-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center shadow-lg">
+                    <User className="w-5 h-5 text-white" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-lg font-bold text-gray-900">
+                      Responsável
+                    </CardTitle>
+                    <p className="text-gray-600 text-sm">Contato responsável</p>
+                  </div>
+                </div>
               </CardHeader>
               <CardContent className="space-y-4">
-                {provider.responsible_name && (
-                  <div>
-                    <p className="text-sm font-semibold text-gray-500 mb-1">Nome</p>
-                    <p className="text-gray-900">{provider.responsible_name}</p>
-                  </div>
-                )}
-                {provider.responsible_role && (
-                  <div>
-                    <p className="text-sm font-semibold text-gray-500 mb-1">Cargo</p>
-                    <p className="text-gray-900">{provider.responsible_role}</p>
-                  </div>
-                )}
-                {provider.responsible_email && (
-                  <div>
-                    <p className="text-sm font-semibold text-gray-500 mb-1">Email</p>
-                    <p className="text-gray-900 flex items-center gap-2">
-                      <Mail className="w-4 h-4 text-gray-400" />
-                      {provider.responsible_email}
-                    </p>
-                  </div>
-                )}
-                {provider.responsible_phone && (
-                  <div>
-                    <p className="text-sm font-semibold text-gray-500 mb-1">Telefone</p>
-                    <p className="text-gray-900 flex items-center gap-2">
-                      <Phone className="w-4 h-4 text-gray-400" />
-                      {provider.responsible_phone}
-                    </p>
-                  </div>
-                )}
+                <div className="grid grid-cols-1 gap-4">
+                  {provider.responsible_name && (
+                    <div className="flex items-center gap-3 p-3 bg-white/40 rounded-lg border border-white/30">
+                      <User className="w-4 h-4 text-purple-600" />
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-gray-900">Nome</p>
+                        <p className="text-sm text-gray-600">{provider.responsible_name}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {provider.responsible_role && (
+                    <div className="flex items-center gap-3 p-3 bg-white/40 rounded-lg border border-white/30">
+                      <User className="w-4 h-4 text-indigo-600" />
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-gray-900">Cargo</p>
+                        <p className="text-sm text-gray-600">{provider.responsible_role}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {provider.responsible_email && (
+                    <div className="flex items-center gap-3 p-3 bg-white/40 rounded-lg border border-white/30">
+                      <Mail className="w-4 h-4 text-orange-600" />
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-gray-900">Email</p>
+                        <p className="text-sm text-gray-600">{provider.responsible_email}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {provider.responsible_phone && (
+                    <div className="flex items-center gap-3 p-3 bg-white/40 rounded-lg border border-white/30">
+                      <Phone className="w-4 h-4 text-teal-600" />
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-gray-900">Telefone</p>
+                        <p className="text-sm text-gray-600">{provider.responsible_phone}</p>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </CardContent>
             </Card>
           )}
+        </div>
+
+        {/* Informações Adicionais */}
+        <div className="mt-6">
+          <Card className="bg-white/40 backdrop-blur-sm border border-white/20 shadow-lg">
+            <CardHeader className="pb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-gray-500 to-gray-600 flex items-center justify-center shadow-lg">
+                  <Calendar className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <CardTitle className="text-lg font-bold text-gray-900">
+                    Informações Adicionais
+                  </CardTitle>
+                  <p className="text-gray-600 text-sm">Dados técnicos</p>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="flex items-center gap-3 p-3 bg-white/40 rounded-lg border border-white/30">
+                  <Calendar className="w-4 h-4 text-blue-600" />
+                  <div className="flex-1">
+                    <p className="text-sm font-medium text-gray-900">Criado em</p>
+                    <p className="text-sm text-gray-600">
+                      {new Date(provider.created_at).toLocaleDateString('pt-BR')}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 p-3 bg-white/40 rounded-lg border border-white/30">
+                  <Calendar className="w-4 h-4 text-green-600" />
+                  <div className="flex-1">
+                    <p className="text-sm font-medium text-gray-900">Atualizado em</p>
+                    <p className="text-sm text-gray-600">
+                      {new Date(provider.updated_at).toLocaleDateString('pt-BR')}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
         {/* Empresas Associadas - Apenas para ADMIN */}
@@ -351,4 +479,3 @@ export default function ProviderDetailsPage() {
     </MainLayout>
   )
 }
-

@@ -46,7 +46,7 @@ interface FormData {
   account: string
   account_type: string
   bns_provider_id?: number
-  status: 'active' | 'inactive' | 'suspended'
+  status: 'active' | 'inactive'
   responsible_name: string
   responsible_role: string
   responsible_email: string
@@ -129,7 +129,7 @@ export default function ProviderForm({ provider, onSave, onCancel, loading }: Pr
         agency: provider.agency || '',
         account: provider.account || '',
         account_type: provider.account_type || '',
-        bns_provider_id: provider.bns_provider_id,
+        bns_provider_id: provider.bns_provider_id !== undefined && provider.bns_provider_id !== null ? Number(provider.bns_provider_id) : undefined,
         status: provider.status || 'active',
         responsible_name: provider.responsible_name || '',
         responsible_role: provider.responsible_role || '',
@@ -195,7 +195,8 @@ export default function ProviderForm({ provider, onSave, onCancel, loading }: Pr
         agency: formData.agency || undefined,
         account: formData.account || undefined,
         account_type: formData.account_type || undefined,
-        bns_provider_id: formData.bns_provider_id || undefined,
+        bns_provider_id: formData.bns_provider_id !== undefined && formData.bns_provider_id !== null ? String(formData.bns_provider_id) : undefined,
+        status: formData.status,
         responsible_name: formData.responsible_name || undefined,
         responsible_role: formData.responsible_role || undefined,
         responsible_email: formData.responsible_email || undefined,
@@ -387,14 +388,13 @@ export default function ProviderForm({ provider, onSave, onCancel, loading }: Pr
               <Label htmlFor="status" className="text-sm font-semibold text-gray-700 mb-2 block">
                 Status
               </Label>
-              <Select value={formData.status} onValueChange={(value: 'active' | 'inactive' | 'suspended') => handleInputChange('status', value)}>
+              <Select value={formData.status} onValueChange={(value: 'active' | 'inactive') => handleInputChange('status', value)}>
                 <SelectTrigger className="h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-orange-300">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="active">Ativo</SelectItem>
                   <SelectItem value="inactive">Inativo</SelectItem>
-                  <SelectItem value="suspended">Suspenso</SelectItem>
                 </SelectContent>
               </Select>
             </div>
