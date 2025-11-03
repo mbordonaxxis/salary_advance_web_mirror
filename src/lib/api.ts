@@ -1,4 +1,4 @@
-import { APIResponse, PaginatedResponse, APIError, User, UserRole, ListCompanyResponse, CompanyResponseDTO, CompanyCreateDTO, CompanyUpdateDTO, ListFundingResponse, FundingResponseDTO, CreateFundingRequest, UpdateFundingRequest, ListEmployeeResponse, EmployeeResponseDTO, EmployeeCreateDTO, EmployeeUpdateDTO, Company, Funding } from '@/types'
+import { APIResponse, PaginatedResponse, APIError, User, UserRole, ListCompanyResponse, CompanyResponseDTO, CompanyCreateDTO, CompanyUpdateDTO, ListFundingResponse, FundingResponseDTO, CreateFundingRequest, UpdateFundingRequest, ListEmployeeResponse, EmployeeResponseDTO, EmployeeCreateDTO, EmployeeUpdateDTO, Company, Funding, Provider, ProviderResponseDTO, ListProviderResponse, CreateProviderRequest, UpdateProviderRequest } from '@/types'
 import { getFromStorage, removeFromStorage, setToStorage } from './utils'
 import { API_BASE_URL, TENANT_ID } from './config'
 
@@ -292,6 +292,9 @@ export const companiesAPI = {
   update(companyId: string, data: any) {
     return http.put<Company>(`/companies/${companyId}`, data)
   },
+  updateProviderCommission(companyId: string, data: { provider_id: string; provider_commission_percentage: number }) {
+    return http.put<Company>(`/companies/${companyId}/provider-commission`, data)
+  },
   delete(companyId: string) {
     return http.delete(`/companies/${companyId}`)
   },
@@ -328,6 +331,27 @@ export const fundingsAPI = {
   },
   delete(fundingId: string) {
     return http.delete(`/fundings/${fundingId}`)
+  },
+}
+
+export const providersAPI = {
+  list(params?: Record<string, any>) {
+    return http.get('/providers', params)
+  },
+  get(providerId: string) {
+    return http.get<Provider>(`/providers/${providerId}`)
+  },
+  create(data: any) {
+    return http.post<Provider>('/providers', data)
+  },
+  update(providerId: string, data: any) {
+    return http.put<Provider>(`/providers/${providerId}`, data)
+  },
+  delete(providerId: string) {
+    return http.delete(`/providers/${providerId}`)
+  },
+  getCompanies(providerId: string) {
+    return http.get(`/providers/${providerId}/companies`)
   },
 }
 

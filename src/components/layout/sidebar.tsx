@@ -18,7 +18,8 @@ import {
   TrendingUp,
   BarChart3,
   Upload,
-  DollarSign
+  DollarSign,
+  Handshake
 } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth-store'
 import { useSidebar } from '@/stores/ui-store'
@@ -54,6 +55,13 @@ const menuItems: MenuItem[] = [
     label: 'Fundings',
     icon: Wallet,
     href: '/fundings',
+    roles: ['ADMIN']
+  },
+  {
+    id: 'providers',
+    label: 'Providers',
+    icon: Handshake,
+    href: '/providers',
     roles: ['ADMIN']
   },
   {

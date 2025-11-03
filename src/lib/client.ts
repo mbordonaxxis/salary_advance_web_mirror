@@ -9,6 +9,7 @@ export const employeesAPI = mod.employeesAPI
 export const companiesAPI = mod.companiesAPI
 export const advancesAPI = mod.advancesAPI
 export const fundingsAPI = mod.fundingsAPI
+export const providersAPI = mod.providersAPI
 export const fundingUsersAPI = mod.fundingUsersAPI
 export const dashboardAPI = (mod as any).dashboardAPI
 export const dashboardCompanyAPI = (mod as any).dashboardCompanyAPI
