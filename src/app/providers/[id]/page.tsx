@@ -19,7 +19,8 @@ import {
   CreditCard,
   Building2,
   Activity,
-  Calendar
+  Calendar,
+  Users
 } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth-store'
 import { providersAPI } from '@/lib/client'
@@ -146,15 +147,26 @@ export default function ProviderDetailsPage() {
               <p className="text-gray-600">Detalhes do provider</p>
             </div>
           </div>
-          {user?.role === 'ADMIN' && (
-            <Button
-              onClick={() => router.push(`/providers/${provider.id}/edit`)}
-              className="bg-indigo-600 hover:bg-indigo-700"
-            >
-              <Edit className="w-4 h-4 mr-2" />
-              Editar
-            </Button>
-          )}
+          <div className="flex items-center gap-2">
+            {(user?.role === 'ADMIN' || user?.role === 'PROVIDER') && (
+              <Button
+                onClick={() => router.push(`/providers/${provider.id}/users`)}
+                className="bg-purple-600 hover:bg-purple-700 text-white"
+              >
+                <Users className="w-4 h-4 mr-2" />
+                Usuários
+              </Button>
+            )}
+            {user?.role === 'ADMIN' && (
+              <Button
+                onClick={() => router.push(`/providers/${provider.id}/edit`)}
+                className="bg-indigo-600 hover:bg-indigo-700"
+              >
+                <Edit className="w-4 h-4 mr-2" />
+                Editar
+              </Button>
+            )}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

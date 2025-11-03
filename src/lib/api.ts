@@ -628,4 +628,23 @@ export const fundingUsersAPI = {
   delete(fundingId: string, userId: string) {
     return http.delete(`/fundings/${fundingId}/users/${userId}`)
   },
+}
+
+// Provider Users API
+export const providerUsersAPI = {
+  list(providerId: string, params?: Record<string, any>) {
+    return http.get(`/providers/${providerId}/users`, params)
+  },
+  get(providerId: string, userId: string) {
+    return http.get(`/providers/${providerId}/users/${userId}`)
+  },
+  create(providerId: string, data: any) {
+    return http.post(`/providers/${providerId}/users`, data)
+  },
+  update(providerId: string, userId: string, data: any) {
+    return http.put(`/providers/${providerId}/users/${userId}`, data)
+  },
+  delete(providerId: string, userId: string) {
+    return http.delete(`/providers/${providerId}/users/${userId}`)
+  },
 } 

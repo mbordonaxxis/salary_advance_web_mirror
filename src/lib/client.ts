@@ -11,6 +11,7 @@ export const advancesAPI = mod.advancesAPI
 export const fundingsAPI = mod.fundingsAPI
 export const providersAPI = mod.providersAPI
 export const fundingUsersAPI = mod.fundingUsersAPI
+export const providerUsersAPI = mod.providerUsersAPI
 export const dashboardAPI = (mod as any).dashboardAPI
 export const dashboardCompanyAPI = (mod as any).dashboardCompanyAPI
 export const dashboardAdminAPI = (mod as any).dashboardAdminAPI

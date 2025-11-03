@@ -312,6 +312,9 @@ export const companiesAPI = {
   async update(companyId: string, data: any): Promise<Company> {
     return mockAPI.put(`/companies/${companyId}`, data) as any
   },
+  async updateProviderCommission(companyId: string, data: { provider_id: string; provider_commission_percentage: number }): Promise<Company> {
+    return mockAPI.put(`/companies/${companyId}/provider-commission`, data) as any
+  },
   async delete(companyId: string) {
     return mockAPI.delete(`/companies/${companyId}`)
   },
@@ -423,4 +426,21 @@ export const fundingUsersAPI = {
   create: (fundingId: string, data: any) => ({ id: `user-${Date.now()}`, ...data, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }),
   update: (fundingId: string, userId: string, data: any) => ({ id: userId, ...data, updated_at: new Date().toISOString() }),
   delete: (fundingId: string, userId: string) => ({ success: true }),
+}
+
+export const providersAPI = {
+  list: (params?: Record<string, any>) => ({ data: [], total: 0 }),
+  get: (providerId: string) => ({} as any),
+  create: (data: any) => ({ id: `provider-${Date.now()}`, ...data } as any),
+  update: (providerId: string, data: any) => ({ id: providerId, ...data } as any),
+  delete: (providerId: string) => ({ success: true }),
+  getCompanies: (providerId: string) => ({ data: [], total: 0 }),
+}
+
+export const providerUsersAPI = {
+  list: (providerId: string, params?: Record<string, any>) => ({ users: [], items: [], total: 0, page: 1, limit: 10 }),
+  get: (providerId: string, userId: string) => ({} as any),
+  create: (providerId: string, data: any) => ({ id: `user-${Date.now()}`, ...data, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }),
+  update: (providerId: string, userId: string, data: any) => ({ id: userId, ...data, updated_at: new Date().toISOString() }),
+  delete: (providerId: string, userId: string) => ({ success: true }),
 }
