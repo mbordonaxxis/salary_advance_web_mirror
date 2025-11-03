@@ -41,7 +41,7 @@ const menuItems: MenuItem[] = [
     label: 'Dashboard',
     icon: LayoutDashboard,
     href: '/dashboard',
-    roles: ['ADMIN', 'COMPANY', 'FUNDING']
+    roles: ['ADMIN', 'COMPANY', 'FUNDING', 'PROVIDER']
   },
   {
     id: 'companies',
@@ -112,6 +112,13 @@ const menuItems: MenuItem[] = [
     icon: User,
     href: '/funding/users',
     roles: ['FUNDING']
+  },
+  {
+    id: 'provider-users',
+    label: 'Usuários',
+    icon: User,
+    href: '/provider/users',
+    roles: ['PROVIDER']
   },
   // Temporarily hidden
   /*
@@ -236,6 +243,8 @@ export default function Sidebar() {
       return 'Empresa'
     } else if (user.role === 'FUNDING') {
       return 'Funding Partner'
+    } else if (user.role === 'PROVIDER') {
+      return 'Partner'
     }
     return 'Financial System'
   }
@@ -330,12 +339,17 @@ export default function Sidebar() {
                 if (!item) return null
 
                 const Icon = item.icon
-                const isActive = pathname === item.href
+                // Resolver href dinamicamente para provider users
+                let href = item.href
+                if (item.id === 'provider-users' && user?.provider_id) {
+                  href = `/providers/${user.provider_id}/users`
+                }
+                const isActive = pathname === href || pathname.startsWith(href)
 
                 return (
                   <li key={item.id}>
                     <Link
-                      href={item.href}
+                      href={href}
                       className={`flex items-center px-3 py-3 rounded-lg text-sm font-medium transition-all duration-200 group ${
                         isActive
                           ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg'
@@ -386,7 +400,9 @@ export default function Sidebar() {
                   </p>
                   <p className="text-xs text-slate-400 truncate">
                     {user.role === 'ADMIN' ? 'Administrador' : 
-                     user.role === 'COMPANY' ? 'Empresa' : 'Funding Partner'}
+                     user.role === 'COMPANY' ? 'Empresa' : 
+                     user.role === 'FUNDING' ? 'Funding Partner' :
+                     user.role === 'PROVIDER' ? 'Partner' : 'Usuário'}
                   </p>
                 </div>
               )}

@@ -6,6 +6,7 @@ export interface User {
   role: UserRole;
   company_id?: string;
   funding_id?: string;
+  provider_id?: string;
   tenant_id?: string;
   avatar?: string;
   created_at: string;
