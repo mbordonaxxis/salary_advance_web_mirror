@@ -6,13 +6,14 @@ export interface User {
   role: UserRole;
   company_id?: string;
   funding_id?: string;
+  provider_id?: string;
   tenant_id?: string;
   avatar?: string;
   created_at: string;
   updated_at: string;
 }
 
-export type UserRole = 'ADMIN' | 'COMPANY' | 'FUNDING';
+export type UserRole = 'ADMIN' | 'COMPANY' | 'FUNDING' | 'PROVIDER';
 
 export interface LoginCredentials {
   email: string;
@@ -50,6 +51,8 @@ export interface Company {
   responsible_phone: string;
   responsible_role: string;
   bns_company_id?: number;
+  provider_id?: string;
+  provider_commission_percentage?: number;
   created_at: string;
   updated_at: string;
 }
@@ -481,6 +484,8 @@ export interface CompanyResponseDTO {
   trade_name?: string
   bns_company_id?: number
   onz_account_id?: string
+  provider_id?: string
+  provider_commission_percentage?: number
   created_at: string
   updated_at: string
 }
@@ -655,4 +660,107 @@ export interface EmployeeUpdateDTO {
   registration_number?: string
   pix_key?: string
   active?: boolean
+}
+
+// Provider Types
+export interface Provider {
+  id: string
+  name: string
+  code: string
+  document: string // CNPJ
+  email: string
+  phone?: string
+  address?: string
+  city?: string
+  state?: string
+  zip_code?: string
+  bank_code?: string
+  bank_name?: string
+  agency?: string
+  account?: string
+  account_type?: string
+  bns_provider_id?: number
+  status: 'active' | 'inactive'
+  responsible_name?: string
+  responsible_role?: string
+  responsible_email?: string
+  responsible_phone?: string
+  created_at: string
+  updated_at: string
+}
+
+export interface ProviderResponseDTO {
+  id: string
+  name: string
+  code: string
+  document: string
+  email: string
+  phone?: string
+  address?: string
+  city?: string
+  state?: string
+  zip_code?: string
+  bank_code?: string
+  bank_name?: string
+  agency?: string
+  account?: string
+  account_type?: string
+  bns_provider_id?: string
+  status: string
+  responsible_name?: string
+  responsible_role?: string
+  responsible_email?: string
+  responsible_phone?: string
+  created_at: string
+  updated_at: string
+}
+
+export interface ListProviderResponse {
+  items: ProviderResponseDTO[]
+  page: number
+  page_size: number
+  total: number
+  total_pages: number
+}
+
+export interface CreateProviderRequest {
+  name: string
+  code: string
+  document: string
+  email: string
+  phone?: string
+  address?: string
+  city?: string
+  state?: string
+  zip_code?: string
+  bank_code?: string
+  bank_name?: string
+  agency?: string
+  account?: string
+  account_type?: string
+  bns_provider_id?: number
+  responsible_name?: string
+  responsible_role?: string
+  responsible_email?: string
+  responsible_phone?: string
+}
+
+export interface UpdateProviderRequest {
+  name?: string
+  email?: string
+  phone?: string
+  address?: string
+  city?: string
+  state?: string
+  zip_code?: string
+  bank_code?: string
+  bank_name?: string
+  agency?: string
+  account?: string
+  account_type?: string
+  responsible_name?: string
+  responsible_role?: string
+  responsible_email?: string
+  responsible_phone?: string
+  status?: 'active' | 'inactive'
 } 
