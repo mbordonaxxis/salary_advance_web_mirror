@@ -23,7 +23,7 @@ export default function NewProviderPage() {
           <div className="text-center">
             <Handshake className="w-16 h-16 text-gray-400 mx-auto mb-4" />
             <h3 className="text-lg font-semibold text-gray-900 mb-2">Acesso Negado</h3>
-            <p className="text-gray-600">Apenas administradores podem criar providers.</p>
+            <p className="text-gray-600">Apenas administradores podem criar parceiros.</p>
           </div>
         </div>
       </MainLayout>
@@ -33,12 +33,12 @@ export default function NewProviderPage() {
   const handleSave = async (_created: Provider) => {
     setIsLoading(true)
     try {
-      toast.success('Provider criado com sucesso!')
+      toast.success('Parceiro criado com sucesso!')
       setTimeout(() => {
         router.push('/providers')
       }, 1000)
     } catch (error) {
-      console.error('Erro pós-criação de provider:', error)
+      console.error('Erro pós-criação de parceiro:', error)
       toast.error('Erro ao finalizar criação. Tente novamente.')
     } finally {
       setIsLoading(false)
@@ -52,8 +52,8 @@ export default function NewProviderPage() {
   return (
     <MainLayout>
       <FormLayout
-        title="Novo Provider"
-        subtitle="Cadastre um novo provider no sistema"
+        title="Novo Parceiro"
+        subtitle="Cadastre um novo parceiro no sistema"
         icon={Handshake}
       >
         <ProviderForm 

@@ -59,7 +59,7 @@ const menuItems: MenuItem[] = [
   },
   {
     id: 'providers',
-    label: 'Providers',
+    label: 'Parceiros',
     icon: Handshake,
     href: '/providers',
     roles: ['ADMIN']

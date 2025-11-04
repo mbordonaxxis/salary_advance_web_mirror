@@ -194,7 +194,7 @@ export default function ProvidersPage() {
   // Actions configuration
   const actions = [
     {
-      label: 'Novo Provider',
+      label: 'Novo Parceiro',
       icon: <Plus className="w-4 h-4" />,
       onClick: () => window.location.href = '/providers/new',
       variant: 'default' as const
@@ -204,8 +204,8 @@ export default function ProvidersPage() {
   return (
     <MainLayout>
       <CrudLayout
-        title="Gestão de Providers"
-        description="Gerencie todos os providers cadastrados no sistema com controle total sobre configurações e status"
+        title="Gestão de Parceiros"
+        description="Gerencie todos os parceiros cadastrados no sistema com controle total sobre configurações e status"
         stats={stats}
         filters={filters}
         actions={actions}
@@ -213,16 +213,16 @@ export default function ProvidersPage() {
         onRefresh={loadProviders}
       >
         <CardHeader>
-          <CardTitle className="text-xl font-semibold text-gray-900">Providers Cadastrados</CardTitle>
+          <CardTitle className="text-xl font-semibold text-gray-900">Parceiros Cadastrados</CardTitle>
           <CardDescription className="text-gray-700">
-            Lista completa de providers com informações detalhadas e controles de gestão
+            Lista completa de parceiros com informações detalhadas e controles de gestão
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
           {state.loading ? (
             <div className="p-12 text-center">
               <div className="inline-block animate-spin rounded-full h-12 w-12 border-4 border-orange-600 border-t-transparent"></div>
-              <p className="mt-4 text-gray-600 text-lg">Carregando providers...</p>
+              <p className="mt-4 text-gray-600 text-lg">Carregando parceiros...</p>
             </div>
           ) : state.error ? (
             <div className="p-12 text-center">

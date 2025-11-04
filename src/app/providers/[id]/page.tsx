@@ -103,7 +103,7 @@ export default function ProviderDetailsPage() {
       <MainLayout>
         <div className="p-6">
           <div className="text-center">
-            <h1 className="text-2xl font-bold text-gray-900 mb-4">Erro ao carregar provider</h1>
+            <h1 className="text-2xl font-bold text-gray-900 mb-4">Erro ao carregar parceiro</h1>
             <p className="text-gray-600 mb-4">{state.error}</p>
             <Button onClick={() => router.back()}>Voltar</Button>
           </div>
@@ -117,7 +117,7 @@ export default function ProviderDetailsPage() {
       <MainLayout>
         <div className="p-6">
           <div className="text-center">
-            <h1 className="text-2xl font-bold text-gray-900 mb-4">Provider não encontrado</h1>
+            <h1 className="text-2xl font-bold text-gray-900 mb-4">Parceiro não encontrado</h1>
             <Button onClick={() => router.back()}>Voltar</Button>
           </div>
         </div>
@@ -144,7 +144,7 @@ export default function ProviderDetailsPage() {
             </Button>
             <div>
               <h1 className="text-2xl font-bold text-gray-900">{provider.name}</h1>
-              <p className="text-gray-600">Detalhes do provider</p>
+              <p className="text-gray-600">Detalhes do parceiro</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -181,7 +181,7 @@ export default function ProviderDetailsPage() {
                   <CardTitle className="text-lg font-bold text-gray-900">
                     Informações Básicas
                   </CardTitle>
-                  <p className="text-gray-600 text-sm">Dados principais do provider</p>
+                  <p className="text-gray-600 text-sm">Dados principais do parceiro</p>
                 </div>
               </div>
             </CardHeader>

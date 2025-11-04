@@ -271,7 +271,7 @@ export default function ProviderForm({ provider, onSave, onCancel, loading }: Pr
               <Handshake className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h3 className="text-xl font-bold text-gray-900">Informações do Provider</h3>
+              <h3 className="text-xl font-bold text-gray-900">Informações do Parceiro</h3>
               <p className="text-gray-600 text-sm">Dados principais da organização</p>
             </div>
           </div>

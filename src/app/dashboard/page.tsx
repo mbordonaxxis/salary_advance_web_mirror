@@ -306,7 +306,7 @@ export default function DashboardPage() {
             }
             
             if (!providerId) {
-              throw new Error('Provider ID não encontrado. Faça logout e login novamente.')
+              throw new Error('Parceiro ID não encontrado. Faça logout e login novamente.')
             }
             
             const [provider, companies] = await Promise.all([
@@ -323,7 +323,7 @@ export default function DashboardPage() {
               totalCompanies: Array.isArray(companiesData.data || companiesData) ? (companiesData.data || companiesData).length : 0
             }
           } catch (error) {
-            console.error('Erro ao carregar dados do dashboard do provider:', error)
+            console.error('Erro ao carregar dados do dashboard do parceiro:', error)
             throw error
           }
           break
@@ -1481,8 +1481,8 @@ export default function DashboardPage() {
               {/* Header */}
               <div className="flex items-center justify-between">
                 <div>
-                  <h1 className="text-3xl font-bold text-gray-900">Dashboard Provider</h1>
-                  <p className="text-gray-600 mt-1">Visão geral do seu provider</p>
+                  <h1 className="text-3xl font-bold text-gray-900">Dashboard Parceiro</h1>
+                  <p className="text-gray-600 mt-1">Visão geral do seu parceiro</p>
                 </div>
                 <Button onClick={loadDashboardData} variant="outline" size="sm">
                   <RefreshCw className="w-4 h-4 mr-2" />
@@ -1498,7 +1498,7 @@ export default function DashboardPage() {
                       <div>
                         <p className="text-purple-100 text-sm font-medium">Status</p>
                         <p className="text-2xl font-bold capitalize">{provider?.status || 'N/A'}</p>
-                        <p className="text-purple-100 text-xs mt-1">Status do provider</p>
+                        <p className="text-purple-100 text-xs mt-1">Status do parceiro</p>
                       </div>
                       <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
                         <Activity className="w-6 h-6" />
@@ -1528,7 +1528,7 @@ export default function DashboardPage() {
                       <div>
                         <p className="text-indigo-100 text-sm font-medium">Código</p>
                         <p className="text-2xl font-bold">{provider?.code || 'N/A'}</p>
-                        <p className="text-indigo-100 text-xs mt-1">Código do provider</p>
+                        <p className="text-indigo-100 text-xs mt-1">Código do parceiro</p>
                       </div>
                       <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
                         <Code className="w-6 h-6" />
@@ -1538,14 +1538,14 @@ export default function DashboardPage() {
                 </Card>
               </div>
 
-              {/* Informações do Provider */}
+              {/* Informações do Parceiro */}
               <Card className="bg-white/80 backdrop-blur-sm border-white/20 shadow-lg">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <Handshake className="w-5 h-5 text-purple-600" />
-                    Informações do Provider
+                    Informações do Parceiro
                   </CardTitle>
-                  <CardDescription>Detalhes do seu provider</CardDescription>
+                  <CardDescription>Detalhes do seu parceiro</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -1580,7 +1580,7 @@ export default function DashboardPage() {
                     <Building2 className="w-5 h-5 text-blue-600" />
                     Empresas Associadas
                   </CardTitle>
-                  <CardDescription>Lista de empresas vinculadas ao provider</CardDescription>
+                    <CardDescription>Lista de empresas vinculadas ao parceiro</CardDescription>
                 </CardHeader>
                 <CardContent>
                   {companies.length > 0 ? (

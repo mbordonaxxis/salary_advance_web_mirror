@@ -34,7 +34,7 @@ export default function EditProviderPage({ params }: EditProviderPageProps) {
         const resp: any = await providersAPI.get(resolvedParams.id)
         setProvider(resp?.data || resp)
       } catch (err: any) {
-        setError(err.message || 'Erro ao carregar provider')
+        setError(err.message || 'Erro ao carregar parceiro')
       } finally {
         setLoading(false)
       }
@@ -47,13 +47,13 @@ export default function EditProviderPage({ params }: EditProviderPageProps) {
     try {
       const resolvedParams = await params
       await providersAPI.update(resolvedParams.id, providerData)
-      toast.success('Provider atualizado com sucesso!')
+      toast.success('Parceiro atualizado com sucesso!')
       setTimeout(() => {
         router.push('/providers')
       }, 1000)
     } catch (error) {
       console.error('Erro ao atualizar provider:', error)
-      toast.error('Erro ao atualizar provider. Tente novamente.')
+      toast.error('Erro ao atualizar parceiro. Tente novamente.')
     }
   }
 
@@ -69,7 +69,7 @@ export default function EditProviderPage({ params }: EditProviderPageProps) {
           <div className="text-center">
             <Handshake className="w-16 h-16 text-gray-400 mx-auto mb-4" />
             <h3 className="text-lg font-semibold text-gray-900 mb-2">Acesso Negado</h3>
-            <p className="text-gray-600">Apenas administradores podem editar providers.</p>
+            <p className="text-gray-600">Apenas administradores podem editar parceiros.</p>
           </div>
         </div>
       </MainLayout>
@@ -82,7 +82,7 @@ export default function EditProviderPage({ params }: EditProviderPageProps) {
         <div className="flex items-center justify-center min-h-[400px]">
           <div className="text-center">
             <div className="inline-block animate-spin rounded-full h-12 w-12 border-4 border-orange-600 border-t-transparent mb-4"></div>
-            <p className="text-gray-600">Carregando provider...</p>
+            <p className="text-gray-600">Carregando parceiro...</p>
           </div>
         </div>
       </MainLayout>
@@ -109,8 +109,8 @@ export default function EditProviderPage({ params }: EditProviderPageProps) {
   return (
     <MainLayout>
       <FormLayout
-        title="Editar Provider"
-        subtitle={provider ? `Editando: ${provider.name}` : 'Carregando provider...'}
+        title="Editar Parceiro"
+        subtitle={provider ? `Editando: ${provider.name}` : 'Carregando parceiro...'}
         icon={Handshake}
       >
         <ProviderForm 
@@ -119,7 +119,7 @@ export default function EditProviderPage({ params }: EditProviderPageProps) {
           onCancel={handleCancel}
         />
         
-        {/* Seção de Gerenciamento de Companies - Apenas para ADMIN e provider existente */}
+        {/* Seção de Gerenciamento de Companies - Apenas para ADMIN e parceiro existente */}
         {user?.role === 'ADMIN' && provider && (
           <div className="mt-8">
             <ProviderCompaniesManager providerId={provider.id} />

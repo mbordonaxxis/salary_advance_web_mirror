@@ -62,7 +62,7 @@ export default function ProviderUsersPage() {
         setLoading(true)
         
         if (!providerId) {
-          console.error('Provider ID não encontrado')
+          console.error('Parceiro ID não encontrado')
           setLoading(false)
           return
         }
@@ -154,8 +154,8 @@ export default function ProviderUsersPage() {
   return (
     <MainLayout>
       <CrudLayout
-        title="Usuários do Provider"
-        description="Gerencie os usuários com acesso ao sistema do provider"
+        title="Usuários do Parceiro"
+        description="Gerencie os usuários com acesso ao sistema do parceiro"
         stats={[
           {
             label: 'Total de Usuários',
