@@ -182,7 +182,7 @@ export default function NewProviderUserPage() {
                       type="email"
                       value={formData.email}
                       onChange={(e) => handleInputChange('email', e.target.value)}
-                      placeholder="usuario@provider.com"
+                      placeholder="usuario@parceiro.com"
                       className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-400 ${
                         errors.email ? 'border-red-300 focus:border-red-400' : ''
                       }`}

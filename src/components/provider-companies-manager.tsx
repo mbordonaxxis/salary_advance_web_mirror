@@ -429,7 +429,7 @@ export default function ProviderCompaniesManager({ providerId }: ProviderCompani
         title="Remover Associação"
         description={
           deleteModal.company
-            ? `Tem certeza que deseja remover a associação da empresa "${deleteModal.company.name}" deste provider? A tarifa será resetada e a empresa deixará de estar vinculada.`
+            ? `Tem certeza que deseja remover a associação da empresa "${deleteModal.company.name}" deste parceiro? A tarifa será resetada e a empresa deixará de estar vinculada.`
             : ''
         }
         confirmText="Remover Associação"

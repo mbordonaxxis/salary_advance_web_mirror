@@ -110,7 +110,7 @@ export default function ProvidersPage() {
       loadProviders()
     } catch (error: any) {
       setDeleteModal(prev => ({ ...prev, loading: false }))
-      alert('Erro ao excluir provider: ' + error.message)
+      alert('Erro ao excluir parceiro: ' + error.message)
     }
   }
 
@@ -240,11 +240,11 @@ export default function ProvidersPage() {
               <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-6">
                 <Handshake className="w-10 h-10 text-gray-400" />
               </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-3">Nenhum provider encontrado</h3>
+              <h3 className="text-xl font-semibold text-gray-900 mb-3">Nenhum parceiro encontrado</h3>
               <p className="text-gray-600 mb-6 max-w-md mx-auto">
                 {state.search || state.statusFilter ? 
-                  'Tente ajustar os filtros para encontrar providers ou limpe a busca para ver todos.' :
-                  'Comece cadastrando seu primeiro provider para começar a gerenciar o sistema.'
+                  'Tente ajustar os filtros para encontrar parceiros ou limpe a busca para ver todos.' :
+                  'Comece cadastrando seu primeiro parceiro para começar a gerenciar o sistema.'
                 }
               </p>
               <Button 
@@ -252,7 +252,7 @@ export default function ProvidersPage() {
                 className="bg-gradient-to-r from-orange-600 to-red-600 text-white"
               >
                 <Plus className="w-4 h-4 mr-2" />
-                Cadastrar Primeiro Provider
+                Cadastrar Primeiro Parceiro
               </Button>
             </div>
           ) : (
@@ -262,7 +262,7 @@ export default function ProvidersPage() {
                   <thead className="bg-gradient-to-r from-gray-50 to-gray-100 border-b border-gray-200">
                     <tr>
                       <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                        Provider
+                        Parceiro
                       </th>
                       <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                         Contato
@@ -333,7 +333,7 @@ export default function ProvidersPage() {
                               size="sm"
                               onClick={() => window.location.href = `/providers/${provider.id}/edit`}
                               className="hover:bg-red-50 hover:text-red-600"
-                              title="Editar provider"
+                              title="Editar parceiro"
                             >
                               <Edit className="w-4 h-4" />
                             </Button>
@@ -342,7 +342,7 @@ export default function ProvidersPage() {
                               size="sm" 
                               onClick={() => handleDelete(provider)}
                               className="hover:bg-red-50 hover:text-red-600"
-                              title="Excluir provider"
+                              title="Excluir parceiro"
                             >
                               <Trash2 className="w-4 h-4" />
                             </Button>
@@ -360,7 +360,7 @@ export default function ProvidersPage() {
                   <div className="text-sm text-gray-700">
                     Mostrando <span className="font-semibold">{((state.page - 1) * state.pageSize) + 1}</span> até{' '}
                     <span className="font-semibold">{Math.min(state.page * state.pageSize, state.total)}</span> de{' '}
-                    <span className="font-semibold">{state.total}</span> providers
+                    <span className="font-semibold">{state.total}</span> parceiros
                   </div>
                   <div className="flex items-center space-x-2">
                     <Button
@@ -397,13 +397,13 @@ export default function ProvidersPage() {
         isOpen={deleteModal.isOpen}
         onClose={handleCloseDeleteModal}
         onConfirm={handleConfirmDelete}
-        title="Excluir Provider"
+        title="Excluir Parceiro"
         description={
           deleteModal.provider 
-            ? `Tem certeza que deseja excluir o provider "${deleteModal.provider.name}"? Esta ação não pode ser desfeita e todos os dados relacionados serão permanentemente removidos.`
+            ? `Tem certeza que deseja excluir o parceiro "${deleteModal.provider.name}"? Esta ação não pode ser desfeita e todos os dados relacionados serão permanentemente removidos.`
             : ''
         }
-        confirmText="Excluir Provider"
+        confirmText="Excluir Parceiro"
         cancelText="Cancelar"
         variant="danger"
         loading={deleteModal.loading}

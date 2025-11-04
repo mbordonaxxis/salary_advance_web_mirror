@@ -671,8 +671,8 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
               <Handshake className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h3 className="text-xl font-bold text-gray-900">Provider Associado</h3>
-              <p className="text-gray-600 text-sm">Provider responsável por esta empresa</p>
+              <h3 className="text-xl font-bold text-gray-900">Parceiro Associado</h3>
+              <p className="text-gray-600 text-sm">Parceiro responsável por esta empresa</p>
             </div>
           </div>
           {company?.provider_id ? (
@@ -680,7 +680,7 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div>
                   <Label className="text-sm font-semibold text-gray-700 mb-2 block">
-                    Provider
+                    Parceiro
                   </Label>
                   <div className="h-12 bg-white/60 border border-white/40 rounded-md flex items-center px-4 text-gray-700">
                     {provider?.name || company.provider_id}
@@ -689,7 +689,7 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
                 {company.provider_commission_percentage !== undefined && (
                   <div>
                     <Label className="text-sm font-semibold text-gray-700 mb-2 block">
-                      Tarifa do Provider (%)
+                      Tarifa do Parceiro (%)
                     </Label>
                     <div className="relative">
                       <Percent className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500" />
@@ -701,15 +701,15 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
                 )}
               </div>
               <p className="text-xs text-gray-500 mt-4">
-                Para gerenciar a associação de providers, acesse a tela de detalhes do provider.
+                Para gerenciar a associação de parceiros, acesse a tela de detalhes do parceiro.
               </p>
             </>
           ) : (
             <div className="text-center py-6">
               <Handshake className="w-12 h-12 mx-auto mb-3 text-gray-300" />
-              <p className="text-sm font-medium text-gray-700 mb-1">Nenhum provider associado</p>
+              <p className="text-sm font-medium text-gray-700 mb-1">Nenhum parceiro associado</p>
               <p className="text-xs text-gray-500">
-                Esta empresa não possui um provider associado. Para associar um provider, acesse a tela de detalhes do provider desejado.
+                Esta empresa não possui um parceiro associado. Para associar um parceiro, acesse a tela de detalhes do parceiro desejado.
               </p>
             </div>
           )}

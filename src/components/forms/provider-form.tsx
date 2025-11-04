@@ -144,7 +144,7 @@ export default function ProviderForm({ provider, onSave, onCancel, loading }: Pr
     const newErrors: Record<string, string> = {}
 
     // Required fields
-    if (!formData.name.trim()) newErrors.name = 'Nome do provider é obrigatório'
+    if (!formData.name.trim()) newErrors.name = 'Nome do parceiro é obrigatório'
     if (!formData.code.trim()) newErrors.code = 'Código é obrigatório'
     if (!formData.document.trim()) newErrors.document = 'CNPJ é obrigatório'
     if (!formData.email.trim()) newErrors.email = 'Email é obrigatório'
@@ -213,7 +213,7 @@ export default function ProviderForm({ provider, onSave, onCancel, loading }: Pr
 
       onSave(savedProvider)
     } catch (error: any) {
-      setErrors({ general: error.message || 'Erro ao salvar provider' })
+      setErrors({ general: error.message || 'Erro ao salvar parceiro' })
     } finally {
       setIsSubmitting(false)
     }
@@ -285,7 +285,7 @@ export default function ProviderForm({ provider, onSave, onCancel, loading }: Pr
                 id="name"
                 value={formData.name}
                 onChange={(e) => handleInputChange('name', e.target.value)}
-                placeholder="Digite o nome do provider"
+                placeholder="Digite o nome do parceiro"
                 className={`h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-orange-300 transition-all duration-200 placeholder:text-gray-500 ${errors.name ? 'border-red-300 focus:border-red-400' : ''}`}
               />
               {errors.name && (
@@ -350,7 +350,7 @@ export default function ProviderForm({ provider, onSave, onCancel, loading }: Pr
                   type="email"
                   value={formData.email}
                   onChange={(e) => handleInputChange('email', e.target.value)}
-                  placeholder="contato@provider.com"
+                  placeholder="contato@parceiro.com"
                   className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-orange-300 transition-all duration-200 placeholder:text-gray-500 ${errors.email ? 'border-red-300 focus:border-red-400' : ''}`}
                 />
               </div>
@@ -409,7 +409,7 @@ export default function ProviderForm({ provider, onSave, onCancel, loading }: Pr
             </div>
             <div>
               <h3 className="text-xl font-bold text-gray-900">Endereço</h3>
-              <p className="text-gray-600 text-sm">Localização do provider</p>
+              <p className="text-gray-600 text-sm">Localização do parceiro</p>
             </div>
           </div>
 
@@ -632,7 +632,7 @@ export default function ProviderForm({ provider, onSave, onCancel, loading }: Pr
                   type="email"
                   value={formData.responsible_email}
                   onChange={(e) => handleInputChange('responsible_email', e.target.value)}
-                  placeholder="responsavel@provider.com"
+                  placeholder="responsavel@parceiro.com"
                   className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-orange-300 transition-all duration-200 placeholder:text-gray-500 ${errors.responsible_email ? 'border-red-300 focus:border-red-400' : ''}`}
                 />
               </div>
@@ -691,7 +691,7 @@ export default function ProviderForm({ provider, onSave, onCancel, loading }: Pr
               ) : (
                 <Save className="w-4 h-4 mr-2" />
               )}
-              {provider ? 'Atualizar Provider' : 'Salvar Provider'}
+              {provider ? 'Atualizar Parceiro' : 'Salvar Parceiro'}
             </Button>
           </div>
         </div>

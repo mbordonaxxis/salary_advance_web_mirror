@@ -69,7 +69,7 @@ export default function ProviderCompaniesViewer({ providerId }: ProviderCompanie
               <CardTitle className="text-lg font-semibold text-gray-900">
                 Empresas Associadas
               </CardTitle>
-              <p className="text-gray-600 text-sm">Empresas vinculadas ao provider</p>
+              <p className="text-gray-600 text-sm">Empresas vinculadas ao parceiro</p>
             </div>
           </div>
         </CardHeader>
@@ -93,7 +93,7 @@ export default function ProviderCompaniesViewer({ providerId }: ProviderCompanie
             <CardTitle className="text-lg font-semibold text-gray-900">
               Empresas Associadas
             </CardTitle>
-            <p className="text-gray-600 text-sm">Empresas vinculadas ao provider</p>
+            <p className="text-gray-600 text-sm">Empresas vinculadas ao parceiro</p>
           </div>
         </div>
       </CardHeader>
@@ -102,7 +102,7 @@ export default function ProviderCompaniesViewer({ providerId }: ProviderCompanie
           <div className="text-center py-8 text-gray-500">
             <Building2 className="w-12 h-12 mx-auto mb-4 text-gray-300" />
             <p className="font-medium text-gray-700 mb-1">Nenhuma empresa associada</p>
-            <p className="text-sm">Este provider não possui empresas vinculadas</p>
+            <p className="text-sm">Este parceiro não possui empresas vinculadas</p>
           </div>
         ) : (
           <div className="space-y-3">
