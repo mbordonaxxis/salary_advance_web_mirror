@@ -298,7 +298,7 @@ export default function DashboardPage() {
             
             if (!providerId) {
               // Última tentativa: buscar o provider via listagem (provider user só vê o próprio)
-              const providersResponse = await providersAPI.list()
+              const providersResponse: any = await providersAPI.list()
               const providers = providersResponse.data?.items || providersResponse.data || providersResponse
               if (Array.isArray(providers) && providers.length > 0) {
                 providerId = providers[0].id
@@ -313,11 +313,14 @@ export default function DashboardPage() {
               providersAPI.get(providerId),
               providersAPI.getCompanies(providerId)
             ])
-            
+
+            const providerData: any = provider
+            const companiesData: any = companies
+
             data = {
-              provider: provider.data || provider,
-              companies: companies.data || companies,
-              totalCompanies: Array.isArray(companies.data || companies) ? (companies.data || companies).length : 0
+              provider: providerData.data || providerData,
+              companies: companiesData.data || companiesData,
+              totalCompanies: Array.isArray(companiesData.data || companiesData) ? (companiesData.data || companiesData).length : 0
             }
           } catch (error) {
             console.error('Erro ao carregar dados do dashboard do provider:', error)
@@ -343,6 +346,7 @@ export default function DashboardPage() {
     }
   }, [user])
 
+  // Helper functions for formatting
   const formatMoney = (value: number | undefined | null) => {
     if (value === undefined || value === null || isNaN(value)) {
       return 'R$ 0,00'
@@ -1469,13 +1473,6 @@ export default function DashboardPage() {
       const provider = providerData?.provider
       const companies = providerData?.companies || []
       const totalCompanies = providerData?.totalCompanies || 0
-      
-      const formatMoney = (value: number) => {
-        return new Intl.NumberFormat('pt-BR', {
-          style: 'currency',
-          currency: 'BRL'
-        }).format(value)
-      }
       
       return (
         <MainLayout>
