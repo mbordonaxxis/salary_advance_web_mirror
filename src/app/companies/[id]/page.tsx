@@ -18,17 +18,19 @@ import {
   Activity,
   Percent,
   Hash,
-  Code
+  Code,
+  Handshake
 } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth-store'
-import { companiesAPI } from '@/lib/api'
-import { CompanyResponseDTO } from '@/types'
+import { companiesAPI, providersAPI } from '@/lib/client'
+import { CompanyResponseDTO, ProviderResponseDTO } from '@/types'
 import CompanyFundingViewer from '@/components/company-funding-viewer'
 
 interface CompanyDetailsState {
   company: CompanyResponseDTO | null
   loading: boolean
   error: string | null
+  provider: ProviderResponseDTO | null
 }
 
 export default function CompanyDetailsPage() {
@@ -40,7 +42,8 @@ export default function CompanyDetailsPage() {
   const [state, setState] = useState<CompanyDetailsState>({
     company: null,
     loading: true,
-    error: null
+    error: null,
+    provider: null
   })
 
   const loadCompany = async () => {
@@ -49,9 +52,23 @@ export default function CompanyDetailsPage() {
     try {
       const response = await companiesAPI.get(companyId) as any
       const company = response.data || response
+      
+      // Load provider if company has provider_id
+      let provider = null
+      if (company.provider_id) {
+        try {
+          const providerResponse: any = await providersAPI.get(company.provider_id)
+          provider = providerResponse?.data || providerResponse
+        } catch (err) {
+          console.error('Erro ao carregar provider:', err)
+          // Continue without provider info
+        }
+      }
+      
       setState(prev => ({
         ...prev,
         company,
+        provider,
         loading: false
       }))
     } catch (error: any) {
@@ -362,6 +379,21 @@ export default function CompanyDetailsPage() {
                     <div className="flex-1">
                       <p className="text-sm font-medium text-gray-900">% Tarifa</p>
                       <p className="text-sm text-gray-600">{company.fee_percentage}%</p>
+                    </div>
+                  </div>
+                )}
+
+                {company.provider_id && (
+                  <div className="flex items-center gap-3 p-3 bg-white/40 rounded-lg border border-white/30">
+                    <Handshake className="w-4 h-4 text-orange-600" />
+                    <div className="flex-1">
+                      <p className="text-sm font-medium text-gray-900">Provider</p>
+                      <p className="text-sm text-gray-600">
+                        {state.provider?.name || company.provider_id}
+                        {company.provider_commission_percentage !== undefined && 
+                          ` (Tarifa: ${company.provider_commission_percentage}%)`
+                        }
+                      </p>
                     </div>
                   </div>
                 )}

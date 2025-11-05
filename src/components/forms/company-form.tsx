@@ -17,10 +17,11 @@ import {
   Percent,
   DollarSign,
   AlertCircle,
-  Hash
+  Hash,
+  Handshake
 } from 'lucide-react'
-import { Company } from '@/types'
-import { companiesAPI } from '@/lib/client'
+import { Company, ProviderResponseDTO } from '@/types'
+import { companiesAPI, providersAPI } from '@/lib/client'
 
 interface CompanyFormProps {
   company?: Company | null
@@ -106,6 +107,25 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
 
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [provider, setProvider] = useState<ProviderResponseDTO | null>(null)
+
+  // Load provider if company has provider_id
+  useEffect(() => {
+    const loadProvider = async () => {
+      if (company?.provider_id) {
+        try {
+          const response: any = await providersAPI.get(company.provider_id)
+          setProvider(response?.data || response)
+        } catch (err) {
+          console.error('Erro ao carregar provider:', err)
+          setProvider(null)
+        }
+      } else {
+        setProvider(null)
+      }
+    }
+    loadProvider()
+  }, [company?.provider_id])
 
   // Load company data if editing
   useEffect(() => {
@@ -194,7 +214,7 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
       console.log('Form data being sent:', formData)
       
       // Clean up the data before sending
-      const cleanData = {
+      const cleanData: any = {
         name: formData.name,
         company_code: formData.company_code,
         trade_name: formData.trade_name,
@@ -215,6 +235,8 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
         responsible_role: formData.responsible_role,
         bns_company_id: formData.bns_company_id
       }
+
+      // Provider fields are managed in the provider screen, not here
       
       console.log('Clean data being sent:', cleanData)
       let savedCompany: Company
@@ -520,13 +542,13 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
             <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-pink-600 rounded-xl flex items-center justify-center shadow-lg shadow-purple-500/25">
               <DollarSign className="w-6 h-6 text-white" />
             </div>
-            <div>
-              <h3 className="text-xl font-bold text-gray-900">Configurações Financeiras</h3>
-              <p className="text-gray-600 text-sm">Parâmetros de adiantamento e taxas</p>
-            </div>
+          <div>
+            <h3 className="text-xl font-bold text-gray-900">Configurações Financeiras</h3>
+            <p className="text-gray-600 text-sm">Parâmetros de adiantamento e taxas</p>
           </div>
+        </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div>
               <Label htmlFor="advance_percentage" className="text-sm font-semibold text-gray-700 mb-2 block">
                 % Máximo de Adiantamento
@@ -638,7 +660,59 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
                 </p>
               )}
             </div>
+
           </div>
+        </div>
+
+        {/* Provider Information (Read-only) */}
+        <div className="bg-white/40 backdrop-blur-sm border border-white/20 rounded-2xl p-8 shadow-lg shadow-blue-500/5">
+          <div className="flex items-center gap-3 mb-8">
+            <div className="w-12 h-12 bg-gradient-to-br from-orange-500 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-orange-500/25">
+              <Handshake className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <h3 className="text-xl font-bold text-gray-900">Parceiro Associado</h3>
+              <p className="text-gray-600 text-sm">Parceiro responsável por esta empresa</p>
+            </div>
+          </div>
+          {company?.provider_id ? (
+            <>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div>
+                  <Label className="text-sm font-semibold text-gray-700 mb-2 block">
+                    Parceiro
+                  </Label>
+                  <div className="h-12 bg-white/60 border border-white/40 rounded-md flex items-center px-4 text-gray-700">
+                    {provider?.name || company.provider_id}
+                  </div>
+                </div>
+                {company.provider_commission_percentage !== undefined && (
+                  <div>
+                    <Label className="text-sm font-semibold text-gray-700 mb-2 block">
+                      Tarifa do Parceiro (%)
+                    </Label>
+                    <div className="relative">
+                      <Percent className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500" />
+                      <div className="h-12 bg-white/60 border border-white/40 rounded-md flex items-center pl-12 px-4 text-gray-700">
+                        {company.provider_commission_percentage}%
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+              <p className="text-xs text-gray-500 mt-4">
+                Para gerenciar a associação de parceiros, acesse a tela de detalhes do parceiro.
+              </p>
+            </>
+          ) : (
+            <div className="text-center py-6">
+              <Handshake className="w-12 h-12 mx-auto mb-3 text-gray-300" />
+              <p className="text-sm font-medium text-gray-700 mb-1">Nenhum parceiro associado</p>
+              <p className="text-xs text-gray-500">
+                Esta empresa não possui um parceiro associado. Para associar um parceiro, acesse a tela de detalhes do parceiro desejado.
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Responsible Person Section */}
