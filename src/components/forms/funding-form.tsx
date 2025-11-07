@@ -17,7 +17,9 @@ import {
   Hash,
   User,
   Briefcase,
-  Building
+  Building,
+  MapPin,
+  Calendar
 } from 'lucide-react'
 import { Funding } from '@/types'
 import { fundingsAPI } from '@/lib/client'
@@ -38,8 +40,16 @@ interface AssociatedCompany {
 }
 
 interface FormData {
-  name: string
-  code: string
+  name: string // Razão Social
+  trade_name: string // Nome fantasia
+  code: string // Código
+  cnpj: string // CNPJ
+  email: string // Email da empresa
+  phone: string // Telefone da empresa
+  address: string // Endereço
+  zip_code: string // CEP
+  city: string // Cidade
+  state: string // Estado
   advance_fee: number
   status: 'active' | 'inactive'
   responsible_name: string
@@ -49,10 +59,48 @@ interface FormData {
   bns_funding_id?: number
 }
 
+const BRAZILIAN_STATES = [
+  { value: 'AC', label: 'Acre' },
+  { value: 'AL', label: 'Alagoas' },
+  { value: 'AP', label: 'Amapá' },
+  { value: 'AM', label: 'Amazonas' },
+  { value: 'BA', label: 'Bahia' },
+  { value: 'CE', label: 'Ceará' },
+  { value: 'DF', label: 'Distrito Federal' },
+  { value: 'ES', label: 'Espírito Santo' },
+  { value: 'GO', label: 'Goiás' },
+  { value: 'MA', label: 'Maranhão' },
+  { value: 'MT', label: 'Mato Grosso' },
+  { value: 'MS', label: 'Mato Grosso do Sul' },
+  { value: 'MG', label: 'Minas Gerais' },
+  { value: 'PA', label: 'Pará' },
+  { value: 'PB', label: 'Paraíba' },
+  { value: 'PR', label: 'Paraná' },
+  { value: 'PE', label: 'Pernambuco' },
+  { value: 'PI', label: 'Piauí' },
+  { value: 'RJ', label: 'Rio de Janeiro' },
+  { value: 'RN', label: 'Rio Grande do Norte' },
+  { value: 'RS', label: 'Rio Grande do Sul' },
+  { value: 'RO', label: 'Rondônia' },
+  { value: 'RR', label: 'Roraima' },
+  { value: 'SC', label: 'Santa Catarina' },
+  { value: 'SP', label: 'São Paulo' },
+  { value: 'SE', label: 'Sergipe' },
+  { value: 'TO', label: 'Tocantins' }
+]
+
 export default function FundingForm({ funding, onSave, onCancel, loading }: FundingFormProps) {
   const [formData, setFormData] = useState<FormData>({
     name: '',
+    trade_name: '',
     code: '',
+    cnpj: '',
+    email: '',
+    phone: '',
+    address: '',
+    zip_code: '',
+    city: '',
+    state: '',
     advance_fee: 3.0,
     status: 'active',
     responsible_name: '',
@@ -81,7 +129,15 @@ export default function FundingForm({ funding, onSave, onCancel, loading }: Fund
       console.log('Loading funding data:', funding)
       setFormData({
         name: funding.name || '',
+        trade_name: funding.trade_name || '',
         code: (funding.code || '').toString().toUpperCase(),
+        cnpj: funding.cnpj || '',
+        email: funding.email || '',
+        phone: funding.phone || '',
+        address: funding.address || '',
+        zip_code: funding.zip_code || '',
+        city: funding.city || '',
+        state: funding.state || '',
         advance_fee: typeof funding.advance_fee === 'number' ? funding.advance_fee : 3.0,
         status: (funding.status as any) || 'active',
         responsible_name: funding.responsible_name || '',
@@ -139,14 +195,35 @@ export default function FundingForm({ funding, onSave, onCancel, loading }: Fund
     setIsSubmitting(true)
     
     try {
+      // Clean up the data before sending
+      const cleanData: any = {
+        name: formData.name,
+        trade_name: formData.trade_name || undefined,
+        code: formData.code,
+        cnpj: formData.cnpj || undefined,
+        email: formData.email || undefined,
+        phone: formData.phone || undefined,
+        address: formData.address || undefined,
+        zip_code: formData.zip_code || undefined,
+        city: formData.city || undefined,
+        state: formData.state || undefined,
+        advance_fee: formData.advance_fee,
+        status: formData.status,
+        responsible_name: formData.responsible_name,
+        responsible_role: formData.responsible_role,
+        responsible_email: formData.responsible_email,
+        responsible_phone: formData.responsible_phone,
+        bns_funding_id: formData.bns_funding_id
+      }
+
       let savedFunding: Funding
 
       if (funding) {
         // Edit existing funding
-        savedFunding = await fundingsAPI.update(funding.id, formData as any)
+        savedFunding = await fundingsAPI.update(funding.id, cleanData)
       } else {
         // Create new funding
-        savedFunding = await fundingsAPI.create(formData as any)
+        savedFunding = await fundingsAPI.create(cleanData)
       }
 
       onSave(savedFunding)
@@ -167,6 +244,12 @@ export default function FundingForm({ funding, onSave, onCancel, loading }: Fund
     }
   }
 
+  const formatCNPJ = (value: string) => {
+    const str = (value ?? '').toString()
+    const numbers = str.replace(/\D/g, '')
+    return numbers.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5')
+  }
+
   const formatPhone = (value: string) => {
     const str = (value ?? '').toString()
     const numbers = str.replace(/\D/g, '')
@@ -174,6 +257,12 @@ export default function FundingForm({ funding, onSave, onCancel, loading }: Fund
       return numbers.replace(/(\d{2})(\d{4})(\d{4})/, '($1) $2-$3')
     }
     return numbers.replace(/(\d{2})(\d{5})(\d{4})/, '($1) $2-$3')
+  }
+
+  const formatZipCode = (value: string) => {
+    const str = (value ?? '').toString()
+    const numbers = str.replace(/\D/g, '')
+    return numbers.replace(/(\d{5})(\d{3})/, '$1-$2')
   }
 
   const handleCodeChange = (value: string) => {
@@ -192,28 +281,28 @@ export default function FundingForm({ funding, onSave, onCancel, loading }: Fund
           </div>
         )}
 
-        {/* Basic Information Section */}
+        {/* Funding Information Section */}
         <div className="bg-white/40 backdrop-blur-sm border border-white/20 rounded-2xl p-8 shadow-lg shadow-blue-500/5">
           <div className="flex items-center gap-3 mb-8">
-            <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-purple-500/25">
-              <Wallet className="w-6 h-6 text-white" />
+            <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/25">
+              <Building className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h3 className="text-xl font-bold text-gray-900">Informações Básicas</h3>
+              <h3 className="text-xl font-bold text-gray-900">Informações do Funding</h3>
               <p className="text-gray-600 text-sm">Dados principais do funding</p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="lg:col-span-2">
+            <div>
               <Label htmlFor="name" className="text-sm font-semibold text-gray-700 mb-2 block">
-                Nome do Funding *
+                Razão Social *
               </Label>
               <Input
                 id="name"
                 value={formData.name ?? ''}
                 onChange={(e) => handleInputChange('name', e.target.value)}
-                placeholder="Digite o nome do funding"
+                placeholder="Razão Social"
                 className={`h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-400 ${errors.name ? 'border-red-300 focus:border-red-400' : ''}`}
               />
               {errors.name && (
@@ -248,6 +337,33 @@ export default function FundingForm({ funding, onSave, onCancel, loading }: Fund
             </div>
 
             <div>
+              <Label htmlFor="trade_name" className="text-sm font-semibold text-gray-700 mb-2 block">
+                Nome Fantasia
+              </Label>
+              <Input
+                id="trade_name"
+                value={formData.trade_name ?? ''}
+                onChange={(e) => handleInputChange('trade_name', e.target.value)}
+                placeholder="Nome Fantasia"
+                className="h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-400"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="cnpj" className="text-sm font-semibold text-gray-700 mb-2 block">
+                CNPJ
+              </Label>
+              <Input
+                id="cnpj"
+                value={formatCNPJ(formData.cnpj)}
+                onChange={(e) => handleInputChange('cnpj', e.target.value.replace(/\D/g, ''))}
+                placeholder="00.000.000/0000-00"
+                maxLength={18}
+                className="h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-400"
+              />
+            </div>
+
+            <div>
               <Label htmlFor="status" className="text-sm font-semibold text-gray-700 mb-2 block">
                 Status
               </Label>
@@ -258,6 +374,127 @@ export default function FundingForm({ funding, onSave, onCancel, loading }: Fund
                 <SelectContent>
                   <SelectItem value="active">Ativo</SelectItem>
                   <SelectItem value="inactive">Inativo</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label htmlFor="email" className="text-sm font-semibold text-gray-700 mb-2 block">
+                Email
+              </Label>
+              <div className="relative">
+                <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500" />
+                <Input
+                  id="email"
+                  type="email"
+                  value={formData.email ?? ''}
+                  onChange={(e) => handleInputChange('email', e.target.value)}
+                  placeholder="contato@funding.com"
+                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-500 ${errors.email ? 'border-red-300 focus:border-red-400' : ''}`}
+                />
+              </div>
+              {errors.email && (
+                <p className="text-red-600 text-xs mt-1 flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3" />
+                  {errors.email}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="phone" className="text-sm font-semibold text-gray-700 mb-2 block">
+                Telefone
+              </Label>
+              <div className="relative">
+                <Phone className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500" />
+                <Input
+                  id="phone"
+                  value={formatPhone(formData.phone)}
+                  onChange={(e) => {
+                    const value = e.target.value.replace(/\D/g, '')
+                    if (value.length <= 11) {
+                      handleInputChange('phone', value)
+                    }
+                  }}
+                  placeholder="(11) 99999-9999"
+                  maxLength={15}
+                  className="h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-500"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Address Section */}
+        <div className="bg-white/40 backdrop-blur-sm border border-white/20 rounded-2xl p-8 shadow-lg shadow-blue-500/5">
+          <div className="flex items-center gap-3 mb-8">
+            <div className="w-12 h-12 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-xl flex items-center justify-center shadow-lg shadow-emerald-500/25">
+              <MapPin className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <h3 className="text-xl font-bold text-gray-900">Endereço</h3>
+              <p className="text-gray-600 text-sm">Localização da empresa</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2">
+              <Label htmlFor="address" className="text-sm font-semibold text-gray-700 mb-2 block">
+                Endereço
+              </Label>
+              <Input
+                id="address"
+                value={formData.address ?? ''}
+                onChange={(e) => handleInputChange('address', e.target.value)}
+                placeholder="Rua, Avenida, número"
+                className="h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-500"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="zip_code" className="text-sm font-semibold text-gray-700 mb-2 block">
+                CEP
+              </Label>
+              <Input
+                id="zip_code"
+                value={formatZipCode(formData.zip_code)}
+                onChange={(e) => handleInputChange('zip_code', e.target.value.replace(/\D/g, ''))}
+                placeholder="00000-000"
+                maxLength={9}
+                className="h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-500"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="city" className="text-sm font-semibold text-gray-700 mb-2 block">
+                Cidade
+              </Label>
+              <Input
+                id="city"
+                value={formData.city ?? ''}
+                onChange={(e) => handleInputChange('city', e.target.value)}
+                placeholder="Nome da cidade"
+                className="h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-500"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="state" className="text-sm font-semibold text-gray-700 mb-2 block">
+                Estado
+              </Label>
+              <Select 
+                value={formData.state} 
+                onValueChange={(value) => handleInputChange('state', value)}
+              >
+                <SelectTrigger className="h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300">
+                  <SelectValue placeholder="Selecione o estado" />
+                </SelectTrigger>
+                <SelectContent>
+                  {BRAZILIAN_STATES.map((state) => (
+                    <SelectItem key={state.value} value={state.value}>
+                      {state.label}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>

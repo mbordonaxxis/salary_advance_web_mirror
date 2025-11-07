@@ -62,8 +62,16 @@ export interface Company {
 // Funding Types
 export interface Funding {
   id: string;
-  name: string;
-  code: string;
+  name: string; // Razão Social
+  trade_name?: string; // Nome fantasia
+  code: string; // Código
+  cnpj?: string; // CNPJ
+  email?: string; // Email da empresa
+  phone?: string; // Telefone da empresa
+  address?: string; // Endereço
+  zip_code?: string; // CEP
+  city?: string; // Cidade
+  state?: string; // Estado
   advance_fee: number;
   status: 'active' | 'inactive';
   responsible_name: string;
