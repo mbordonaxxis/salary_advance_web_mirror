@@ -50,6 +50,8 @@ interface FormData {
   responsible_phone: string
   responsible_role: string
   bns_company_id?: number
+  axxis_fee_percentage?: number
+  uses_telemed?: boolean
 }
 
 const BRAZILIAN_STATES = [
@@ -102,12 +104,18 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
     responsible_email: '',
     responsible_phone: '',
     responsible_role: '',
-    bns_company_id: undefined
+    bns_company_id: undefined,
+    axxis_fee_percentage: undefined,
+    uses_telemed: true
   })
 
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [provider, setProvider] = useState<ProviderResponseDTO | null>(null)
+  // Estados locais para valores de percentual como string (permite digitar decimais)
+  const [advancePercentageStr, setAdvancePercentageStr] = useState<string>('')
+  const [feePercentageStr, setFeePercentageStr] = useState<string>('')
+  const [axxisFeePercentageStr, setAxxisFeePercentageStr] = useState<string>('')
 
   // Load provider if company has provider_id
   useEffect(() => {
@@ -151,10 +159,21 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
         responsible_email: company.responsible_email || '',
         responsible_phone: company.responsible_phone || '',
         responsible_role: company.responsible_role || '',
-        bns_company_id: company.bns_company_id
+        bns_company_id: company.bns_company_id,
+        axxis_fee_percentage: company.axxis_fee_percentage,
+        uses_telemed: company.uses_telemed ?? true
       }
       console.log('New FormData state:', newFormData.state)
       setFormData(newFormData)
+      // Inicializar estados de string para os campos de percentual
+      setAdvancePercentageStr(newFormData.advance_percentage?.toString() ?? '')
+      setFeePercentageStr(newFormData.fee_percentage?.toString() ?? '')
+      setAxxisFeePercentageStr(newFormData.axxis_fee_percentage?.toString() ?? '')
+    } else {
+      // Inicializar valores padrão quando criando nova company
+      setAdvancePercentageStr('40')
+      setFeePercentageStr('2.5')
+      setAxxisFeePercentageStr('')
     }
   }, [company])
 
@@ -233,7 +252,9 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
         responsible_email: formData.responsible_email,
         responsible_phone: formData.responsible_phone,
         responsible_role: formData.responsible_role,
-        bns_company_id: formData.bns_company_id
+        bns_company_id: formData.bns_company_id,
+        axxis_fee_percentage: formData.axxis_fee_percentage,
+        uses_telemed: formData.uses_telemed
       }
 
       // Provider fields are managed in the provider screen, not here
@@ -259,7 +280,7 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
     }
   }
 
-  const handleInputChange = (field: keyof FormData, value: string | number) => {
+  const handleInputChange = (field: keyof FormData, value: string | number | boolean) => {
     // Convert empty string to undefined for optional fields
     const processedValue = (field === 'bns_company_id' && value === '') ? undefined : value
     setFormData(prev => ({ ...prev, [field]: processedValue }))
@@ -558,11 +579,33 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
               <Input
                 id="advance_percentage"
                 type="text"
-                value={formData.advance_percentage}
+                value={advancePercentageStr}
                 onChange={(e) => {
-                  const value = e.target.value.replace(/[^0-9.]/g, '')
-                  if (value === '' || (!isNaN(Number(value)) && Number(value) >= 0)) {
-                    handleInputChange('advance_percentage', value === '' ? 0 : Number(value))
+                  let value = e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.')
+                  // Permite apenas um ponto decimal
+                  const parts = value.split('.')
+                  if (parts.length > 2) {
+                    value = parts[0] + '.' + parts.slice(1).join('')
+                  }
+                  // Atualiza o estado de string (permite digitar decimais)
+                  if (value === '' || value === '.' || /^\d*\.?\d*$/.test(value)) {
+                    setAdvancePercentageStr(value)
+                    // Converte para número e atualiza formData
+                    if (value !== '' && value !== '.') {
+                      const numValue = parseFloat(value)
+                      if (!isNaN(numValue) && numValue >= 0) {
+                        handleInputChange('advance_percentage', numValue)
+                      }
+                    } else if (value === '') {
+                      handleInputChange('advance_percentage', 0)
+                    }
+                  }
+                }}
+                onBlur={() => {
+                  // Garante que o valor final seja um número válido
+                  if (advancePercentageStr === '' || advancePercentageStr === '.') {
+                    setAdvancePercentageStr('0')
+                    handleInputChange('advance_percentage', 0)
                   }
                 }}
                 placeholder="40.0"
@@ -586,11 +629,33 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
               <Input
                 id="fee_percentage"
                 type="text"
-                value={formData.fee_percentage}
+                value={feePercentageStr}
                 onChange={(e) => {
-                  const value = e.target.value.replace(/[^0-9.]/g, '')
-                  if (value === '' || (!isNaN(Number(value)) && Number(value) >= 0)) {
-                    handleInputChange('fee_percentage', value === '' ? 0 : Number(value))
+                  let value = e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.')
+                  // Permite apenas um ponto decimal
+                  const parts = value.split('.')
+                  if (parts.length > 2) {
+                    value = parts[0] + '.' + parts.slice(1).join('')
+                  }
+                  // Atualiza o estado de string (permite digitar decimais)
+                  if (value === '' || value === '.' || /^\d*\.?\d*$/.test(value)) {
+                    setFeePercentageStr(value)
+                    // Converte para número e atualiza formData
+                    if (value !== '' && value !== '.') {
+                      const numValue = parseFloat(value)
+                      if (!isNaN(numValue) && numValue >= 0) {
+                        handleInputChange('fee_percentage', numValue)
+                      }
+                    } else if (value === '') {
+                      handleInputChange('fee_percentage', 0)
+                    }
+                  }
+                }}
+                onBlur={() => {
+                  // Garante que o valor final seja um número válido
+                  if (feePercentageStr === '' || feePercentageStr === '.') {
+                    setFeePercentageStr('0')
+                    handleInputChange('fee_percentage', 0)
                   }
                 }}
                 placeholder="18.0"
@@ -657,6 +722,80 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
                 <p className="text-red-600 text-xs mt-1 flex items-center gap-1">
                   <AlertCircle className="w-3 h-3" />
                   {errors.payroll_day}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="axxis_fee_percentage" className="text-sm font-semibold text-gray-700 mb-2 block">
+                Tarifa Axxis Pay (%)
+              </Label>
+              <div className="relative">
+                <Percent className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500" />
+                <Input
+                  id="axxis_fee_percentage"
+                  type="text"
+                  value={axxisFeePercentageStr}
+                  onChange={(e) => {
+                    let value = e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.')
+                    // Permite apenas um ponto decimal
+                    const parts = value.split('.')
+                    if (parts.length > 2) {
+                      value = parts[0] + '.' + parts.slice(1).join('')
+                    }
+                    // Atualiza o estado de string (permite digitar decimais)
+                    if (value === '' || value === '.' || /^\d*\.?\d*$/.test(value)) {
+                      setAxxisFeePercentageStr(value)
+                      // Converte para número e atualiza formData
+                      if (value !== '' && value !== '.') {
+                        const numValue = parseFloat(value)
+                        if (!isNaN(numValue) && numValue >= 0) {
+                          handleInputChange('axxis_fee_percentage', numValue)
+                        }
+                      } else if (value === '') {
+                        setFormData(prev => ({ ...prev, axxis_fee_percentage: undefined }))
+                      }
+                    }
+                  }}
+                  onBlur={() => {
+                    // Limpa o campo se estiver vazio ou apenas com ponto
+                    if (axxisFeePercentageStr === '' || axxisFeePercentageStr === '.') {
+                      setAxxisFeePercentageStr('')
+                      setFormData(prev => ({ ...prev, axxis_fee_percentage: undefined }))
+                    }
+                  }}
+                  placeholder="2.5"
+                  className={`h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 transition-all duration-200 placeholder:text-gray-500 ${errors.axxis_fee_percentage ? 'border-red-300 focus:border-red-400' : ''}`}
+                />
+              </div>
+              {errors.axxis_fee_percentage && (
+                <p className="text-red-600 text-xs mt-1 flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3" />
+                  {errors.axxis_fee_percentage}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="uses_telemed" className="text-sm font-semibold text-gray-700 mb-2 block">
+                Utiliza Telemedicina
+              </Label>
+              <Select 
+                value={formData.uses_telemed ? 'true' : 'false'} 
+                onValueChange={(value) => handleInputChange('uses_telemed', value === 'true')}
+              >
+                <SelectTrigger className={`h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 ${errors.uses_telemed ? 'border-red-300 focus:border-red-400' : ''}`}>
+                  <SelectValue placeholder="Selecione" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="true">Sim</SelectItem>
+                  <SelectItem value="false">Não</SelectItem>
+                </SelectContent>
+              </Select>
+              {errors.uses_telemed && (
+                <p className="text-red-600 text-xs mt-1 flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3" />
+                  {errors.uses_telemed}
                 </p>
               )}
             </div>

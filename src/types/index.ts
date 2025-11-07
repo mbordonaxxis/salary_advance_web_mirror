@@ -53,6 +53,8 @@ export interface Company {
   bns_company_id?: number;
   provider_id?: string;
   provider_commission_percentage?: number;
+  axxis_fee_percentage?: number;
+  uses_telemed?: boolean;
   created_at: string;
   updated_at: string;
 }
