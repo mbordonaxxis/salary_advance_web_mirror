@@ -19,7 +19,8 @@ import {
   BarChart3,
   Upload,
   DollarSign,
-  Handshake
+  Handshake,
+  Settings
 } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth-store'
 import { useSidebar } from '@/stores/ui-store'
@@ -147,6 +148,13 @@ const menuItems: MenuItem[] = [
     href: '/reports',
     roles: ['ADMIN']
   },
+  {
+    id: 'settings',
+    label: 'Configurações',
+    icon: Settings,
+    href: '/settings',
+    roles: ['ADMIN']
+  },
   // Temporarily hidden
   /*
   {
@@ -154,13 +162,6 @@ const menuItems: MenuItem[] = [
     label: 'Alertas',
     icon: AlertTriangle,
     href: '/alerts',
-    roles: ['ADMIN', 'COMPANY', 'FUNDING']
-  },
-  {
-    id: 'settings',
-    label: 'Configurações',
-    icon: Settings,
-    href: '/settings',
     roles: ['ADMIN', 'COMPANY', 'FUNDING']
   }
   */
