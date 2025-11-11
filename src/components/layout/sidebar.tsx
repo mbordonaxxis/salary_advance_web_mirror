@@ -45,6 +45,13 @@ const menuItems: MenuItem[] = [
     roles: ['ADMIN', 'COMPANY', 'FUNDING', 'PROVIDER']
   },
   {
+    id: 'bank-account',
+    label: 'Conta / Extrato',
+    icon: Wallet,
+    href: '/bank-account',
+    roles: ['COMPANY', 'FUNDING', 'PROVIDER']
+  },
+  {
     id: 'companies',
     label: 'Empresas',
     icon: Building2,
@@ -73,10 +80,10 @@ const menuItems: MenuItem[] = [
     roles: ['COMPANY']
   },
   {
-    id: 'company-users',
-    label: 'Usuários',
-    icon: User,
-    href: '/company/users',
+    id: 'employees-upload',
+    label: 'Upload Funcionários (CSV)',
+    icon: Upload,
+    href: '/employees/upload',
     roles: ['COMPANY']
   },
   {
@@ -87,10 +94,10 @@ const menuItems: MenuItem[] = [
     roles: ['COMPANY']
   },
   {
-    id: 'employees-upload',
-    label: 'Upload Funcionários (CSV)',
-    icon: Upload,
-    href: '/employees/upload',
+    id: 'company-users',
+    label: 'Usuários',
+    icon: User,
+    href: '/company/users',
     roles: ['COMPANY']
   },
   {
@@ -98,7 +105,7 @@ const menuItems: MenuItem[] = [
     label: 'Adiantamentos',
     icon: DollarSign,
     href: '/advances',
-    roles: ['COMPANY', 'FUNDING']
+    roles: ['FUNDING']
   },
   {
     id: 'funding-companies',

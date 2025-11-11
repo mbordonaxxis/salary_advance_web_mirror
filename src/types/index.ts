@@ -163,6 +163,7 @@ export interface CNABFile {
   failed_records: number;
   created_at: string;
   processed_at?: string;
+  uploaded_by_user_name?: string;
   errors?: CNABError[];
 }
 
