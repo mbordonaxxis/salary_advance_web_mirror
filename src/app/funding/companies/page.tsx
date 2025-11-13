@@ -78,17 +78,17 @@ export default function FundingCompaniesPage() {
         const roi = totalAmount > 0 ? (totalReturn / totalAmount) * 100 : 0
         
         return {
-          id: company.company_id,
-          name: company.name,
-          cnpj: 'N/A', // Não disponível no endpoint atual
-          status: 'active', // Assumindo ativa
+        id: company.company_id,
+        name: company.name,
+        cnpj: 'N/A', // Não disponível no endpoint atual
+        status: 'active', // Assumindo ativa
           total_advances: company.advances || 0,
           total_amount: totalAmount,
           average_amount: company.avg_ticket || 0,
-          approval_rate: 85, // Valor estimado
+        approval_rate: 85, // Valor estimado
           last_advance_date: company.last_advance_date ? new Date(company.last_advance_date).toISOString().split('T')[0] : '',
           active_employees: company.active_employees || 0,
-          risk_score: Math.random() * 30 + 10, // Score aleatório entre 10-40
+        risk_score: Math.random() * 30 + 10, // Score aleatório entre 10-40
           monthly_volume: totalAmount,
           total_fees_generated: totalReturn,
           roi: roi

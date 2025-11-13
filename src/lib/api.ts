@@ -314,6 +314,9 @@ export const companiesAPI = {
   getAllFundingAssignments() {
     return http.get('/company-funding-assignments')
   },
+  createBnsAccount(companyId: string) {
+    return http.post<{ message: string }>(`/companies/${companyId}/create-bns-account`, {})
+  },
 }
 
 export const fundingsAPI = {
@@ -331,6 +334,9 @@ export const fundingsAPI = {
   },
   delete(fundingId: string) {
     return http.delete(`/fundings/${fundingId}`)
+  },
+  createBnsAccount(fundingId: string) {
+    return http.post<{ message: string }>(`/fundings/${fundingId}/create-bns-account`, {})
   },
 }
 
@@ -352,6 +358,9 @@ export const providersAPI = {
   },
   getCompanies(providerId: string) {
     return http.get(`/providers/${providerId}/companies`)
+  },
+  createBnsAccount(providerId: string) {
+    return http.post<{ message: string }>(`/providers/${providerId}/create-bns-account`, {})
   },
 }
 

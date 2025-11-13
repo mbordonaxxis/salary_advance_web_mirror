@@ -135,11 +135,34 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
     }
 
     try {
+      // Helper para converter string vazia em undefined
+      const emptyToUndefined = (value: string | undefined) => {
+        return value && value.trim() !== '' ? value : undefined
+      }
+      
       // Mapear os dados para o formato esperado pela API
-      const apiData = {
-        ...formData,
+      const apiData: any = {
+        name: formData.name,
+        email: formData.email,
+        phone: emptyToUndefined(formData.phone),
+        position: formData.position,
+        department: emptyToUndefined(formData.department),
         salary: formData.monthly_salary, // Mapear monthly_salary para salary
-        hire_date: formData.hire_date || new Date().toISOString().split('T')[0], // Garantir que hire_date não seja vazio
+        bank_code: emptyToUndefined(formData.bank_code),
+        bank_agency: emptyToUndefined(formData.bank_agency),
+        bank_account: emptyToUndefined(formData.bank_account),
+        bank_account_type: emptyToUndefined(formData.bank_account_type),
+        pix_key: emptyToUndefined(formData.pix_key),
+      }
+      
+      // Campos apenas para criação
+      if (!employee) {
+        apiData.cpf = formData.cpf.replace(/\D/g, '') // Remover formatação do CPF
+        apiData.birth_date = formData.birth_date || new Date().toISOString().split('T')[0]
+        apiData.hire_date = formData.hire_date || new Date().toISOString().split('T')[0]
+      } else {
+        // Para update, mapear employment_status para active
+        apiData.active = formData.employment_status === 'active'
       }
       
       await onSave(apiData)
@@ -274,7 +297,7 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
                 <div className="grid md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="birth_date" className="text-sm font-medium text-gray-700">
-                      Data de Nascimento
+                      Data de Nascimento *
                     </Label>
                     <div className="relative">
                       <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 w-4 h-4" />
@@ -422,7 +445,7 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
                   />
                 </div>
 
-                <div className="grid md:grid-cols-3 gap-4">
+                <div className="grid md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="bank_code" className="text-sm font-medium text-gray-700">
                       Código do Banco
@@ -445,6 +468,23 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
                     {errors.bank_code && <p className="text-red-500 text-xs mt-1">{errors.bank_code}</p>}
                   </div>
 
+                  <div className="space-y-2">
+                    <Label htmlFor="bank_account_type" className="text-sm font-medium text-gray-700">
+                      Tipo de Conta
+                    </Label>
+                    <Select value={formData.bank_account_type} onValueChange={(value) => handleInputChange('bank_account_type', value)}>
+                      <SelectTrigger className="bg-white/60 border-white/20 backdrop-blur-sm focus:bg-white/80 transition-all duration-200">
+                        <SelectValue placeholder="Tipo de conta" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="checking">Conta Corrente</SelectItem>
+                        <SelectItem value="savings">Conta Poupança</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="grid md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="bank_agency" className="text-sm font-medium text-gray-700">
                       Agência
