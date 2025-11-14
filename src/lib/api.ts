@@ -277,6 +277,9 @@ export const employeesAPI = {
   delete(companyId: string, employeeId: string) {
     return http.delete(`/companies/${companyId}/employees/${employeeId}`)
   },
+  syncConexa(companyId: string) {
+    return http.post<{ total_sent: number }>(`/companies/${companyId}/employees/sync-conexa`)
+  },
 }
 
 export const companiesAPI = {

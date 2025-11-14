@@ -9,9 +9,9 @@ import { CardContent, CardDescription, CardHeader, CardTitle } from '@/component
 import ConfirmationModal from '@/components/ui/confirmation-modal'
 import StatsCards from '@/components/ui/stats-cards'
 import { useAuthStore } from '@/stores/auth-store'
-import { employeesAPI } from '@/lib/api'
-import { EmployeeResponseDTO } from '@/types'
-import { Plus, Eye, Edit2, Trash2, Users, DollarSign, Mail, Phone, Calendar, RotateCw } from 'lucide-react'
+import { employeesAPI, companiesAPI } from '@/lib/api'
+import { EmployeeResponseDTO, Company } from '@/types'
+import { Plus, Eye, Edit2, Trash2, Users, DollarSign, Mail, Phone, Calendar, RotateCw, RefreshCw } from 'lucide-react'
 import { tokenManager } from '@/lib/api'
 
 interface DeleteModalState {
@@ -43,6 +43,8 @@ export default function EmployeesPage() {
   const [statsTotalEmployees, setStatsTotalEmployees] = useState(0)
   const [statsActiveEmployees, setStatsActiveEmployees] = useState(0)
   const [statsTotalPayrollAmount, setStatsTotalPayrollAmount] = useState(0)
+  const [company, setCompany] = useState<Company | null>(null)
+  const [syncModal, setSyncModal] = useState({ isOpen: false, loading: false })
 
   const companyId = user?.company_id || user?.tenant_id || ''
 
@@ -58,8 +60,20 @@ export default function EmployeesPage() {
   }, [companyId, page, pageSize])
 
   useEffect(() => {
-    if (companyId) loadStats()
+    if (companyId) {
+      loadStats()
+      loadCompany()
+    }
   }, [companyId])
+
+  const loadCompany = async () => {
+    try {
+      const companyData = await companiesAPI.get(companyId)
+      setCompany(companyData as Company)
+    } catch (error) {
+      console.error('Erro ao carregar dados da empresa:', error)
+    }
+  }
 
   const loadEmployees = async () => {
     setLoading(true)
@@ -170,6 +184,23 @@ export default function EmployeesPage() {
 
   const handleCloseDeleteModal = () => { if (!deleteModal.loading) setDeleteModal({ isOpen: false, employee: null, loading: false }) }
 
+  const handleSyncConexa = () => setSyncModal({ isOpen: true, loading: false })
+
+  const handleConfirmSyncConexa = async () => {
+    setSyncModal(prev => ({ ...prev, loading: true }))
+    try {
+      const result = await employeesAPI.syncConexa(companyId)
+      alert(`Sincronização concluída! ${result.total_sent} funcionário(s) enviado(s) para a Conexa.`)
+      setSyncModal({ isOpen: false, loading: false })
+      loadEmployees()
+    } catch (error: any) {
+      setSyncModal(prev => ({ ...prev, loading: false }))
+      alert('Erro ao sincronizar com Conexa: ' + (error.message || 'Erro desconhecido'))
+    }
+  }
+
+  const handleCloseSyncModal = () => { if (!syncModal.loading) setSyncModal({ isOpen: false, loading: false }) }
+
   const getStatusBadge = (status: string) => {
     const statusConfig = { active: { label: 'Ativo', className: 'bg-green-100 text-green-800 border-green-200' }, inactive: { label: 'Inativo', className: 'bg-yellow-100 text-yellow-800 border-yellow-200' }, terminated: { label: 'Desligado', className: 'bg-red-100 text-red-800 border-red-200' } }
     const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.active
@@ -235,6 +266,18 @@ export default function EmployeesPage() {
                   <RotateCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
                   Atualizar
                 </Button>
+                
+                {company?.uses_telemed && (
+                  <Button
+                    variant="outline"
+                    onClick={handleSyncConexa}
+                    disabled={syncModal.loading}
+                    className="border-green-200 hover:border-green-300 hover:bg-green-50 text-green-700 h-10 px-4"
+                  >
+                    <RefreshCw className={`w-4 h-4 mr-2 ${syncModal.loading ? 'animate-spin' : ''}`} />
+                    Sincronizar Conexa
+                  </Button>
+                )}
                 
                 <Button
                   onClick={() => router.push('/employees/new')}
@@ -489,6 +532,19 @@ export default function EmployeesPage() {
         cancelText="Cancelar"
         variant="danger"
         loading={deleteModal.loading}
+      />
+
+      {/* Sync Conexa Confirmation Modal */}
+      <ConfirmationModal
+        isOpen={syncModal.isOpen}
+        onClose={handleCloseSyncModal}
+        onConfirm={handleConfirmSyncConexa}
+        title="Sincronizar com Conexa"
+        description="Tem certeza que deseja sincronizar todos os funcionários ativos com a Conexa? Todos os funcionários ativos que ainda não têm ID da Conexa serão enviados para cadastro."
+        confirmText="Sincronizar"
+        cancelText="Cancelar"
+        variant="default"
+        loading={syncModal.loading}
       />
     </MainLayout>
   )

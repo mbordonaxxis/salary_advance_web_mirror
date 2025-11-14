@@ -117,6 +117,7 @@ export interface Employee {
   bank_code?: string;
   bank_account_type?: string;
   company_id: string;
+  conexa_patient_id?: string;
   created_at: string;
   updated_at: string;
 }
@@ -626,6 +627,7 @@ export interface EmployeeResponseDTO {
   registration_number?: string
   pix_key?: string
   bns_user_id?: number
+  conexa_patient_id?: string
   deleted_at?: string
   onz_client_id_masked?: string
   onz_client_secret_masked?: string
