@@ -59,9 +59,10 @@ export default function CompanyDetailsPage() {
         try {
           const providerResponse: any = await providersAPI.get(company.provider_id)
           provider = providerResponse?.data || providerResponse
-        } catch (err) {
+        } catch (err: any) {
           console.error('Erro ao carregar provider:', err)
-          // Continue without provider info
+          // Continue without provider info - não bloquear a página por causa disso
+          // Se for erro 404 ou 500, apenas logar e continuar
         }
       }
       

@@ -34,10 +34,19 @@ export default function CompanyFundingViewer({ companyId }: CompanyFundingViewer
     try {
       setLoading(true)
       const assignmentsData = await companiesAPI.getFundingAssignments(companyId)
-      setAssignments(Array.isArray(assignmentsData) ? assignmentsData : [])
-    } catch (error) {
-      console.error('Erro ao carregar dados:', error)
-      toast.error('Erro ao carregar dados dos fundings')
+      // Handle different response formats
+      const data = Array.isArray(assignmentsData) 
+        ? assignmentsData 
+        : (assignmentsData?.data || assignmentsData?.items || [])
+      setAssignments(data)
+    } catch (error: any) {
+      console.error('Erro ao carregar dados dos fundings:', error)
+      // Não mostrar toast para não poluir a UI - apenas logar
+      // Se for 404 ou empresa sem fundings, é normal
+      if (error?.message && !error.message.includes('404')) {
+        toast.error('Erro ao carregar dados dos fundings')
+      }
+      setAssignments([]) // Garantir que fica vazio em caso de erro
     } finally {
       setLoading(false)
     }
