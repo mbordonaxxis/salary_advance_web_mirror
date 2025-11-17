@@ -33,7 +33,7 @@ export default function CompanyFundingViewer({ companyId }: CompanyFundingViewer
   const loadData = async () => {
     try {
       setLoading(true)
-      const assignmentsData = await companiesAPI.getFundingAssignments(companyId)
+      const assignmentsData: any = await companiesAPI.getFundingAssignments(companyId)
       // Handle different response formats
       const data = Array.isArray(assignmentsData) 
         ? assignmentsData 
