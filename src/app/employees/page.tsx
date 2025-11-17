@@ -543,7 +543,7 @@ export default function EmployeesPage() {
         description="Tem certeza que deseja sincronizar todos os funcionários ativos com a Conexa? Todos os funcionários ativos que ainda não têm ID da Conexa serão enviados para cadastro."
         confirmText="Sincronizar"
         cancelText="Cancelar"
-        variant="default"
+        variant="info"
         loading={syncModal.loading}
       />
     </MainLayout>
