@@ -318,6 +318,9 @@ export const companiesAPI = {
   async delete(companyId: string) {
     return mockAPI.delete(`/companies/${companyId}`)
   },
+  async createBnsAccount(companyId: string) {
+    return mockAPI.post(`/companies/${companyId}/create-bns-account`, {}) as any
+  },
 }
 
 export const advancesAPI = {
@@ -381,6 +384,9 @@ export const fundingsAPI = {
   async delete(fundingId: string) {
     return mockAPI.delete(`/fundings/${fundingId}`)
   },
+  async createBnsAccount(fundingId: string) {
+    return mockAPI.post(`/fundings/${fundingId}/create-bns-account`, {}) as any
+  },
 }
 
 export const dashboardAPI = {
@@ -435,6 +441,7 @@ export const providersAPI = {
   update: (providerId: string, data: any) => ({ id: providerId, ...data } as any),
   delete: (providerId: string) => ({ success: true }),
   getCompanies: (providerId: string) => ({ data: [], total: 0 }),
+  createBnsAccount: (providerId: string) => ({ message: 'Solicitação de criação de conta BNS enviada com sucesso!' } as any),
 }
 
 export const providerUsersAPI = {
