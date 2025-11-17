@@ -75,6 +75,19 @@ export default function LoginPage() {
     if (error) setError(null)
   }
 
+  const handleForgotPassword = (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    if (!isLoading) {
+      try {
+        router.push('/forgot-password')
+      } catch (error) {
+        // Fallback caso router não funcione
+        window.location.href = '/forgot-password'
+      }
+    }
+  }
+
   return (
     <div className="min-h-screen flex">
       {/* Left Side - Branding */}
@@ -209,7 +222,10 @@ export default function LoginPage() {
               </div>
               <button
                 type="button"
-                className="text-sm text-blue-600 hover:text-blue-500 transition-colors"
+                onClick={handleForgotPassword}
+                onMouseEnter={(e) => e.currentTarget.style.cursor = 'pointer'}
+                onMouseLeave={(e) => e.currentTarget.style.cursor = 'pointer'}
+                className="text-sm text-blue-600 hover:text-blue-500 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 underline"
                 disabled={isLoading}
               >
                 Esqueceu a senha?

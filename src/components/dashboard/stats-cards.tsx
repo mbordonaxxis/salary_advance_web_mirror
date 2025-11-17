@@ -33,10 +33,7 @@ interface AdminStatsProps {
 interface CompanyStatsProps {
   active_employees?: number
   payroll_amount?: number
-  advances_month?: number
-  amount_month?: number
-  total_fees?: number
-  pending_approvals?: number
+  folha_pagamento_total?: number
 }
 
 interface FundingStatsProps {
@@ -71,12 +68,8 @@ export default function StatsCards({
     switch (role) {
       case 'COMPANY':
         return [
-          { title: 'Adiantamentos do Mês', value: String(company?.advances_month ?? '—'), icon: CheckCircle, bgColor: 'from-emerald-500 to-green-600' },
-          { title: 'Valor no Mês', value: formatMoney(company?.amount_month), icon: DollarSign, bgColor: 'from-green-500 to-emerald-600' },
           { title: 'Funcionários Ativos', value: String(company?.active_employees ?? '—'), icon: Users, bgColor: 'from-blue-500 to-indigo-600' },
-          { title: 'Folha (mês)', value: formatMoney(company?.payroll_amount), icon: Wallet, bgColor: 'from-purple-500 to-pink-600' },
-          { title: 'Tarifas Totais', value: formatMoney(company?.total_fees), icon: CreditCard, bgColor: 'from-orange-500 to-red-600' },
-          { title: 'Pendências de Aprovação', value: String(company?.pending_approvals ?? '—'), icon: FileText, bgColor: 'from-cyan-500 to-blue-600' },
+          { title: 'Folha de Pagamento Total', value: formatMoney(company?.folha_pagamento_total ?? company?.payroll_amount), icon: Wallet, bgColor: 'from-green-500 to-emerald-600' },
         ]
       case 'ADMIN':
         return [

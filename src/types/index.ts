@@ -50,9 +50,14 @@ export interface Company {
   responsible_email: string;
   responsible_phone: string;
   responsible_role: string;
-  bns_company_id?: number;
+  bns_company_id?: string;
   provider_id?: string;
   provider_commission_percentage?: number;
+  axxis_fee_percentage?: number;
+  uses_telemed?: boolean;
+  foundation_date?: string;
+  legal_nature?: string;
+  business_activity?: string;
   created_at: string;
   updated_at: string;
 }
@@ -60,8 +65,16 @@ export interface Company {
 // Funding Types
 export interface Funding {
   id: string;
-  name: string;
-  code: string;
+  name: string; // Razão Social
+  trade_name?: string; // Nome fantasia
+  code: string; // Código
+  cnpj?: string; // CNPJ
+  email?: string; // Email da empresa
+  phone?: string; // Telefone da empresa
+  address?: string; // Endereço
+  zip_code?: string; // CEP
+  city?: string; // Cidade
+  state?: string; // Estado
   advance_fee: number;
   status: 'active' | 'inactive';
   responsible_name: string;
@@ -71,7 +84,10 @@ export interface Funding {
   associated_companies?: AssociatedCompany[];
   created_at: string;
   updated_at: string;
-  bns_funding_id?: number;
+  bns_funding_id?: string;
+  foundation_date?: string;
+  legal_nature?: string;
+  business_activity?: string;
 }
 
 export interface AssociatedCompany {
@@ -101,6 +117,7 @@ export interface Employee {
   bank_code?: string;
   bank_account_type?: string;
   company_id: string;
+  conexa_patient_id?: string;
   created_at: string;
   updated_at: string;
 }
@@ -153,6 +170,7 @@ export interface CNABFile {
   failed_records: number;
   created_at: string;
   processed_at?: string;
+  uploaded_by_user_name?: string;
   errors?: CNABError[];
 }
 
@@ -482,7 +500,7 @@ export interface CompanyResponseDTO {
   tenant_id: string
   company_code?: string
   trade_name?: string
-  bns_company_id?: number
+  bns_company_id?: string
   onz_account_id?: string
   provider_id?: string
   provider_commission_percentage?: number
@@ -609,6 +627,7 @@ export interface EmployeeResponseDTO {
   registration_number?: string
   pix_key?: string
   bns_user_id?: number
+  conexa_patient_id?: string
   deleted_at?: string
   onz_client_id_masked?: string
   onz_client_secret_masked?: string
@@ -679,7 +698,10 @@ export interface Provider {
   agency?: string
   account?: string
   account_type?: string
-  bns_provider_id?: number
+  bns_provider_id?: string
+  foundation_date?: string
+  legal_nature?: string
+  business_activity?: string
   status: 'active' | 'inactive'
   responsible_name?: string
   responsible_role?: string
@@ -706,6 +728,9 @@ export interface ProviderResponseDTO {
   account?: string
   account_type?: string
   bns_provider_id?: string
+  foundation_date?: string
+  legal_nature?: string
+  business_activity?: string
   status: string
   responsible_name?: string
   responsible_role?: string
@@ -738,7 +763,10 @@ export interface CreateProviderRequest {
   agency?: string
   account?: string
   account_type?: string
-  bns_provider_id?: number
+  bns_provider_id?: string
+  foundation_date?: string
+  legal_nature?: string
+  business_activity?: string
   responsible_name?: string
   responsible_role?: string
   responsible_email?: string

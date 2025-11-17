@@ -72,17 +72,21 @@ export default function CNABUploadPage() {
         if (v === 'pending') return 'processing'
         return v || 'uploaded'
       }
-      const mapped = (raw as any[]).map((f: any) => ({
-        id: f.id ?? f.ID ?? '',
-        filename: f.filename ?? f.Filename ?? '',
-        status: mapStatus(f.status ?? f.Status ?? ''),
-        total_records: f.RecordCount ?? f.record_count ?? f.total_records ?? 0,
-        processed_records: f.processed_records ?? f.ProcessedRecords ?? 0,
-        failed_records: f.failed_records ?? f.FailedRecords ?? 0,
-        created_at: f.created_at ?? f.uploaded_at ?? f.UploadedAt ?? f.CreatedAt ?? null,
-        processed_at: f.processed_at ?? f.ProcessedAt ?? null,
-        operation_type: (f.operation_type ?? f.OperationType ?? 'payroll') === 'salary' ? 'payroll' : (f.operation_type ?? f.OperationType ?? 'payroll'),
-      })) as CNABFile[]
+      const mapped = (raw as any[]).map((f: any) => {
+        const uploadedByUserName = f.uploaded_by_user_name ?? f.UploadedByUserName
+        return {
+          id: f.id ?? f.ID ?? '',
+          filename: f.filename ?? f.Filename ?? '',
+          status: mapStatus(f.status ?? f.Status ?? ''),
+          total_records: f.RecordCount ?? f.record_count ?? f.total_records ?? 0,
+          processed_records: f.processed_records ?? f.ProcessedRecords ?? 0,
+          failed_records: f.failed_records ?? f.FailedRecords ?? 0,
+          created_at: f.created_at ?? f.uploaded_at ?? f.UploadedAt ?? f.CreatedAt ?? null,
+          processed_at: f.processed_at ?? f.ProcessedAt ?? null,
+          uploaded_by_user_name: uploadedByUserName && uploadedByUserName.trim() !== '' ? uploadedByUserName : null,
+          operation_type: (f.operation_type ?? f.OperationType ?? 'payroll') === 'salary' ? 'payroll' : (f.operation_type ?? f.OperationType ?? 'payroll'),
+        }
+      }) as CNABFile[]
       setFiles(mapped)
       setTotal(response?.total ?? mapped.length)
     } catch (error) {
@@ -528,6 +532,9 @@ export default function CNABUploadPage() {
                             Registros
                           </th>
                           <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Enviado por
+                          </th>
+                          <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                             Data
                           </th>
                           <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">
@@ -568,6 +575,11 @@ export default function CNABUploadPage() {
                                   Processados: {file.processed_records || 0}
                                   {file.failed_records > 0 && ` | Falhas: ${file.failed_records}`}
                                 </div>
+                              </div>
+                            </td>
+                            <td className="px-6 py-5 whitespace-nowrap">
+                              <div className="text-sm text-gray-900">
+                                {file.uploaded_by_user_name && file.uploaded_by_user_name.trim() !== '' ? file.uploaded_by_user_name : '-'}
                               </div>
                             </td>
                             <td className="px-6 py-5 whitespace-nowrap">

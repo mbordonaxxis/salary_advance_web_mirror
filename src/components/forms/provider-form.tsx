@@ -18,10 +18,12 @@ import {
   Hash,
   Code,
   Building2,
-  CreditCard
+  CreditCard,
+  FileText
 } from 'lucide-react'
 import { Provider } from '@/types'
 import { providersAPI } from '@/lib/client'
+import { toast } from 'react-hot-toast'
 
 interface ProviderFormProps {
   provider?: Provider | null
@@ -45,12 +47,16 @@ interface FormData {
   agency: string
   account: string
   account_type: string
-  bns_provider_id?: number
+  bns_provider_id?: string
   status: 'active' | 'inactive'
   responsible_name: string
   responsible_role: string
   responsible_email: string
   responsible_phone: string
+  create_bns_account?: boolean
+  foundation_date?: string
+  legal_nature?: string
+  business_activity?: string
 }
 
 const BRAZILIAN_STATES = [
@@ -104,11 +110,16 @@ export default function ProviderForm({ provider, onSave, onCancel, loading }: Pr
     responsible_name: '',
     responsible_role: '',
     responsible_email: '',
-    responsible_phone: ''
+    responsible_phone: '',
+    create_bns_account: false,
+    foundation_date: undefined,
+    legal_nature: undefined,
+    business_activity: undefined
   })
 
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isCreatingBnsAccount, setIsCreatingBnsAccount] = useState(false)
 
   // Load provider data if editing
   useEffect(() => {
@@ -129,12 +140,15 @@ export default function ProviderForm({ provider, onSave, onCancel, loading }: Pr
         agency: provider.agency || '',
         account: provider.account || '',
         account_type: provider.account_type || '',
-        bns_provider_id: provider.bns_provider_id !== undefined && provider.bns_provider_id !== null ? Number(provider.bns_provider_id) : undefined,
+        bns_provider_id: provider.bns_provider_id || undefined,
         status: provider.status || 'active',
         responsible_name: provider.responsible_name || '',
         responsible_role: provider.responsible_role || '',
         responsible_email: provider.responsible_email || '',
-        responsible_phone: provider.responsible_phone || ''
+        responsible_phone: provider.responsible_phone || '',
+        foundation_date: provider.foundation_date || undefined,
+        legal_nature: provider.legal_nature || undefined,
+        business_activity: provider.business_activity || undefined
       })
       setErrors({})
     }
@@ -195,12 +209,16 @@ export default function ProviderForm({ provider, onSave, onCancel, loading }: Pr
         agency: formData.agency || undefined,
         account: formData.account || undefined,
         account_type: formData.account_type || undefined,
-        bns_provider_id: formData.bns_provider_id !== undefined && formData.bns_provider_id !== null ? String(formData.bns_provider_id) : undefined,
+        bns_provider_id: formData.bns_provider_id !== undefined && formData.bns_provider_id !== null ? formData.bns_provider_id : undefined,
         status: formData.status,
         responsible_name: formData.responsible_name || undefined,
         responsible_role: formData.responsible_role || undefined,
         responsible_email: formData.responsible_email || undefined,
-        responsible_phone: formData.responsible_phone || undefined
+        responsible_phone: formData.responsible_phone || undefined,
+        create_bns_account: !provider ? formData.create_bns_account : undefined,
+        foundation_date: formData.foundation_date || undefined,
+        legal_nature: formData.legal_nature || undefined,
+        business_activity: formData.business_activity || undefined
       }
       
       let savedProvider: Provider
@@ -219,11 +237,33 @@ export default function ProviderForm({ provider, onSave, onCancel, loading }: Pr
     }
   }
 
-  const handleInputChange = (field: keyof FormData, value: string | number) => {
+  const handleInputChange = (field: keyof FormData, value: string | number | boolean) => {
     const processedValue = (field === 'bns_provider_id' && value === '') ? undefined : value
     setFormData(prev => ({ ...prev, [field]: processedValue }))
     if (errors[field]) {
       setErrors(prev => ({ ...prev, [field]: '' }))
+    }
+  }
+
+  const handleCreateBnsAccount = async () => {
+    if (!provider?.id) {
+      toast.error('Provider não encontrado')
+      return
+    }
+
+    setIsCreatingBnsAccount(true)
+    try {
+      await providersAPI.createBnsAccount(provider.id)
+      toast.success('Solicitação de criação de conta BNS enviada com sucesso!')
+      // Recarregar o provider para atualizar o BNS ID
+      const updatedProvider = await providersAPI.get(provider.id)
+      if (updatedProvider) {
+        onSave(updatedProvider)
+      }
+    } catch (error: any) {
+      toast.error(error.message || 'Erro ao criar conta BNS')
+    } finally {
+      setIsCreatingBnsAccount(false)
     }
   }
 
@@ -478,6 +518,80 @@ export default function ProviderForm({ provider, onSave, onCancel, loading }: Pr
           </div>
         </div>
 
+        {/* Legal Entity Data Section */}
+        <div className="bg-white/40 backdrop-blur-sm border border-white/20 rounded-2xl p-8 shadow-lg shadow-orange-500/5">
+          <h3 className="text-xl font-bold text-gray-900 mb-6 flex items-center gap-2">
+            <FileText className="w-5 h-5 text-orange-600" />
+            Dados Jurídicos
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div>
+              <Label htmlFor="foundation_date" className="text-sm font-semibold text-gray-700 mb-2 block">
+                Data de Fundação
+              </Label>
+              <Input
+                id="foundation_date"
+                type="date"
+                value={formData.foundation_date || ''}
+                onChange={(e) => handleInputChange('foundation_date', e.target.value)}
+                className="h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-orange-300 transition-all duration-200"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="legal_nature" className="text-sm font-semibold text-gray-700 mb-2 block">
+                Natureza Jurídica
+              </Label>
+              <Select 
+                value={formData.legal_nature || ''} 
+                onValueChange={(value) => handleInputChange('legal_nature', value)}
+              >
+                <SelectTrigger className="h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-orange-300">
+                  <SelectValue placeholder="Selecione a natureza jurídica" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="EIRELI">EIRELI</SelectItem>
+                  <SelectItem value="LTDA">LTDA</SelectItem>
+                  <SelectItem value="SA">SA</SelectItem>
+                  <SelectItem value="ME">ME</SelectItem>
+                  <SelectItem value="EPP">EPP</SelectItem>
+                  <SelectItem value="COOPERATIVA">COOPERATIVA</SelectItem>
+                  <SelectItem value="ASSOCIACAO">ASSOCIAÇÃO</SelectItem>
+                  <SelectItem value="FUNDACAO">FUNDAÇÃO</SelectItem>
+                  <SelectItem value="OUTRO">OUTRO</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label htmlFor="business_activity" className="text-sm font-semibold text-gray-700 mb-2 block">
+                Ramo de Atividade
+              </Label>
+              <Select 
+                value={formData.business_activity || ''} 
+                onValueChange={(value) => handleInputChange('business_activity', value)}
+              >
+                <SelectTrigger className="h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-orange-300">
+                  <SelectValue placeholder="Selecione o ramo de atividade" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="COMERCIO">COMÉRCIO</SelectItem>
+                  <SelectItem value="INDUSTRIA">INDÚSTRIA</SelectItem>
+                  <SelectItem value="SERVICOS">SERVIÇOS</SelectItem>
+                  <SelectItem value="TECNOLOGIA">TECNOLOGIA</SelectItem>
+                  <SelectItem value="SAUDE">SAÚDE</SelectItem>
+                  <SelectItem value="EDUCACAO">EDUCAÇÃO</SelectItem>
+                  <SelectItem value="FINANCEIRO">FINANCEIRO</SelectItem>
+                  <SelectItem value="CONSTRUCAO">CONSTRUÇÃO</SelectItem>
+                  <SelectItem value="TRANSPORTE">TRANSPORTE</SelectItem>
+                  <SelectItem value="AGRICULTURA">AGRICULTURA</SelectItem>
+                  <SelectItem value="OUTRO">OUTRO</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </div>
+
         {/* Bank Information Section */}
         <div className="bg-white/40 backdrop-blur-sm border border-white/20 rounded-2xl p-8 shadow-lg shadow-orange-500/5">
           <div className="flex items-center gap-3 mb-8">
@@ -570,9 +684,7 @@ export default function ProviderForm({ provider, onSave, onCancel, loading }: Pr
                   value={formData.bns_provider_id || ''}
                   onChange={(e) => {
                     const value = e.target.value.replace(/[^0-9]/g, '')
-                    if (value === '' || !isNaN(Number(value))) {
-                      handleInputChange('bns_provider_id', value === '' ? '' : Number(value))
-                    }
+                    handleInputChange('bns_provider_id', value)
                   }}
                   placeholder="1001"
                   className="h-12 pl-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-orange-300 transition-all duration-200 placeholder:text-gray-500"
@@ -667,6 +779,57 @@ export default function ProviderForm({ provider, onSave, onCancel, loading }: Pr
             </div>
           </div>
         </div>
+
+        {/* BNS Account Section - Only show when editing and BNS account not created */}
+        {provider && !provider.bns_provider_id && (
+          <div className="bg-yellow-50/80 backdrop-blur-sm border border-yellow-200/60 rounded-2xl p-6 shadow-lg shadow-yellow-500/5">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-lg font-semibold text-gray-900 mb-1">Conta BNS</h3>
+                <p className="text-sm text-gray-600">Este parceiro ainda não possui conta BNS criada.</p>
+              </div>
+              <Button
+                type="button"
+                onClick={handleCreateBnsAccount}
+                disabled={isCreatingBnsAccount}
+                className="min-w-[180px] h-12 bg-gradient-to-r from-yellow-600 to-orange-600 hover:from-yellow-700 hover:to-orange-700 text-white shadow-lg shadow-yellow-500/25 transition-all duration-200"
+              >
+                {isCreatingBnsAccount ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
+                    Criando...
+                  </>
+                ) : (
+                  <>
+                    <Hash className="w-4 h-4 mr-2" />
+                    Criar Conta BNS
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* Create BNS Account Checkbox - Only show when creating */}
+        {!provider && (
+          <div className="bg-white/40 backdrop-blur-sm border border-white/20 rounded-2xl p-6 shadow-lg shadow-orange-500/5">
+            <div className="flex items-center gap-3">
+              <input
+                type="checkbox"
+                id="create_bns_account"
+                checked={formData.create_bns_account || false}
+                onChange={(e) => handleInputChange('create_bns_account', e.target.checked)}
+                className="w-5 h-5 text-orange-600 border-gray-300 rounded focus:ring-orange-500 focus:ring-2"
+              />
+              <Label htmlFor="create_bns_account" className="text-sm font-medium text-gray-700 cursor-pointer">
+                Criar conta no BNS
+              </Label>
+            </div>
+            <p className="text-xs text-gray-500 mt-2 ml-8">
+              Se marcado, uma solicitação será enviada para criar a conta BNS automaticamente após o cadastro.
+            </p>
+          </div>
+        )}
 
         {/* Action Buttons */}
         <div className="bg-white/40 backdrop-blur-sm border border-white/20 rounded-2xl p-6 shadow-lg shadow-orange-500/5">

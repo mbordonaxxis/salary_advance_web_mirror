@@ -46,7 +46,7 @@ export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
 
   // Rotas públicas que não precisam de autenticação
-  const publicRoutes = ['/login', '/api']
+  const publicRoutes = ['/login', '/forgot-password', '/reset-password', '/api']
   const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route))
 
   // Se for rota pública, permitir acesso

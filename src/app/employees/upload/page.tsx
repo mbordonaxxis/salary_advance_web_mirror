@@ -29,6 +29,7 @@ interface EmployeesImportFile {
   failed_records: number
   created_at: string
   processed_at?: string
+  uploaded_by_user_name?: string
   // Novos campos do backend
   total_records_backend?: number
   processed_records_backend?: number
@@ -62,6 +63,7 @@ export default function EmployeesCSVUploadPage() {
         failed_records: f.failed_records ?? f.FailedRecords ?? 0,
         created_at: f.created_at ?? f.uploaded_at ?? f.UploadedAt ?? f.CreatedAt ?? null,
         processed_at: f.processed_at ?? f.ProcessedAt ?? null,
+        uploaded_by_user_name: f.uploaded_by_user_name ?? f.UploadedByUserName ?? null,
         // Novos campos do backend
         total_records_backend: f.total_records ?? f.TotalRecords ?? 0,
         processed_records_backend: f.processed_records ?? f.ProcessedRecords ?? 0,
@@ -365,6 +367,9 @@ export default function EmployeesCSVUploadPage() {
                             Registros
                           </th>
                           <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Enviado por
+                          </th>
+                          <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                             Data
                           </th>
                           <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">
@@ -402,6 +407,11 @@ export default function EmployeesCSVUploadPage() {
                                     {f.failed_records > 0 && ` | Falhas: ${f.failed_records}`}
                                   </div>
                                 )}
+                              </div>
+                            </td>
+                            <td className="px-6 py-5 whitespace-nowrap">
+                              <div className="text-sm text-gray-900">
+                                {f.uploaded_by_user_name || '-'}
                               </div>
                             </td>
                             <td className="px-6 py-5 whitespace-nowrap">
