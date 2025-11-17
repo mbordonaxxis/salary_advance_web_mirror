@@ -97,9 +97,9 @@ export default function AdvanceTimeline({
   const getStepDate = (status: AdvanceStatus) => {
     switch (status) {
       case 'solicitado': return requestedAt
-      case 'processando': return paidAt
-      case 'pago': return settledAt
-      case 'liquidado': return null // No specific date for liquidado
+      case 'processando': return paidAt || null
+      case 'pago': return paidAt || null
+      case 'liquidado': return settledAt || null
       case 'falha': return failedAt
       default: return null
     }

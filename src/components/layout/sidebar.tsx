@@ -19,7 +19,8 @@ import {
   BarChart3,
   Upload,
   DollarSign,
-  Handshake
+  Handshake,
+  Settings
 } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth-store'
 import { useSidebar } from '@/stores/ui-store'
@@ -42,6 +43,13 @@ const menuItems: MenuItem[] = [
     icon: LayoutDashboard,
     href: '/dashboard',
     roles: ['ADMIN', 'COMPANY', 'FUNDING', 'PROVIDER']
+  },
+  {
+    id: 'bank-account',
+    label: 'Conta / Extrato',
+    icon: Wallet,
+    href: '/bank-account',
+    roles: ['COMPANY', 'FUNDING', 'PROVIDER']
   },
   {
     id: 'companies',
@@ -72,10 +80,10 @@ const menuItems: MenuItem[] = [
     roles: ['COMPANY']
   },
   {
-    id: 'company-users',
-    label: 'Usuários',
-    icon: User,
-    href: '/company/users',
+    id: 'employees-upload',
+    label: 'Upload Funcionários (CSV)',
+    icon: Upload,
+    href: '/employees/upload',
     roles: ['COMPANY']
   },
   {
@@ -86,10 +94,10 @@ const menuItems: MenuItem[] = [
     roles: ['COMPANY']
   },
   {
-    id: 'employees-upload',
-    label: 'Upload Funcionários (CSV)',
-    icon: Upload,
-    href: '/employees/upload',
+    id: 'company-users',
+    label: 'Usuários',
+    icon: User,
+    href: '/company/users',
     roles: ['COMPANY']
   },
   {
@@ -97,7 +105,7 @@ const menuItems: MenuItem[] = [
     label: 'Adiantamentos',
     icon: DollarSign,
     href: '/advances',
-    roles: ['COMPANY', 'FUNDING']
+    roles: ['FUNDING']
   },
   {
     id: 'funding-companies',
@@ -147,6 +155,13 @@ const menuItems: MenuItem[] = [
     href: '/reports',
     roles: ['ADMIN']
   },
+  {
+    id: 'settings',
+    label: 'Configurações',
+    icon: Settings,
+    href: '/settings',
+    roles: ['ADMIN']
+  },
   // Temporarily hidden
   /*
   {
@@ -154,13 +169,6 @@ const menuItems: MenuItem[] = [
     label: 'Alertas',
     icon: AlertTriangle,
     href: '/alerts',
-    roles: ['ADMIN', 'COMPANY', 'FUNDING']
-  },
-  {
-    id: 'settings',
-    label: 'Configurações',
-    icon: Settings,
-    href: '/settings',
     roles: ['ADMIN', 'COMPANY', 'FUNDING']
   }
   */

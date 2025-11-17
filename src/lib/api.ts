@@ -277,6 +277,9 @@ export const employeesAPI = {
   delete(companyId: string, employeeId: string) {
     return http.delete(`/companies/${companyId}/employees/${employeeId}`)
   },
+  syncConexa(companyId: string) {
+    return http.post<{ total_sent: number }>(`/companies/${companyId}/employees/sync-conexa`)
+  },
 }
 
 export const companiesAPI = {
@@ -314,6 +317,9 @@ export const companiesAPI = {
   getAllFundingAssignments() {
     return http.get('/company-funding-assignments')
   },
+  createBnsAccount(companyId: string) {
+    return http.post<{ message: string }>(`/companies/${companyId}/create-bns-account`, {})
+  },
 }
 
 export const fundingsAPI = {
@@ -331,6 +337,9 @@ export const fundingsAPI = {
   },
   delete(fundingId: string) {
     return http.delete(`/fundings/${fundingId}`)
+  },
+  createBnsAccount(fundingId: string) {
+    return http.post<{ message: string }>(`/fundings/${fundingId}/create-bns-account`, {})
   },
 }
 
@@ -352,6 +361,9 @@ export const providersAPI = {
   },
   getCompanies(providerId: string) {
     return http.get(`/providers/${providerId}/companies`)
+  },
+  createBnsAccount(providerId: string) {
+    return http.post<{ message: string }>(`/providers/${providerId}/create-bns-account`, {})
   },
 }
 
@@ -482,6 +494,12 @@ export const authAPI = {
   register(data: { email: string; password: string; name: string; company_name?: string }) {
     return http.post('/salary-advance/auth/register', data)
   },
+  forgotPassword(email: string) {
+    return http.post('/salary-advance/auth/forgot-password', { email })
+  },
+  resetPassword(token: string, newPassword: string) {
+    return http.post('/salary-advance/auth/reset-password', { token, new_password: newPassword })
+  },
 }
 
 // Employees Import (CSV)
@@ -505,11 +523,12 @@ export const employeesImportAPI = {
       id: f.id ?? f.ID ?? '',
       filename: f.filename ?? f.Filename ?? '',
       status: mapStatus(f.status ?? f.Status ?? ''),
-      total_records: f.total_records ?? 0,
-      processed_records: f.processed_records ?? 0,
-      failed_records: f.failed_records ?? 0,
+      total_records: f.total_records ?? f.TotalRecords ?? 0,
+      processed_records: f.processed_records ?? f.ProcessedRecords ?? 0,
+      failed_records: f.failed_records ?? f.FailedRecords ?? 0,
       created_at: f.created_at ?? f.uploaded_at ?? f.UploadedAt ?? f.CreatedAt ?? null,
-      processed_at: f.processed_at ?? ((f.status ?? f.Status) === 'processed' ? (f.updated_at ?? f.UpdatedAt ?? null) : null),
+      processed_at: f.processed_at ?? f.ProcessedAt ?? ((f.status ?? f.Status) === 'processed' ? (f.updated_at ?? f.UpdatedAt ?? null) : null),
+      uploaded_by_user_name: f.uploaded_by_user_name ?? f.UploadedByUserName ?? null,
     }))
     return {
       items,
@@ -548,10 +567,11 @@ export const cnabAPI = {
       filename: f.filename ?? f.Filename ?? '',
       status: mapStatus(f.status ?? f.Status ?? ''),
       total_records: f.RecordCount ?? f.record_count ?? f.total_records ?? 0,
-      processed_records: f.processed_records ?? 0,
-      failed_records: f.failed_records ?? 0,
+      processed_records: f.processed_records ?? f.ProcessedRecords ?? 0,
+      failed_records: f.failed_records ?? f.FailedRecords ?? 0,
       created_at: f.created_at ?? f.uploaded_at ?? f.UploadedAt ?? f.CreatedAt ?? null,
       processed_at: f.processed_at ?? f.ProcessedAt ?? null,
+      uploaded_by_user_name: f.uploaded_by_user_name ?? f.UploadedByUserName ?? null,
       operation_type: (f.operation_type ?? f.OperationType ?? 'payroll') === 'salary' ? 'payroll' : (f.operation_type ?? f.OperationType ?? 'payroll'),
     }))
     return {

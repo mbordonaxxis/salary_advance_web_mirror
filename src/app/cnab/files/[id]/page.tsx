@@ -62,6 +62,7 @@ export default function CNABFileDetailsPage() {
         total_records: fileData.RecordCount,
         processed_records: fileData.ProcessedRecords,
         failed_records: fileData.FailedRecords,
+        uploaded_by_user_name: fileData.UploadedByUserName || fileData.uploaded_by_user_name || null,
         error_message: fileData.ErrorMessage,
         errors: [] // Será preenchido abaixo
       }
@@ -305,6 +306,11 @@ export default function CNABFileDetailsPage() {
                   <div className="mt-1">
                     {getStatusBadge(file.status)}
                   </div>
+                </div>
+                
+                <div>
+                  <label className="text-sm font-medium text-gray-500">Enviado por</label>
+                  <p className="text-gray-900">{file.uploaded_by_user_name || '-'}</p>
                 </div>
                 
                 <div>

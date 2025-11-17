@@ -22,7 +22,6 @@ import {
   AlertTriangle,
   CheckCircle,
   Clock,
-  Eye,
   Download
 } from 'lucide-react'
 import { toast } from 'react-hot-toast'
@@ -41,6 +40,7 @@ interface CompanyData {
   risk_score: number
   monthly_volume: number
   total_fees_generated: number
+  roi: number
 }
 
 export default function FundingCompaniesPage() {
@@ -72,21 +72,28 @@ export default function FundingCompaniesPage() {
       const companiesData = data || []
       
       // Transformar dados do backend para o formato da interface
-      const transformedCompanies: CompanyData[] = companiesData.map((company: any) => ({
+      const transformedCompanies: CompanyData[] = companiesData.map((company: any) => {
+        const totalReturn = company.total_return || 0
+        const totalAmount = company.amount || 0
+        const roi = totalAmount > 0 ? (totalReturn / totalAmount) * 100 : 0
+        
+        return {
         id: company.company_id,
         name: company.name,
         cnpj: 'N/A', // Não disponível no endpoint atual
         status: 'active', // Assumindo ativa
-        total_advances: company.advances,
-        total_amount: company.amount,
-        average_amount: company.avg_ticket,
+          total_advances: company.advances || 0,
+          total_amount: totalAmount,
+          average_amount: company.avg_ticket || 0,
         approval_rate: 85, // Valor estimado
-        last_advance_date: new Date().toISOString().split('T')[0], // Data atual
-        active_employees: Math.round(company.advances * 2.5), // Estimativa baseada em advances
+          last_advance_date: company.last_advance_date ? new Date(company.last_advance_date).toISOString().split('T')[0] : '',
+          active_employees: company.active_employees || 0,
         risk_score: Math.random() * 30 + 10, // Score aleatório entre 10-40
-        monthly_volume: company.amount, // Já vem correto do backend (amount + fee_amount_funding)
-        total_fees_generated: company.amount * 0.15 // Estimativa de 15% em taxas
-      }))
+          monthly_volume: totalAmount,
+          total_fees_generated: totalReturn,
+          roi: roi
+        }
+      })
       
       setCompanies(transformedCompanies)
     } catch (e) {
@@ -107,8 +114,9 @@ export default function FundingCompaniesPage() {
           last_advance_date: '2025-01-15',
           active_employees: 120,
           risk_score: 15,
-          monthly_volume: 45000,
-          total_fees_generated: 8750
+          monthly_volume: 125000,
+          total_fees_generated: 18750,
+          roi: 15.0
         }
       ]
       setCompanies(mockCompanies)
@@ -334,8 +342,6 @@ export default function FundingCompaniesPage() {
                 >
                   <option value="volume">Ordenar por Volume</option>
                   <option value="employees">Ordenar por Funcionários</option>
-                  <option value="risk">Ordenar por Risco</option>
-                  <option value="approval">Ordenar por Aprovação</option>
                 </select>
               </div>
             </CardContent>
@@ -387,25 +393,22 @@ export default function FundingCompaniesPage() {
                             Empresa
                           </th>
                           <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                            Status
+                            Funcionários Ativos
                           </th>
                           <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                            Volume Mensal
+                            Investimento Total
                           </th>
                           <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                            Funcionários
+                            Retorno Total
                           </th>
                           <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                            Taxa Aprovação
+                            ROI %
                           </th>
                           <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                            Risco
+                            Qtd. Adiantamentos
                           </th>
                           <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                            Último Adiantamento
-                          </th>
-                          <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                            Ações
+                            Último Movimento
                           </th>
                         </tr>
                       </thead>
@@ -421,20 +424,6 @@ export default function FundingCompaniesPage() {
                                   <div className="text-sm font-medium text-gray-900">
                                     {company.name}
                                   </div>
-                                  <div className="text-sm text-gray-500 font-mono">
-                                    {company.cnpj}
-                                  </div>
-                                </div>
-                              </div>
-                            </td>
-                            <td className="px-6 py-5 whitespace-nowrap">
-                              {getStatusBadge(company.status)}
-                            </td>
-                            <td className="px-6 py-5 whitespace-nowrap">
-                              <div className="text-sm text-gray-900">
-                                <div className="font-medium">{formatCurrency(company.monthly_volume)}</div>
-                                <div className="text-xs text-gray-500">
-                                  {company.total_advances} adiantamentos
                                 </div>
                               </div>
                             </td>
@@ -442,46 +431,30 @@ export default function FundingCompaniesPage() {
                               <div className="text-sm font-medium text-gray-900">
                                 {company.active_employees}
                               </div>
-                              <div className="text-xs text-gray-500">
-                                Ativos
+                            </td>
+                            <td className="px-6 py-5 whitespace-nowrap">
+                              <div className="text-sm font-medium text-gray-900">
+                                {formatCurrency(company.total_amount)}
+                              </div>
+                            </td>
+                            <td className="px-6 py-5 whitespace-nowrap">
+                              <div className="text-sm font-medium text-green-600">
+                                {formatCurrency(company.total_fees_generated)}
                               </div>
                             </td>
                             <td className="px-6 py-5 whitespace-nowrap">
                               <div className="text-sm font-medium text-gray-900">
-                                {company.approval_rate.toFixed(1)}%
-                              </div>
-                              <div className="text-xs text-gray-500">
-                                {company.total_advances} total
+                                {company.roi.toFixed(2)}%
                               </div>
                             </td>
                             <td className="px-6 py-5 whitespace-nowrap">
-                              {getRiskBadge(company.risk_score)}
+                              <div className="text-sm font-medium text-gray-900">
+                                {company.total_advances}
+                              </div>
                             </td>
                             <td className="px-6 py-5 whitespace-nowrap">
                               <div className="text-sm text-gray-900">
-                                {formatDate(company.last_advance_date)}
-                              </div>
-                            </td>
-                            <td className="px-6 py-5 whitespace-nowrap text-right">
-                              <div className="flex justify-end space-x-2">
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => router.push(`/funding/companies/${company.id}`)}
-                                  className="text-blue-600 hover:text-blue-800 hover:bg-blue-50"
-                                  title="Ver Detalhes"
-                                >
-                                  <Eye className="w-4 h-4" />
-                                </Button>
-                                
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="text-purple-600 hover:text-purple-800 hover:bg-purple-50"
-                                  title="Relatório"
-                                >
-                                  <Download className="w-4 h-4" />
-                                </Button>
+                                {company.last_advance_date ? formatDate(company.last_advance_date) : '-'}
                               </div>
                             </td>
                           </tr>

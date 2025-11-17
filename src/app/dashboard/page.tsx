@@ -29,6 +29,7 @@ import {
   Handshake
 } from 'lucide-react'
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart as RechartsPieChart, Pie, Cell } from 'recharts'
+import BalanceCard from '@/components/dashboard/balance-card'
 
 // Tipos para os dados do dashboard
 interface FundingDashboardData {
@@ -83,51 +84,19 @@ interface FundingDashboardData {
 
 interface CompanyDashboardData {
   // 🔝 Visão Geral (KPIs em destaque)
-  total_adiantado_mes: number
-  solicitacoes_mes: number
-  ticket_medio: number
-  adocao_beneficio: number
   funcionarios_ativos: number
+  folha_pagamento_total: number
 
   // 📈 Evolução e Tendência
-  evolucao_mensal_solicitacoes: Array<{
+  evolucao_funcionarios_cadastrados: Array<{
     mes: string
     quantidade: number
     valor: number
   }>
-  evolucao_mensal_valores: Array<{
+  evolucao_folha_pagamento: Array<{
     mes: string
     quantidade: number
     valor: number
-  }>
-
-  // 📊 Distribuição de Valores
-  ticket_medio_historico: Array<{
-    mes: string
-    ticket_medio: number
-  }> | null
-  distribuicao_faixas: {
-    ate_200: { percentual: number; solicitacoes: number }
-    de_200_a_500: { percentual: number; solicitacoes: number }
-    acima_500: { percentual: number; solicitacoes: number }
-  }
-
-  // 📅 Sazonalidade e Padrões
-  dias_mes_solicitacoes: Array<{
-    dia: number
-    solicitacoes: number
-  }>
-  sazonalidade_anual: Array<{
-    mes: string
-    volume: number
-  }> | null
-
-  // 📌 Indicadores de Adoção
-  frequencia_uso: number
-  tendencia_adesao: Array<{
-    mes: string
-    funcionarios: number
-    percentual: number
   }>
 }
 
@@ -437,6 +406,15 @@ export default function DashboardPage() {
                 </div>
               </div>
 
+              {/* 💰 Saldo em Conta - Destaque */}
+              <BalanceCard 
+                onRefresh={async () => {
+                  // Simular chamada à API
+                  await new Promise(resolve => setTimeout(resolve, 800))
+                  return 2500000.75
+                }}
+              />
+
               {/* 🔝 Visão Geral (KPIs em destaque) */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 <Card className="bg-gradient-to-br from-blue-500 to-blue-600 text-white">
@@ -696,20 +674,29 @@ export default function DashboardPage() {
               </Button>
             </div>
 
+            {/* 💰 Saldo em Conta - Destaque */}
+            <BalanceCard 
+              onRefresh={async () => {
+                // Simular chamada à API
+                await new Promise(resolve => setTimeout(resolve, 800))
+                return 125000.50
+              }}
+            />
+
             {/* 🔝 Visão Geral (KPIs em destaque) */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <Card className="bg-gradient-to-br from-blue-500 to-blue-600 text-white">
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-blue-100 text-sm font-medium">Total Adiantado no Mês</p>
-                      <p className="text-2xl font-bold">{formatMoney(dashboardData.total_adiantado_mes)}</p>
+                      <p className="text-blue-100 text-sm font-medium">Funcionários Ativos</p>
+                      <p className="text-2xl font-bold">{dashboardData.funcionarios_ativos || 0}</p>
                       <p className="text-blue-100 text-xs mt-1">
-                        {dashboardData.solicitacoes_mes} solicitações
+                        Total de funcionários ativos
                       </p>
                     </div>
                     <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
-                      <DollarSign className="w-6 h-6" />
+                      <Users className="w-6 h-6" />
                     </div>
                   </div>
                 </CardContent>
@@ -719,55 +706,14 @@ export default function DashboardPage() {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-green-100 text-sm font-medium">Solicitações no Mês</p>
-                      <p className="text-2xl font-bold">{dashboardData.solicitacoes_mes}</p>
+                      <p className="text-green-100 text-sm font-medium">Folha de Pagamento Total</p>
+                      <p className="text-2xl font-bold">{formatMoney(dashboardData.folha_pagamento_total || 0)}</p>
                       <p className="text-green-100 text-xs mt-1">
-                        {dashboardData.funcionarios_ativos > 0 ? 
-                          `${((dashboardData.solicitacoes_mes / dashboardData.funcionarios_ativos) * 100).toFixed(1)}% dos funcionários` : 
-                          'Funcionários ativos'
-                        }
+                        Valor total da folha mensal
                       </p>
                     </div>
                     <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
-                      <FileText className="w-6 h-6" />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="bg-gradient-to-br from-purple-500 to-purple-600 text-white">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-purple-100 text-sm font-medium">Ticket Médio</p>
-                      <p className="text-2xl font-bold">
-                        {formatMoney(dashboardData.ticket_medio)}
-                      </p>
-                      <p className="text-purple-100 text-xs mt-1">
-                        Por solicitação
-                      </p>
-                    </div>
-                    <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
-                      <BarChart3 className="w-6 h-6" />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="bg-gradient-to-br from-orange-500 to-orange-600 text-white">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-orange-100 text-sm font-medium">Adoção do Benefício</p>
-                      <p className="text-2xl font-bold">
-                        {formatPercent(dashboardData.adocao_beneficio)}
-                      </p>
-                      <p className="text-orange-100 text-xs mt-1">
-                        Dos funcionários ativos
-                      </p>
-                    </div>
-                    <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
-                      <Users className="w-6 h-6" />
+                      <DollarSign className="w-6 h-6" />
                     </div>
                   </div>
                 </CardContent>
@@ -775,23 +721,23 @@ export default function DashboardPage() {
             </div>
 
             {/* 📈 Evolução e Tendência */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <Card className="bg-white border border-gray-200 shadow-sm">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <TrendingUp className="w-5 h-5 text-blue-600" />
-                    Evolução Mensal - Solicitações
+                    Evolução de Funcionários Cadastrados
                   </CardTitle>
-                  <CardDescription>Número de solicitações por mês</CardDescription>
+                  <CardDescription>Crescimento do cadastro ao longo do tempo</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="h-64">
                     <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={dashboardData.evolucao_mensal_solicitacoes}>
+                      <LineChart data={dashboardData.evolucao_funcionarios_cadastrados || []}>
                         <CartesianGrid strokeDasharray="3 3" />
                         <XAxis dataKey="mes" />
                         <YAxis />
-                        <Tooltip formatter={(value) => [value, 'Solicitações']} />
+                        <Tooltip formatter={(value) => [value, 'Funcionários']} />
                         <Line type="monotone" dataKey="quantidade" stroke="#3b82f6" strokeWidth={2} />
                       </LineChart>
                     </ResponsiveContainer>
@@ -803,243 +749,20 @@ export default function DashboardPage() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <DollarSign className="w-5 h-5 text-green-600" />
-                    Evolução Mensal - Valores
+                    Evolução da Folha de Pagamento
                   </CardTitle>
-                  <CardDescription>Valor total adiantado por mês</CardDescription>
+                  <CardDescription>Histórico da folha (últimos 12 meses)</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="h-64">
                     <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={dashboardData.evolucao_mensal_valores}>
+                      <LineChart data={dashboardData.evolucao_folha_pagamento || []}>
                         <CartesianGrid strokeDasharray="3 3" />
                         <XAxis dataKey="mes" />
                         <YAxis />
-                        <Tooltip formatter={(value) => [formatMoney(value as number), 'Valor']} />
+                        <Tooltip formatter={(value) => [formatMoney(value as number), 'Folha']} />
                         <Line type="monotone" dataKey="valor" stroke="#10b981" strokeWidth={2} />
                       </LineChart>
-                    </ResponsiveContainer>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="bg-white border border-gray-200 shadow-sm">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <BarChart3 className="w-5 h-5 text-purple-600" />
-                    Ticket Médio por Mês
-                  </CardTitle>
-                  <CardDescription>Histórico do valor médio por solicitação</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="h-64">
-                    {dashboardData.ticket_medio_historico && dashboardData.ticket_medio_historico.length > 0 ? (
-                      <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={dashboardData.ticket_medio_historico}>
-                          <CartesianGrid strokeDasharray="3 3" />
-                          <XAxis dataKey="mes" />
-                          <YAxis />
-                          <Tooltip formatter={(value) => [formatMoney(value as number), 'Ticket Médio']} />
-                          <Bar dataKey="ticket_medio" fill="#8b5cf6" />
-                        </BarChart>
-                      </ResponsiveContainer>
-                    ) : (
-                      <div className="h-full flex items-center justify-center bg-gray-50 rounded-lg">
-                        <div className="text-center">
-                          <BarChart3 className="w-12 h-12 text-gray-400 mx-auto mb-2" />
-                          <p className="text-gray-500">Sem dados históricos</p>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* 📊 Distribuição de Valores */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <Card className="bg-white border border-gray-200 shadow-sm">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <PieChart className="w-5 h-5 text-orange-600" />
-                    Distribuição por Faixas
-                  </CardTitle>
-                  <CardDescription>Adiantamentos por faixas de valor</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between p-3 bg-blue-50 rounded-lg">
-                      <span className="text-sm font-medium text-gray-700">Até R$ 200</span>
-                      <div className="text-right">
-                        <div className="text-sm font-bold text-blue-600">{formatPercent(dashboardData.distribuicao_faixas?.ate_200?.percentual || 0)}</div>
-                        <div className="text-xs text-gray-500">{dashboardData.distribuicao_faixas?.ate_200?.solicitacoes || 0} solicitações</div>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
-                      <span className="text-sm font-medium text-gray-700">R$ 200 - R$ 500</span>
-                      <div className="text-right">
-                        <div className="text-sm font-bold text-green-600">{formatPercent(dashboardData.distribuicao_faixas?.de_200_a_500?.percentual || 0)}</div>
-                        <div className="text-xs text-gray-500">{dashboardData.distribuicao_faixas?.de_200_a_500?.solicitacoes || 0} solicitações</div>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between p-3 bg-orange-50 rounded-lg">
-                      <span className="text-sm font-medium text-gray-700">Acima de R$ 500</span>
-                      <div className="text-right">
-                        <div className="text-sm font-bold text-orange-600">{formatPercent(dashboardData.distribuicao_faixas?.acima_500?.percentual || 0)}</div>
-                        <div className="text-xs text-gray-500">{dashboardData.distribuicao_faixas?.acima_500?.solicitacoes || 0} solicitações</div>
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="bg-white border border-gray-200 shadow-sm">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Calendar className="w-5 h-5 text-indigo-600" />
-                    Dias do Mês com Mais Solicitações
-                  </CardTitle>
-                  <CardDescription>Padrão de solicitações ao longo do mês</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="h-64">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={dashboardData.dias_mes_solicitacoes}>
-                        <CartesianGrid strokeDasharray="3 3" />
-                        <XAxis dataKey="dia" />
-                        <YAxis />
-                        <Tooltip formatter={(value) => [value, 'Solicitações']} />
-                        <Bar dataKey="solicitacoes" fill="#6366f1" />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="bg-white border border-gray-200 shadow-sm">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <TrendingUp className="w-5 h-5 text-red-600" />
-                    Sazonalidade Anual
-                  </CardTitle>
-                  <CardDescription>Padrões ao longo do ano</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="h-64">
-                    {dashboardData.sazonalidade_anual && dashboardData.sazonalidade_anual.length > 0 ? (
-                      <ResponsiveContainer width="100%" height="100%">
-                        <LineChart data={dashboardData.sazonalidade_anual}>
-                          <CartesianGrid strokeDasharray="3 3" />
-                          <XAxis dataKey="mes" />
-                          <YAxis />
-                          <Tooltip formatter={(value) => [formatMoney(value as number), 'Volume']} />
-                          <Line type="monotone" dataKey="volume" stroke="#ef4444" strokeWidth={2} />
-                        </LineChart>
-                      </ResponsiveContainer>
-                    ) : (
-                      <div className="h-full flex items-center justify-center bg-gray-50 rounded-lg">
-                        <div className="text-center">
-                          <TrendingUp className="w-12 h-12 text-gray-400 mx-auto mb-2" />
-                          <p className="text-gray-500">Sem dados de sazonalidade</p>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* 📌 Indicadores de Adoção */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <Card className="bg-white border border-gray-200 shadow-sm">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Users className="w-5 h-5 text-emerald-600" />
-                    Frequência de Uso
-                  </CardTitle>
-                  <CardDescription>Média de solicitações por funcionário</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between p-4 bg-emerald-50 rounded-lg">
-                      <div>
-                        <p className="text-sm font-medium text-gray-700">Média por Funcionário</p>
-                        <p className="text-xs text-gray-500">Que utilizou o benefício</p>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-lg font-bold text-emerald-600">
-                          {typeof dashboardData.frequencia_uso === 'number' ? dashboardData.frequencia_uso.toFixed(1) : '0.0'}
-                        </div>
-                        <div className="text-xs text-gray-500">solicitações</div>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between p-4 bg-blue-50 rounded-lg">
-                      <div>
-                        <p className="text-sm font-medium text-gray-700">Funcionários Ativos</p>
-                        <p className="text-xs text-gray-500">Total na empresa</p>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-lg font-bold text-blue-600">{dashboardData.funcionarios_ativos}</div>
-                        <div className="text-xs text-gray-500">colaboradores</div>
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="bg-white border border-gray-200 shadow-sm">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <TrendingUp className="w-5 h-5 text-purple-600" />
-                    Tendência de Adesão
-                  </CardTitle>
-                  <CardDescription>Evolução do engajamento com o benefício</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="h-64">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={dashboardData.tendencia_adesao}>
-                        <CartesianGrid strokeDasharray="3 3" />
-                        <XAxis dataKey="mes" />
-                        <YAxis />
-                        <Tooltip formatter={(value) => [value, 'Funcionários']} />
-                        <Line type="monotone" dataKey="funcionarios" stroke="#8b5cf6" strokeWidth={2} />
-                      </LineChart>
-                    </ResponsiveContainer>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="bg-white border border-gray-200 shadow-sm">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <PieChart className="w-5 h-5 text-cyan-600" />
-                    Gráfico de Pizza - Adoção
-                  </CardTitle>
-                  <CardDescription>Distribuição da adoção do benefício</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="h-64">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <RechartsPieChart>
-                        <Pie
-                          data={[
-                            { name: 'Usaram o benefício', value: dashboardData.solicitacoes_mes, color: '#06b6d4' },
-                            { name: 'Não usaram', value: Math.max(0, dashboardData.funcionarios_ativos - dashboardData.solicitacoes_mes), color: '#e5e7eb' }
-                          ]}
-                          cx="50%"
-                          cy="50%"
-                          outerRadius={80}
-                          dataKey="value"
-                        >
-                          {[
-                            { name: 'Usaram o benefício', value: dashboardData.solicitacoes_mes, color: '#06b6d4' },
-                            { name: 'Não usaram', value: Math.max(0, dashboardData.funcionarios_ativos - dashboardData.solicitacoes_mes), color: '#e5e7eb' }
-                          ].map((entry, index) => (
-                            <Cell key={`cell-${index}`} fill={entry.color} />
-                          ))}
-                        </Pie>
-                        <Tooltip formatter={(value) => [value, 'Funcionários']} />
-                      </RechartsPieChart>
                     </ResponsiveContainer>
                   </div>
                 </CardContent>
@@ -1489,6 +1212,15 @@ export default function DashboardPage() {
                   Atualizar
                 </Button>
               </div>
+
+              {/* 💰 Saldo em Conta - Destaque */}
+              <BalanceCard 
+                onRefresh={async () => {
+                  // Simular chamada à API
+                  await new Promise(resolve => setTimeout(resolve, 800))
+                  return 850000.25
+                }}
+              />
 
               {/* Cards de Estatísticas */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

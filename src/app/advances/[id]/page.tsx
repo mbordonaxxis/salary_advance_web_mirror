@@ -141,45 +141,6 @@ export default function AdvanceDetailsPage() {
     }
   }
 
-  const handleDownloadPDF = async () => {
-    if (!advance) return
-
-    try {
-      const pdfContent = `
-        COMPROVANTE DE ADIANTAMENTO
-        
-        ID: ${advance.id}
-        Funcionário: ${advance.employee_name}
-        CPF: ${advance.employee_cpf}
-        Valor Solicitado: ${formatCurrency(advance.amount)}
-        Valor Total: ${formatCurrency(advance.total_amount)}
-        Status: ${getStatusLabel(advance.status)}
-        Data da Solicitação: ${formatDate(advance.requested_at)}
-        Data de Vencimento: ${formatDate(advance.due_date)}
-
-        Tarifas:
-        - Funding: ${formatCurrency(advance.fee_amount_funding)}
-        - Empresa: ${formatCurrency(advance.fee_amount_company)}
-        - Corporação: ${formatCurrency(advance.fee_amount_corporation)}
-
-        Observações: ${advance.notes || 'Nenhuma observação'}
-      `
-
-      const blob = new Blob([pdfContent], { type: 'application/pdf' })
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `comprovante-${advance.id}.pdf`
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-      URL.revokeObjectURL(url)
-      
-      toast.success('Comprovante PDF baixado com sucesso!')
-    } catch (error) {
-      toast.error('Erro ao gerar PDF')
-    }
-  }
 
 
 
@@ -518,15 +479,6 @@ export default function AdvanceDetailsPage() {
                   >
                     <DollarSign className="w-4 h-4 mr-2" />
                     Outros Adiantamentos
-                  </Button>
-                  
-                  <Button 
-                    variant="outline" 
-                    className="w-full justify-start transition-all duration-200 hover:bg-purple-50 hover:border-purple-300 hover:text-purple-700 hover:shadow-md transform hover:scale-[1.02]"
-                    onClick={handleDownloadPDF}
-                  >
-                    <Download className="w-4 h-4 mr-2" />
-                    Comprovante PDF
                   </Button>
                   
 

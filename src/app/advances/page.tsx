@@ -126,23 +126,6 @@ export default function AdvancesPage() {
   // Removido fetch remoto de stats (/advances/stats). Cards são calculados localmente.
 
 
-  const handleDownloadPDF = async (advance: SalaryAdvance) => {
-    try {
-      const pdfContent = `\n        COMPROVANTE DE ADIANTAMENTO\n\n        ID: ${advance.id}\n        Funcionário: ${advance.employee_name}\n        CPF: ${advance.employee_cpf}\n        Valor Solicitado: ${formatCurrency(advance.amount)}\n        Valor Total: ${formatCurrency(advance.total_amount)}\n        Status: ${getStatusLabel(advance.status)}\n        Data da Solicitação: ${formatDate(advance.requested_at)}\n        Data de Vencimento: ${formatDate(advance.due_date)}\n        \n        Tarifas:\n        - Funding: ${formatCurrency(advance.fee_amount_funding)}\n        - Empresa: ${formatCurrency(advance.fee_amount_company)}\n        - Corporação: ${formatCurrency(advance.fee_amount_corporation)}\n        \n        Observações: ${advance.notes || 'Nenhuma observação'}\n      `
-      const blob = new Blob([pdfContent], { type: 'application/pdf' })
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `comprovante-${advance.id}.pdf`
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-      URL.revokeObjectURL(url)
-      toast.success('Comprovante PDF baixado com sucesso!')
-    } catch (error) {
-      toast.error('Erro ao gerar PDF')
-    }
-  }
 
   const getStatusLabel = (status: string) => {
     const labels = {
@@ -504,9 +487,17 @@ export default function AdvancesPage() {
                           <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                             Data Solicitação
                           </th>
+                          <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Data Liquidação
+                          </th>
                           {user?.role === 'ADMIN' && (
                             <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                               % Salário
+                            </th>
+                          )}
+                          {user?.role === 'FUNDING' && (
+                            <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                              Tarifa Funding
                             </th>
                           )}
                           <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">
@@ -547,6 +538,11 @@ export default function AdvancesPage() {
                                 {formatDate(advance.requested_at)}
                               </div>
                             </td>
+                            <td className="px-6 py-5 whitespace-nowrap">
+                              <div className="text-sm text-gray-900">
+                                {advance.settled_at || advance.SettledAt ? formatDate(advance.settled_at || advance.SettledAt) : '-'}
+                              </div>
+                            </td>
                             {user?.role === 'ADMIN' && (
                               <td className="px-6 py-5 whitespace-nowrap">
                                 <div className="text-sm font-medium text-gray-900">
@@ -554,6 +550,13 @@ export default function AdvancesPage() {
                                 </div>
                                 <div className="text-xs text-gray-500">
                                   de {formatCurrency(advance._salary)}
+                                </div>
+                              </td>
+                            )}
+                            {user?.role === 'FUNDING' && (
+                              <td className="px-6 py-5 whitespace-nowrap">
+                                <div className="text-sm font-medium text-gray-900">
+                                  {formatCurrency(advance.fee_amount_funding || 0)}
                                 </div>
                               </td>
                             )}
@@ -568,17 +571,6 @@ export default function AdvancesPage() {
                                 >
                                   <Eye className="w-4 h-4" />
                                 </Button>
-                                
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => handleDownloadPDF(advance)}
-                                  className="text-purple-600 hover:text-purple-800 hover:bg-purple-50 transition-all duration-200 hover:shadow-md transform hover:scale-110"
-                                  title="Baixar PDF"
-                                >
-                                  <Download className="w-4 h-4" />
-                                </Button>
-                                
                               </div>
                             </td>
                           </tr>
