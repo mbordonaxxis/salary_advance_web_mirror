@@ -265,7 +265,7 @@ export const mockFundings: Funding[] = [
     responsible_phone: '(11) 3333-4444',
     created_at: '2024-01-01T00:00:00Z',
     updated_at: '2024-01-01T00:00:00Z',
-    bns_funding_id: 1001
+    bns_funding_id: '1001'
   },
   {
     id: 'fund-2',
@@ -279,7 +279,7 @@ export const mockFundings: Funding[] = [
     responsible_phone: '(11) 5555-6666',
     created_at: '2024-01-15T00:00:00Z',
     updated_at: '2024-01-15T00:00:00Z',
-    bns_funding_id: 1002
+    bns_funding_id: '1002'
   },
   {
     id: 'fund-3',
@@ -293,7 +293,7 @@ export const mockFundings: Funding[] = [
     responsible_phone: '(21) 7777-8888',
     created_at: '2024-02-01T00:00:00Z',
     updated_at: '2024-02-01T00:00:00Z',
-    bns_funding_id: 1003
+    bns_funding_id: '1003'
   },
   {
     id: 'fund-4',
@@ -307,7 +307,7 @@ export const mockFundings: Funding[] = [
     responsible_phone: '(47) 9999-0000',
     created_at: '2024-01-20T00:00:00Z',
     updated_at: '2024-03-10T00:00:00Z',
-    bns_funding_id: 1004
+    bns_funding_id: '1004'
   },
   {
     id: 'fund-5',
@@ -321,7 +321,7 @@ export const mockFundings: Funding[] = [
     responsible_phone: '(31) 4444-5555',
     created_at: '2024-02-15T00:00:00Z',
     updated_at: '2024-02-15T00:00:00Z',
-    bns_funding_id: 1005
+    bns_funding_id: '1005'
   },
   {
     id: 'fund-6',
@@ -335,7 +335,7 @@ export const mockFundings: Funding[] = [
     responsible_phone: '(85) 2222-3333',
     created_at: '2024-01-30T00:00:00Z',
     updated_at: '2024-01-30T00:00:00Z',
-    bns_funding_id: 1006
+    bns_funding_id: '1006'
   }
 ]
 
@@ -1219,7 +1219,7 @@ export const mockAPI = {
         code: `${data.name?.substring(0, 4).toUpperCase()}${String(Date.now()).slice(-3)}`,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
-        bns_funding_id: Math.floor(Math.random() * 9000) + 1000
+        bns_funding_id: String(Math.floor(Math.random() * 9000) + 1000)
       }
       mockFundings.push(newFunding)
       return newFunding
