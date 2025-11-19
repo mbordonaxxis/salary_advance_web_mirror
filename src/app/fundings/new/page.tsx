@@ -9,7 +9,6 @@ import { useAuthStore } from '@/stores/auth-store'
 import { Funding } from '@/types'
 import { Wallet } from 'lucide-react'
 import FundingForm from '@/components/forms/funding-form'
-import { fundingsAPI } from '@/lib/client'
 
 export default function NewFundingPage() {
   const router = useRouter()
@@ -32,20 +31,12 @@ export default function NewFundingPage() {
   }
 
   const handleSave = async (fundingData: Funding) => {
-    setIsLoading(true)
-    try {
-      await fundingsAPI.create(fundingData as any)
-      toast.success('Funding criado com sucesso!')
-      // Pequeno delay para garantir que o toast seja exibido
-      setTimeout(() => {
-        router.push('/fundings')
-      }, 1000)
-    } catch (error) {
-      console.error('Erro ao criar funding:', error)
-      toast.error('Erro ao criar funding. Tente novamente.')
-    } finally {
-      setIsLoading(false)
-    }
+    // O funding já foi criado pelo formulário, apenas redireciona
+    toast.success('Funding criado com sucesso!')
+    // Pequeno delay para garantir que o toast seja exibido
+    setTimeout(() => {
+      router.push('/fundings')
+    }, 1000)
   }
 
   const handleCancel = () => {
