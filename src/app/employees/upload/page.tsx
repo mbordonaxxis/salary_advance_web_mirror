@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge'
 import { useAuthStore } from '@/stores/auth-store'
 import { employeesImportAPI } from '@/lib/api'
-import { Upload, FileText, CheckCircle, XCircle, Clock, RotateCw, AlertTriangle, Eye } from 'lucide-react'
+import { Upload, FileText, CheckCircle, XCircle, Clock, RotateCw, AlertTriangle } from 'lucide-react'
 import { toast } from 'react-hot-toast'
 import { useEffect } from 'react'
 import Link from 'next/link'
@@ -372,9 +372,6 @@ export default function EmployeesCSVUploadPage() {
                           <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                             Data
                           </th>
-                          <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                            Ações
-                          </th>
                         </tr>
                       </thead>
                       <tbody className="bg-white divide-y divide-gray-200">
@@ -423,20 +420,6 @@ export default function EmployeesCSVUploadPage() {
                                   Processado: {fmt(f.processed_at)}
                                 </div>
                               )}
-                            </td>
-                            <td className="px-6 py-5 whitespace-nowrap text-right text-sm font-medium">
-                              <div className="flex items-center justify-end space-x-2">
-                                <Button variant="outline" size="sm" className="text-xs">
-                                  <Eye className="w-3 h-3 mr-1" />
-                                  Ver
-                                </Button>
-                                {f.status === 'failed' && (
-                                  <Button variant="outline" size="sm" className="text-xs text-red-600 border-red-200 hover:bg-red-50">
-                                    <RotateCw className="w-3 h-3 mr-1" />
-                                    Reprocessar
-                                  </Button>
-                                )}
-                              </div>
                             </td>
                           </tr>
                         ))}
