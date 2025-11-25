@@ -376,29 +376,53 @@ export default function CNABFileDetailsPage() {
               <CardContent>
                 {file.errors && file.errors.length > 0 ? (
                   <div className="space-y-3">
-                    {file.errors.map((error, index) => (
-                      <div key={index} className={`p-3 rounded-lg border-l-4 ${
-                        error.severity === 'error' 
-                          ? 'bg-red-50 border-red-400' 
-                          : 'bg-yellow-50 border-yellow-400'
-                      }`}>
-                        <div className="flex items-start gap-2">
-                          {error.severity === 'error' ? (
-                            <XCircle className="w-4 h-4 text-red-500 mt-0.5" />
-                          ) : (
-                            <AlertTriangle className="w-4 h-4 text-yellow-500 mt-0.5" />
-                          )}
-                          <div className="flex-1">
-                            <div className="text-sm font-medium text-gray-900">
-                              Linha {error.line} - Campo: {error.field}
-                            </div>
-                            <div className="text-sm text-gray-600 mt-1">
-                              {error.message}
+                    {file.errors.map((error, index) => {
+                      // Verificar se é erro relacionado a dados bancários e conta de passagem
+                      const isBankDataError = error.field === 'bank_data' || 
+                        (error.message && (
+                          error.message.toLowerCase().includes('dados bancários') ||
+                          error.message.toLowerCase().includes('conta de passagem') ||
+                          error.message.toLowerCase().includes('pix') ||
+                          error.message.toLowerCase().includes('sem dados bancários')
+                        ));
+                      
+                      return (
+                        <div key={index} className={`p-3 rounded-lg border-l-4 ${
+                          error.severity === 'error' 
+                            ? isBankDataError
+                              ? 'bg-red-100 border-red-600 shadow-md'
+                              : 'bg-red-50 border-red-400'
+                            : 'bg-yellow-50 border-yellow-400'
+                        }`}>
+                          <div className="flex items-start gap-2">
+                            {error.severity === 'error' ? (
+                              <XCircle className={`w-4 h-4 mt-0.5 ${isBankDataError ? 'text-red-600' : 'text-red-500'}`} />
+                            ) : (
+                              <AlertTriangle className="w-4 h-4 text-yellow-500 mt-0.5" />
+                            )}
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2">
+                                <div className={`text-sm font-medium ${
+                                  isBankDataError ? 'text-red-900 font-bold' : 'text-gray-900'
+                                }`}>
+                                  Linha {error.line} - Campo: {error.field}
+                                </div>
+                                {isBankDataError && (
+                                  <Badge variant="destructive" className="text-xs">
+                                    Conta de Passagem
+                                  </Badge>
+                                )}
+                              </div>
+                              <div className={`text-sm mt-1 ${
+                                isBankDataError ? 'text-red-800 font-medium' : 'text-gray-600'
+                              }`}>
+                                {error.message}
+                              </div>
                             </div>
                           </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="text-center py-8">
