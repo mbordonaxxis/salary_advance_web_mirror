@@ -279,7 +279,7 @@ export default function EmployeesCSVUploadPage() {
                     <ul className="list-disc pl-5 space-y-1">
                       <li>cpf</li>
                       <li>nome</li>
-                      <li>data_nascimento (YYYY-MM-DD)</li>
+                      <li>data_nascimento (dd/MM/yyyy)</li>
                       <li>salario (use ponto como separador decimal)</li>
                       <li>email</li>
                       <li>telefone_1</li>
@@ -288,8 +288,8 @@ export default function EmployeesCSVUploadPage() {
                   <div>
                     <p className="font-medium text-gray-900 mb-2">Campos opcionais</p>
                     <ul className="list-disc pl-5 space-y-1">
-                      <li>id_interno, nome_mae, data_abertura, sexo, nacionalidade, estado_civil, profissao</li>
-                      <li>documento_tipo, documento_numero, documento_orgao, documento_uf, documento_emissao, documento_validade</li>
+                      <li>id_interno, nome_mae, data_abertura (dd/MM/yyyy), sexo, nacionalidade, estado_civil, profissao</li>
+                      <li>documento_tipo, documento_numero, documento_orgao, documento_uf, documento_emissao (dd/MM/yyyy), documento_validade (dd/MM/yyyy)</li>
                       <li>endereco_tipo, logradouro, numero, complemento, bairro, municipio, uf, cep</li>
                       <li>telefone_2</li>
                       <li>banco, agencia, conta, pix_key</li>
