@@ -279,7 +279,7 @@ export default function EmployeesCSVUploadPage() {
                     <ul className="list-disc pl-5 space-y-1">
                       <li>cpf</li>
                       <li>nome</li>
-                      <li>data_nascimento (YYYY-MM-DD)</li>
+                      <li>data_nascimento (dd/MM/yyyy)</li>
                       <li>salario (use ponto como separador decimal)</li>
                       <li>email</li>
                       <li>telefone_1</li>
