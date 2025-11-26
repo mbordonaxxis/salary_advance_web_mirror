@@ -54,6 +54,7 @@ interface FormData {
   bns_company_id?: string
   axxis_fee_percentage?: number
   uses_telemed?: boolean
+  uses_transit_account?: boolean
   create_bns_account?: boolean
   foundation_date?: string
   legal_nature?: string
@@ -113,6 +114,7 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
     bns_company_id: undefined,
     axxis_fee_percentage: undefined,
     uses_telemed: true,
+    uses_transit_account: false,
     create_bns_account: false,
     foundation_date: undefined,
     legal_nature: undefined,
@@ -173,6 +175,7 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
         bns_company_id: company.bns_company_id,
         axxis_fee_percentage: company.axxis_fee_percentage,
         uses_telemed: company.uses_telemed ?? true,
+        uses_transit_account: company.uses_transit_account ?? false,
         foundation_date: company.foundation_date || undefined,
         legal_nature: company.legal_nature || undefined,
         business_activity: company.business_activity || undefined
@@ -269,6 +272,7 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
         bns_company_id: formData.bns_company_id,
         axxis_fee_percentage: formData.axxis_fee_percentage,
         uses_telemed: formData.uses_telemed,
+        uses_transit_account: formData.uses_transit_account,
         create_bns_account: !company ? formData.create_bns_account : undefined,
         foundation_date: formData.foundation_date || undefined,
         legal_nature: formData.legal_nature || undefined,
@@ -908,6 +912,30 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
                 <p className="text-red-600 text-xs mt-1 flex items-center gap-1">
                   <AlertCircle className="w-3 h-3" />
                   {errors.uses_telemed}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="uses_transit_account" className="text-sm font-semibold text-gray-700 mb-2 block">
+                Utilizar conta de passagem para pagamento de salário
+              </Label>
+              <Select 
+                value={formData.uses_transit_account ? 'true' : 'false'} 
+                onValueChange={(value) => handleInputChange('uses_transit_account', value === 'true')}
+              >
+                <SelectTrigger className={`h-12 bg-white/60 border-white/40 focus:bg-white/80 focus:border-blue-300 ${errors.uses_transit_account ? 'border-red-300 focus:border-red-400' : ''}`}>
+                  <SelectValue placeholder="Selecione" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="true">Sim</SelectItem>
+                  <SelectItem value="false">Não</SelectItem>
+                </SelectContent>
+              </Select>
+              {errors.uses_transit_account && (
+                <p className="text-red-600 text-xs mt-1 flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3" />
+                  {errors.uses_transit_account}
                 </p>
               )}
             </div>

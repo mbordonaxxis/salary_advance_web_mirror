@@ -55,6 +55,7 @@ export interface Company {
   provider_commission_percentage?: number;
   axxis_fee_percentage?: number;
   uses_telemed?: boolean;
+  uses_transit_account?: boolean;
   foundation_date?: string;
   legal_nature?: string;
   business_activity?: string;
@@ -504,6 +505,9 @@ export interface CompanyResponseDTO {
   onz_account_id?: string
   provider_id?: string
   provider_commission_percentage?: number
+  axxis_fee_percentage?: number
+  uses_telemed?: boolean
+  uses_transit_account?: boolean
   created_at: string
   updated_at: string
 }
@@ -532,6 +536,9 @@ export interface CompanyCreateDTO {
   advance_percentage?: number
   fee_percentage?: number
   payroll_day?: number
+  uses_telemed?: boolean
+  uses_transit_account?: boolean
+  create_bns_account?: boolean
 }
 
 export interface CompanyUpdateDTO {
@@ -550,6 +557,8 @@ export interface CompanyUpdateDTO {
   fee_percentage?: number
   payroll_day?: number
   status?: 'active' | 'inactive' | 'pending'
+  uses_telemed?: boolean
+  uses_transit_account?: boolean
 }
 
 export interface HTTPError {
