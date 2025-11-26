@@ -292,6 +292,7 @@ export default function EmployeesCSVUploadPage() {
                       <li>documento_tipo, documento_numero, documento_orgao, documento_uf, documento_emissao, documento_validade</li>
                       <li>endereco_tipo, logradouro, numero, complemento, bairro, municipio, uf, cep</li>
                       <li>telefone_2</li>
+                      <li>banco, agencia, conta, pix_key</li>
                     </ul>
                   </div>
                 </div>
