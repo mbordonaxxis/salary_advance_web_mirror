@@ -637,6 +637,7 @@ export interface EmployeeResponseDTO {
   pix_key?: string
   bns_user_id?: number
   conexa_patient_id?: string
+  termination_date?: string
   deleted_at?: string
   onz_client_id_masked?: string
   onz_client_secret_masked?: string

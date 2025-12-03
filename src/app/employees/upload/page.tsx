@@ -273,27 +273,39 @@ export default function EmployeesCSVUploadPage() {
                     <FileText className="w-4 h-4 mr-2" /> Baixar template CSV
                   </Link>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <p className="font-medium text-gray-900 mb-2">Campos obrigatórios</p>
-                    <ul className="list-disc pl-5 space-y-1">
-                      <li>cpf</li>
-                      <li>nome</li>
-                      <li>data_nascimento (dd/MM/yyyy)</li>
-                      <li>salario (use ponto como separador decimal)</li>
-                      <li>email</li>
-                      <li>telefone_1</li>
+                <div className="space-y-4">
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <p className="font-semibold text-blue-900 mb-2">Coluna de Operação (Obrigatória)</p>
+                    <p className="text-sm text-blue-800 mb-2">A primeira coluna do CSV deve conter o tipo de operação:</p>
+                    <ul className="list-disc pl-5 space-y-1 text-sm text-blue-800">
+                      <li><strong>I (Incluir)</strong>: Cria novo funcionário no sistema</li>
+                      <li><strong>A (Alterar)</strong>: Atualiza dados de funcionário existente (busca por CPF)</li>
+                      <li><strong>D (Desativar)</strong>: Desativa funcionário existente (busca por CPF)</li>
                     </ul>
                   </div>
-                  <div>
-                    <p className="font-medium text-gray-900 mb-2">Campos opcionais</p>
-                    <ul className="list-disc pl-5 space-y-1">
-                      <li>id_interno, nome_mae, data_abertura (dd/MM/yyyy), sexo, nacionalidade, estado_civil, profissao</li>
-                      <li>documento_tipo, documento_numero, documento_orgao, documento_uf, documento_emissao (dd/MM/yyyy), documento_validade (dd/MM/yyyy)</li>
-                      <li>endereco_tipo, logradouro, numero, complemento, bairro, municipio, uf, cep</li>
-                      <li>telefone_2</li>
-                      <li>banco, agencia, conta, pix_key</li>
-                    </ul>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <p className="font-medium text-gray-900 mb-2">Campos obrigatórios</p>
+                      <ul className="list-disc pl-5 space-y-1">
+                        <li>operacao (I, A ou D)</li>
+                        <li>cpf</li>
+                        <li>nome</li>
+                        <li>data_nascimento (dd/MM/yyyy)</li>
+                        <li>salario (use ponto como separador decimal)</li>
+                        <li>email</li>
+                        <li>telefone_1</li>
+                      </ul>
+                    </div>
+                    <div>
+                      <p className="font-medium text-gray-900 mb-2">Campos opcionais</p>
+                      <ul className="list-disc pl-5 space-y-1">
+                        <li>id_interno, nome_mae, data_abertura (dd/MM/yyyy), sexo, nacionalidade, estado_civil, profissao</li>
+                        <li>documento_tipo, documento_numero, documento_orgao, documento_uf, documento_emissao (dd/MM/yyyy), documento_validade (dd/MM/yyyy)</li>
+                        <li>endereco_tipo, logradouro, numero, complemento, bairro, municipio, uf, cep</li>
+                        <li>telefone_2</li>
+                        <li>banco, agencia, conta, pix_key</li>
+                      </ul>
+                    </div>
                   </div>
                 </div>
                 <div className="pt-2 border-t">
