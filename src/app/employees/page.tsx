@@ -11,10 +11,16 @@ import StatsCards from '@/components/ui/stats-cards'
 import { useAuthStore } from '@/stores/auth-store'
 import { employeesAPI, companiesAPI } from '@/lib/api'
 import { EmployeeResponseDTO, Company } from '@/types'
-import { Plus, Eye, Edit2, Trash2, Users, DollarSign, Mail, Phone, Calendar, RotateCw, RefreshCw } from 'lucide-react'
+import { Plus, Eye, Edit2, Trash2, Users, DollarSign, Mail, Phone, Calendar, RotateCw, RefreshCw, UserX } from 'lucide-react'
 import { tokenManager } from '@/lib/api'
 
 interface DeleteModalState {
+  isOpen: boolean
+  employee: EmployeeResponseDTO | null
+  loading: boolean
+}
+
+interface TerminateModalState {
   isOpen: boolean
   employee: EmployeeResponseDTO | null
   loading: boolean
@@ -37,6 +43,7 @@ export default function EmployeesPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [deleteModal, setDeleteModal] = useState<DeleteModalState>({ isOpen: false, employee: null, loading: false })
+  const [terminateModal, setTerminateModal] = useState<TerminateModalState>({ isOpen: false, employee: null, loading: false })
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
   const [total, setTotal] = useState(0)
@@ -163,26 +170,70 @@ export default function EmployeesPage() {
       }
 
       // Desativar o funcionário ao invés de excluir
+      // Enviar apenas o campo necessário para evitar problemas com campos vazios
       await employeesAPI.update(companyId, deleteModal.employee.id, {
-        ...deleteModal.employee,
-        active: false
+        employment_status: 'inactive'
       })
       
       // Atualizar a lista local
       setEmployees(prev => prev.map(emp => 
         emp.id === deleteModal.employee!.id 
-          ? { ...emp, active: false }
+          ? { ...emp, employment_status: 'inactive' }
           : emp
       ))
       
+      // Recarregar a lista para garantir que está atualizada
+      await loadEmployees()
+      
       setDeleteModal({ isOpen: false, employee: null, loading: false })
+      alert('Funcionário desativado com sucesso!')
     } catch (error: any) {
       setDeleteModal(prev => ({ ...prev, loading: false }))
-      alert('Erro ao desativar funcionário: ' + error.message)
+      alert('Erro ao desativar funcionário: ' + (error.message || 'Erro desconhecido'))
     }
   }
 
   const handleCloseDeleteModal = () => { if (!deleteModal.loading) setDeleteModal({ isOpen: false, employee: null, loading: false }) }
+
+  const handleTerminate = (employee: EmployeeResponseDTO) => {
+    // Verificar se já está desligado
+    if (employee.employment_status === 'inactive' && employee.termination_date) {
+      alert('Este funcionário já está desligado.')
+      return
+    }
+    setTerminateModal({ isOpen: true, employee, loading: false })
+  }
+
+  const handleConfirmTerminate = async () => {
+    if (!terminateModal.employee) return
+    setTerminateModal(prev => ({ ...prev, loading: true }))
+    try {
+      const user = tokenManager.getUser() as any
+      const companyId = user?.company_id || user?.tenant_id
+      
+      if (!companyId) {
+        throw new Error('Company ID não encontrado')
+      }
+
+      // Chamar endpoint de terminate
+      await employeesAPI.terminate(companyId, terminateModal.employee.id)
+      
+      // Atualizar a lista local
+      setEmployees(prev => prev.map(emp => 
+        emp.id === terminateModal.employee!.id 
+          ? { ...emp, employment_status: 'inactive', termination_date: new Date().toISOString() }
+          : emp
+      ))
+      
+      setTerminateModal({ isOpen: false, employee: null, loading: false })
+      alert('Funcionário desligado com sucesso!')
+    } catch (error: any) {
+      setTerminateModal(prev => ({ ...prev, loading: false }))
+      alert('Erro ao desligar funcionário: ' + (error.message || 'Erro desconhecido'))
+    }
+  }
+
+  const handleCloseTerminateModal = () => { if (!terminateModal.loading) setTerminateModal({ isOpen: false, employee: null, loading: false }) }
 
   const handleSyncConexa = () => setSyncModal({ isOpen: true, loading: false })
 
@@ -201,8 +252,17 @@ export default function EmployeesPage() {
 
   const handleCloseSyncModal = () => { if (!syncModal.loading) setSyncModal({ isOpen: false, loading: false }) }
 
-  const getStatusBadge = (status: string) => {
-    const statusConfig = { active: { label: 'Ativo', className: 'bg-green-100 text-green-800 border-green-200' }, inactive: { label: 'Inativo', className: 'bg-yellow-100 text-yellow-800 border-yellow-200' }, terminated: { label: 'Desligado', className: 'bg-red-100 text-red-800 border-red-200' } }
+  const getStatusBadge = (status: string, terminationDate?: string) => {
+    // Se tem termination_date, está desligado
+    if (terminationDate) {
+      return <Badge variant="outline" className="bg-red-100 text-red-800 border-red-200">Desligado</Badge>
+    }
+    
+    const statusConfig = { 
+      active: { label: 'Ativo', className: 'bg-green-100 text-green-800 border-green-200' }, 
+      inactive: { label: 'Inativo', className: 'bg-yellow-100 text-yellow-800 border-yellow-200' }, 
+      terminated: { label: 'Desligado', className: 'bg-red-100 text-red-800 border-red-200' } 
+    }
     const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.active
     return (<Badge variant="outline" className={config.className}>{config.label}</Badge>)
   }
@@ -449,7 +509,7 @@ export default function EmployeesPage() {
                               </div>
                             </td>
                             <td className="px-6 py-5 whitespace-nowrap">
-                              {getStatusBadge((employee as any).employment_status ?? 'active')}
+                              {getStatusBadge((employee as any).employment_status ?? 'active', employee.termination_date)}
                             </td>
                             <td className="px-6 py-5 whitespace-nowrap text-right">
                               <div className="flex justify-end space-x-2">
@@ -472,8 +532,20 @@ export default function EmployeesPage() {
                                 <Button
                                   variant="ghost"
                                   size="sm"
+                                  onClick={() => handleTerminate(employee)}
+                                  disabled={employee.employment_status === 'inactive' && !!employee.termination_date}
+                                  className="text-orange-600 hover:text-orange-800 hover:bg-orange-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                                  title={employee.employment_status === 'inactive' && employee.termination_date ? "Funcionário já está desligado" : "Desligar funcionário"}
+                                >
+                                  <UserX className="w-4 h-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
                                   onClick={() => handleDelete(employee)}
-                                  className="text-red-600 hover:text-red-800 hover:bg-red-50"
+                                  disabled={employee.employment_status === 'inactive'}
+                                  className="text-red-600 hover:text-red-800 hover:bg-red-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                                  title={employee.employment_status === 'inactive' ? "Funcionário já está inativo" : "Desativar funcionário"}
                                 >
                                   <Trash2 className="w-4 h-4" />
                                 </Button>
@@ -532,6 +604,23 @@ export default function EmployeesPage() {
         cancelText="Cancelar"
         variant="danger"
         loading={deleteModal.loading}
+      />
+
+      {/* Terminate Confirmation Modal */}
+      <ConfirmationModal
+        isOpen={terminateModal.isOpen}
+        onClose={handleCloseTerminateModal}
+        onConfirm={handleConfirmTerminate}
+        title="Desligar Funcionário"
+        description={
+          terminateModal.employee 
+            ? `Tem certeza que deseja desligar o funcionário "${terminateModal.employee.name}"? Esta ação irá marcar o funcionário como inativo e registrar a data de desligamento. Esta ação não pode ser desfeita.`
+            : ''
+        }
+        confirmText="Desligar Funcionário"
+        cancelText="Cancelar"
+        variant="danger"
+        loading={terminateModal.loading}
       />
 
       {/* Sync Conexa Confirmation Modal */}

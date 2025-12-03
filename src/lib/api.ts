@@ -280,6 +280,9 @@ export const employeesAPI = {
   syncConexa(companyId: string) {
     return http.post<{ total_sent: number }>(`/companies/${companyId}/employees/sync-conexa`)
   },
+  terminate(companyId: string, employeeId: string) {
+    return http.post(`/companies/${companyId}/employees/${employeeId}/terminate`)
+  },
 }
 
 export const companiesAPI = {

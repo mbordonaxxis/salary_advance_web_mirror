@@ -71,8 +71,16 @@ export default function ConfirmationModal({
   const IconComponent = styles.icon
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-md !bg-white border border-gray-200 shadow-lg rounded-lg">
+    <Dialog open={isOpen} onOpenChange={(open) => {
+      if (!open && !loading) {
+        onClose()
+      }
+    }}>
+      <DialogContent className="max-w-md !bg-white border border-gray-200 shadow-lg rounded-lg" onInteractOutside={(e) => {
+        if (loading) {
+          e.preventDefault()
+        }
+      }}>
         <DialogHeader className="text-center pb-4">
           <div className="flex justify-center mb-4">
             <div className={`w-12 h-12 ${styles.iconBg} rounded-lg flex items-center justify-center`}>
@@ -98,9 +106,14 @@ export default function ConfirmationModal({
             {cancelText}
           </Button>
           <Button
-            onClick={onConfirm}
+            onClick={(e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              onConfirm()
+            }}
             disabled={loading}
             className={`h-9 px-4 ${styles.button} text-white`}
+            type="button"
           >
             {loading ? (
               <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
