@@ -158,18 +158,12 @@ export default function EmployeesPage() {
   const handleDelete = (employee: EmployeeResponseDTO) => setDeleteModal({ isOpen: true, employee, loading: false })
 
   const handleConfirmDelete = async () => {
-    console.log('handleConfirmDelete chamado', deleteModal.employee)
-    if (!deleteModal.employee) {
-      console.error('deleteModal.employee está vazio')
-      return
-    }
+    if (!deleteModal.employee) return
     setDeleteModal(prev => ({ ...prev, loading: true }))
     try {
       // Usar a API real para desativar o funcionário
       const user = tokenManager.getUser() as any
       const companyId = user?.company_id || user?.tenant_id
-      
-      console.log('Company ID:', companyId, 'Employee ID:', deleteModal.employee.id)
       
       if (!companyId) {
         throw new Error('Company ID não encontrado')
@@ -177,11 +171,9 @@ export default function EmployeesPage() {
 
       // Desativar o funcionário ao invés de excluir
       // Enviar apenas o campo necessário para evitar problemas com campos vazios
-      console.log('Chamando employeesAPI.update...')
-      const result = await employeesAPI.update(companyId, deleteModal.employee.id, {
+      await employeesAPI.update(companyId, deleteModal.employee.id, {
         employment_status: 'inactive'
       })
-      console.log('Resultado da atualização:', result)
       
       // Atualizar a lista local
       setEmployees(prev => prev.map(emp => 
@@ -196,7 +188,6 @@ export default function EmployeesPage() {
       setDeleteModal({ isOpen: false, employee: null, loading: false })
       alert('Funcionário desativado com sucesso!')
     } catch (error: any) {
-      console.error('Erro ao desativar funcionário:', error)
       setDeleteModal(prev => ({ ...prev, loading: false }))
       alert('Erro ao desativar funcionário: ' + (error.message || 'Erro desconhecido'))
     }

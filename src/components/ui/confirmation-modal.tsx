@@ -109,7 +109,6 @@ export default function ConfirmationModal({
             onClick={(e) => {
               e.preventDefault()
               e.stopPropagation()
-              console.log('Botão confirmar clicado')
               onConfirm()
             }}
             disabled={loading}
