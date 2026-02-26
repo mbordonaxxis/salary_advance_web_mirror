@@ -4,8 +4,9 @@ import { useState, useEffect } from 'react'
 import MainLayout from '@/components/layout/main-layout'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { RefreshCw, Wallet, ArrowDownCircle, ArrowUpCircle } from 'lucide-react'
+import { RefreshCw, Wallet, ArrowDownCircle, ArrowUpCircle, AlertCircle } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth-store'
+import { companiesAPI } from '@/lib/api'
 
 interface Transaction {
   id: string
@@ -24,113 +25,36 @@ export default function BankAccountPage() {
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [loading, setLoading] = useState(false)
   const [balanceLoading, setBalanceLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const companyId = (user as any)?.company_id
 
   useEffect(() => {
-    loadData()
-  }, [])
+    if (companyId) {
+      loadData()
+    }
+  }, [companyId])
 
   const loadData = async () => {
+    if (!companyId) return
+    
     setLoading(true)
     setBalanceLoading(true)
+    setError(null)
     
     try {
-      // Simular chamada à API
-      await new Promise(resolve => setTimeout(resolve, 1000))
-      
-      // Mock de saldo baseado no role
-      const mockBalance = user?.role === 'COMPANY' ? 125000.50 
-                         : user?.role === 'FUNDING' ? 2500000.75
-                         : 850000.25
-      
-      setBalance(mockBalance)
-      
-      // Mock de transações
-      const mockTransactions: Transaction[] = [
-        {
-          id: '1',
-          date: new Date().toISOString(),
-          description: 'Crédito - Tarifa recebida',
-          type: 'credit',
-          amount: 1250.00,
-          balance: mockBalance,
-          status: 'completed',
-          category: 'Receita'
-        },
-        {
-          id: '2',
-          date: new Date(Date.now() - 86400000).toISOString(),
-          description: 'Débito - Pagamento de adiantamento',
-          type: 'debit',
-          amount: 5000.00,
-          balance: mockBalance - 1250.00,
-          status: 'completed',
-          category: 'Pagamento'
-        },
-        {
-          id: '3',
-          date: new Date(Date.now() - 2 * 86400000).toISOString(),
-          description: 'Crédito - Tarifa recebida',
-          type: 'credit',
-          amount: 850.50,
-          balance: mockBalance - 1250.00 + 5000.00,
-          status: 'completed',
-          category: 'Receita'
-        },
-        {
-          id: '4',
-          date: new Date(Date.now() - 3 * 86400000).toISOString(),
-          description: 'Débito - Taxa de serviço',
-          type: 'debit',
-          amount: 150.00,
-          balance: mockBalance - 1250.00 + 5000.00 - 850.50,
-          status: 'completed',
-          category: 'Taxa'
-        },
-        {
-          id: '5',
-          date: new Date(Date.now() - 4 * 86400000).toISOString(),
-          description: 'Crédito - Reembolso',
-          type: 'credit',
-          amount: 2000.00,
-          balance: mockBalance - 1250.00 + 5000.00 - 850.50 + 150.00,
-          status: 'completed',
-          category: 'Reembolso'
-        },
-        {
-          id: '6',
-          date: new Date(Date.now() - 5 * 86400000).toISOString(),
-          description: 'Débito - Pagamento de adiantamento',
-          type: 'debit',
-          amount: 3000.00,
-          balance: mockBalance - 1250.00 + 5000.00 - 850.50 + 150.00 - 2000.00,
-          status: 'pending',
-          category: 'Pagamento'
-        },
-        {
-          id: '7',
-          date: new Date(Date.now() - 6 * 86400000).toISOString(),
-          description: 'Crédito - Tarifa recebida',
-          type: 'credit',
-          amount: 450.75,
-          balance: mockBalance - 1250.00 + 5000.00 - 850.50 + 150.00 - 2000.00 + 3000.00,
-          status: 'completed',
-          category: 'Receita'
-        },
-        {
-          id: '8',
-          date: new Date(Date.now() - 7 * 86400000).toISOString(),
-          description: 'Débito - Taxa de serviço',
-          type: 'debit',
-          amount: 75.25,
-          balance: mockBalance - 1250.00 + 5000.00 - 850.50 + 150.00 - 2000.00 + 3000.00 - 450.75,
-          status: 'completed',
-          category: 'Taxa'
-        }
-      ]
-      
-      setTransactions(mockTransactions)
-    } catch (error) {
-      console.error('Erro ao carregar dados:', error)
+      const accounts = await companiesAPI.getBnsAccount(companyId)
+      if (Array.isArray(accounts) && accounts.length > 0) {
+        const totalBalance = accounts.reduce((sum, acc) => sum + (acc.balance || 0), 0)
+        setBalance(totalBalance)
+      } else {
+        setBalance(0)
+      }
+      setTransactions([])
+    } catch (err: any) {
+      console.error('Erro ao carregar dados:', err)
+      setError(err?.message || 'Erro ao carregar dados da conta')
+      setBalance(0)
     } finally {
       setLoading(false)
       setBalanceLoading(false)
@@ -138,18 +62,22 @@ export default function BankAccountPage() {
   }
 
   const loadBalance = async () => {
+    if (!companyId) return
+    
     setBalanceLoading(true)
+    setError(null)
+    
     try {
-      // Simular chamada à API
-      await new Promise(resolve => setTimeout(resolve, 800))
-      
-      const mockBalance = user?.role === 'COMPANY' ? 125000.50 
-                         : user?.role === 'FUNDING' ? 2500000.75
-                         : 850000.25
-      
-      setBalance(mockBalance)
-    } catch (error) {
-      console.error('Erro ao carregar saldo:', error)
+      const accounts = await companiesAPI.getBnsAccount(companyId)
+      if (Array.isArray(accounts) && accounts.length > 0) {
+        const totalBalance = accounts.reduce((sum, acc) => sum + (acc.balance || 0), 0)
+        setBalance(totalBalance)
+      } else {
+        setBalance(0)
+      }
+    } catch (err: any) {
+      console.error('Erro ao carregar saldo:', err)
+      setError(err?.message || 'Erro ao carregar saldo')
     } finally {
       setBalanceLoading(false)
     }
@@ -173,6 +101,34 @@ export default function BankAccountPage() {
   }
 
 
+  if (!companyId) {
+    return (
+      <MainLayout>
+        <div className="space-y-6">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900">Conta / Extrato</h1>
+            <p className="text-gray-600 mt-1">Saldo e histórico de transações</p>
+          </div>
+          <Card className="border-amber-200 bg-amber-50">
+            <CardContent className="p-6">
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 bg-amber-100 rounded-lg flex items-center justify-center">
+                  <AlertCircle className="w-6 h-6 text-amber-600" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-amber-900">Conta não disponível</h3>
+                  <p className="text-sm text-amber-700 mt-1">
+                    Seu usuário não está vinculado a uma empresa. Entre em contato com o suporte.
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </MainLayout>
+    )
+  }
+
   return (
     <MainLayout>
       <div className="space-y-6">
@@ -181,6 +137,17 @@ export default function BankAccountPage() {
           <h1 className="text-3xl font-bold text-gray-900">Conta / Extrato</h1>
           <p className="text-gray-600 mt-1">Saldo e histórico de transações</p>
         </div>
+
+        {error && (
+          <Card className="border-red-200 bg-red-50">
+            <CardContent className="p-4">
+              <div className="flex items-center gap-3">
+                <AlertCircle className="w-5 h-5 text-red-600" />
+                <p className="text-sm text-red-700">{error}</p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Saldo */}
         <div className="max-w-md">
