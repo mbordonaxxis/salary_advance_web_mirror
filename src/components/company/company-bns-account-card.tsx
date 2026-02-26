@@ -156,9 +156,9 @@ export default function CompanyBnsAccountCard({ companyId, bnsCompanyId }: Compa
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            {pixKeys.map((pixKey) => (
+            {pixKeys.map((pixKey, index) => (
               <div
-                key={pixKey.id}
+                key={pixKey.key || index}
                 className="flex items-center justify-between p-3 bg-slate-50 rounded-lg border"
               >
                 <div className="flex items-center gap-3">
