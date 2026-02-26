@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import MainLayout from '@/components/layout/main-layout'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { RefreshCw, Wallet, ArrowDownCircle, ArrowUpCircle, AlertCircle } from 'lucide-react'
+import { RefreshCw, Wallet, ArrowDownCircle, ArrowUpCircle, AlertCircle, Building2 } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth-store'
 import { companiesAPI } from '@/lib/api'
 
@@ -21,17 +21,19 @@ interface Transaction {
 
 export default function BankAccountPage() {
   const { user } = useAuthStore()
-  const [balance, setBalance] = useState<number>(0)
+  const [balance, setBalance] = useState<number | null>(null)
   const [transactions, setTransactions] = useState<Transaction[]>([])
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [balanceLoading, setBalanceLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [accountNotFound, setAccountNotFound] = useState(false)
 
   const companyId = (user as any)?.company_id
 
   useEffect(() => {
     if (companyId) {
       loadData()
+    } else {
+      setLoading(false)
     }
   }, [companyId])
 
@@ -40,7 +42,7 @@ export default function BankAccountPage() {
     
     setLoading(true)
     setBalanceLoading(true)
-    setError(null)
+    setAccountNotFound(false)
     
     try {
       const accounts = await companiesAPI.getBnsAccount(companyId)
@@ -48,13 +50,13 @@ export default function BankAccountPage() {
         const totalBalance = accounts.reduce((sum, acc) => sum + (acc.balance || 0), 0)
         setBalance(totalBalance)
       } else {
-        setBalance(0)
+        setAccountNotFound(true)
+        setBalance(null)
       }
       setTransactions([])
-    } catch (err: any) {
-      console.error('Erro ao carregar dados:', err)
-      setError(err?.message || 'Erro ao carregar dados da conta')
-      setBalance(0)
+    } catch {
+      setAccountNotFound(true)
+      setBalance(null)
     } finally {
       setLoading(false)
       setBalanceLoading(false)
@@ -65,19 +67,20 @@ export default function BankAccountPage() {
     if (!companyId) return
     
     setBalanceLoading(true)
-    setError(null)
     
     try {
       const accounts = await companiesAPI.getBnsAccount(companyId)
       if (Array.isArray(accounts) && accounts.length > 0) {
         const totalBalance = accounts.reduce((sum, acc) => sum + (acc.balance || 0), 0)
         setBalance(totalBalance)
+        setAccountNotFound(false)
       } else {
-        setBalance(0)
+        setAccountNotFound(true)
+        setBalance(null)
       }
-    } catch (err: any) {
-      console.error('Erro ao carregar saldo:', err)
-      setError(err?.message || 'Erro ao carregar saldo')
+    } catch {
+      setAccountNotFound(true)
+      setBalance(null)
     } finally {
       setBalanceLoading(false)
     }
@@ -101,31 +104,92 @@ export default function BankAccountPage() {
   }
 
 
-  if (!companyId) {
-    return (
-      <MainLayout>
-        <div className="space-y-6">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">Conta / Extrato</h1>
-            <p className="text-gray-600 mt-1">Saldo e histórico de transações</p>
-          </div>
-          <Card className="border-amber-200 bg-amber-50">
-            <CardContent className="p-6">
-              <div className="flex items-start gap-4">
-                <div className="w-12 h-12 bg-amber-100 rounded-lg flex items-center justify-center">
-                  <AlertCircle className="w-6 h-6 text-amber-600" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-amber-900">Conta não disponível</h3>
-                  <p className="text-sm text-amber-700 mt-1">
-                    Seu usuário não está vinculado a uma empresa. Entre em contato com o suporte.
-                  </p>
-                </div>
+  const renderBalanceCard = () => {
+    if (loading) {
+      return (
+        <Card className="bg-gradient-to-br from-slate-400 via-slate-500 to-slate-600 text-white shadow-xl border-0 overflow-hidden relative">
+          <CardContent className="p-5 relative z-10">
+            <div className="flex items-center justify-center py-8">
+              <div className="w-8 h-8 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+            </div>
+          </CardContent>
+        </Card>
+      )
+    }
+
+    if (!companyId || accountNotFound) {
+      return (
+        <Card className="bg-gradient-to-br from-slate-400 via-slate-500 to-slate-600 text-white shadow-xl border-0 overflow-hidden relative">
+          <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -mr-32 -mt-32"></div>
+          <CardContent className="p-5 relative z-10">
+            <div className="flex items-start gap-3 mb-4">
+              <div className="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center backdrop-blur-sm">
+                <Building2 className="w-5 h-5" />
               </div>
-            </CardContent>
-          </Card>
-        </div>
-      </MainLayout>
+              <div>
+                <p className="text-slate-100 text-xs font-medium">Conta BNS</p>
+                <p className="text-slate-200 text-[10px]">Não configurada</p>
+              </div>
+            </div>
+            <div className="mt-4">
+              <p className="text-lg font-medium text-white/90">
+                Conta não cadastrada
+              </p>
+              <p className="text-slate-200 text-xs mt-2">
+                Entre em contato com um administrador para configurar sua conta.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      )
+    }
+
+    return (
+      <Card className="bg-gradient-to-br from-emerald-500 via-green-500 to-teal-600 text-white shadow-xl border-0 overflow-hidden relative">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -mr-32 -mt-32"></div>
+        <div className="absolute bottom-0 left-0 w-48 h-48 bg-white/5 rounded-full -ml-24 -mb-24"></div>
+        
+        <CardContent className="p-5 relative z-10">
+          <div className="flex items-start justify-between mb-3">
+            <div className="flex items-center gap-2">
+              <div className="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center backdrop-blur-sm">
+                <Wallet className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-emerald-100 text-xs font-medium">Saldo Disponível</p>
+                <p className="text-emerald-50 text-[10px]">Conta corrente</p>
+              </div>
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={loadBalance}
+              disabled={balanceLoading}
+              className="text-white hover:bg-white/20 hover:text-white border-white/20 h-8 w-8 p-0"
+            >
+              <RefreshCw className={`w-4 h-4 ${balanceLoading ? 'animate-spin' : ''}`} />
+            </Button>
+          </div>
+          
+          <div className="mt-4">
+            {balanceLoading ? (
+              <div className="flex items-center gap-2">
+                <div className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                <span className="text-emerald-100 text-xs">Carregando...</span>
+              </div>
+            ) : (
+              <div>
+                <p className="text-3xl font-bold tracking-tight">
+                  {formatMoney(balance || 0)}
+                </p>
+                <p className="text-emerald-100 text-[10px] mt-1">
+                  Atualizado: {new Date().toLocaleTimeString('pt-BR')}
+                </p>
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
     )
   }
 
@@ -138,64 +202,9 @@ export default function BankAccountPage() {
           <p className="text-gray-600 mt-1">Saldo e histórico de transações</p>
         </div>
 
-        {error && (
-          <Card className="border-red-200 bg-red-50">
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3">
-                <AlertCircle className="w-5 h-5 text-red-600" />
-                <p className="text-sm text-red-700">{error}</p>
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
         {/* Saldo */}
         <div className="max-w-md">
-          <Card className="bg-gradient-to-br from-emerald-500 via-green-500 to-teal-600 text-white shadow-xl border-0 overflow-hidden relative">
-            <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -mr-32 -mt-32"></div>
-            <div className="absolute bottom-0 left-0 w-48 h-48 bg-white/5 rounded-full -ml-24 -mb-24"></div>
-            
-            <CardContent className="p-5 relative z-10">
-              <div className="flex items-start justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <div className="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center backdrop-blur-sm">
-                    <Wallet className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <p className="text-emerald-100 text-xs font-medium">Saldo Disponível</p>
-                    <p className="text-emerald-50 text-[10px]">Conta corrente</p>
-                  </div>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={loadBalance}
-                  disabled={balanceLoading}
-                  className="text-white hover:bg-white/20 hover:text-white border-white/20 h-8 w-8 p-0"
-                >
-                  <RefreshCw className={`w-4 h-4 ${balanceLoading ? 'animate-spin' : ''}`} />
-                </Button>
-              </div>
-              
-              <div className="mt-4">
-                {balanceLoading ? (
-                  <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                    <span className="text-emerald-100 text-xs">Carregando...</span>
-                  </div>
-                ) : (
-                  <div>
-                    <p className="text-3xl font-bold tracking-tight">
-                      {formatMoney(balance)}
-                    </p>
-                    <p className="text-emerald-100 text-[10px] mt-1">
-                      Atualizado: {new Date().toLocaleTimeString('pt-BR')}
-                    </p>
-                  </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
+          {renderBalanceCard()}
         </div>
 
         {/* Extrato */}
