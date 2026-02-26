@@ -1,4 +1,4 @@
-import { APIResponse, PaginatedResponse, APIError, User, UserRole, ListCompanyResponse, CompanyResponseDTO, CompanyCreateDTO, CompanyUpdateDTO, ListFundingResponse, FundingResponseDTO, CreateFundingRequest, UpdateFundingRequest, ListEmployeeResponse, EmployeeResponseDTO, EmployeeCreateDTO, EmployeeUpdateDTO, Company, Funding, Provider, ProviderResponseDTO, ListProviderResponse, CreateProviderRequest, UpdateProviderRequest } from '@/types'
+import { APIResponse, PaginatedResponse, APIError, User, UserRole, ListCompanyResponse, CompanyResponseDTO, CompanyCreateDTO, CompanyUpdateDTO, ListFundingResponse, FundingResponseDTO, CreateFundingRequest, UpdateFundingRequest, ListEmployeeResponse, EmployeeResponseDTO, EmployeeCreateDTO, EmployeeUpdateDTO, Company, Funding, Provider, ProviderResponseDTO, ListProviderResponse, CreateProviderRequest, UpdateProviderRequest, BnsAccount, BnsPixKey } from '@/types'
 import { getFromStorage, removeFromStorage, setToStorage } from './utils'
 import { API_BASE_URL, TENANT_ID } from './config'
 
@@ -322,6 +322,12 @@ export const companiesAPI = {
   },
   createBnsAccount(companyId: string) {
     return http.post<{ message: string }>(`/companies/${companyId}/create-bns-account`, {})
+  },
+  getBnsAccount(companyId: string) {
+    return http.get<BnsAccount[]>(`/companies/${companyId}/bns-account`)
+  },
+  getBnsPixKeys(companyId: string) {
+    return http.get<BnsPixKey[]>(`/companies/${companyId}/bns-pix-keys`)
   },
 }
 

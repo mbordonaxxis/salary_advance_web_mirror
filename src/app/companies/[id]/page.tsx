@@ -25,6 +25,7 @@ import { useAuthStore } from '@/stores/auth-store'
 import { companiesAPI, providersAPI } from '@/lib/client'
 import { CompanyResponseDTO, ProviderResponseDTO } from '@/types'
 import CompanyFundingViewer from '@/components/company-funding-viewer'
+import CompanyBnsAccountCard from '@/components/company/company-bns-account-card'
 
 interface CompanyDetailsState {
   company: CompanyResponseDTO | null
@@ -322,6 +323,31 @@ export default function CompanyDetailsPage() {
                   </div>
                 )}
               </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Conta BNS */}
+        <div className="mt-6">
+          <Card className="bg-white/40 backdrop-blur-sm border border-white/20 shadow-lg">
+            <CardHeader className="pb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg">
+                  <Building2 className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <CardTitle className="text-lg font-bold text-gray-900">
+                    Conta BNS
+                  </CardTitle>
+                  <p className="text-gray-600 text-sm">Saldo e chaves PIX para depósito</p>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <CompanyBnsAccountCard 
+                companyId={companyId} 
+                bnsCompanyId={company.bns_company_id} 
+              />
             </CardContent>
           </Card>
         </div>
