@@ -801,4 +801,22 @@ export interface UpdateProviderRequest {
   responsible_email?: string
   responsible_phone?: string
   status?: 'active' | 'inactive'
+}
+
+export interface BnsAccount {
+  id: number
+  account_number: string
+  agency: string
+  balance: number
+  status: string
+  purpose: string
+  created_at: string
+}
+
+export interface BnsPixKey {
+  id: number
+  key: string
+  key_type: 'CPF' | 'CNPJ' | 'EMAIL' | 'PHONE' | 'EVP'
+  status: string
+  created_at: string
 } 
