@@ -4,8 +4,9 @@ import { useState, useEffect } from 'react'
 import MainLayout from '@/components/layout/main-layout'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { RefreshCw, Wallet, ArrowDownCircle, ArrowUpCircle } from 'lucide-react'
+import { RefreshCw, Wallet, ArrowDownCircle, ArrowUpCircle, AlertCircle } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth-store'
+import { companiesAPI } from '@/lib/api'
 
 interface Transaction {
   id: string
@@ -24,23 +25,36 @@ export default function BankAccountPage() {
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [loading, setLoading] = useState(false)
   const [balanceLoading, setBalanceLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const companyId = (user as any)?.company_id
 
   useEffect(() => {
-    loadData()
-  }, [])
+    if (companyId) {
+      loadData()
+    }
+  }, [companyId])
 
   const loadData = async () => {
+    if (!companyId) return
+    
     setLoading(true)
     setBalanceLoading(true)
+    setError(null)
     
     try {
-      // TODO: Integrar com API real de saldo e transações
-      // GET /companies/{id}/bns-account/balance
-      // GET /companies/{id}/bns-account/transactions
-      setBalance(0)
+      const accounts = await companiesAPI.getBnsAccount(companyId)
+      if (Array.isArray(accounts) && accounts.length > 0) {
+        const totalBalance = accounts.reduce((sum, acc) => sum + (acc.balance || 0), 0)
+        setBalance(totalBalance)
+      } else {
+        setBalance(0)
+      }
       setTransactions([])
-    } catch (error) {
-      console.error('Erro ao carregar dados:', error)
+    } catch (err: any) {
+      console.error('Erro ao carregar dados:', err)
+      setError(err?.message || 'Erro ao carregar dados da conta')
+      setBalance(0)
     } finally {
       setLoading(false)
       setBalanceLoading(false)
@@ -48,13 +62,22 @@ export default function BankAccountPage() {
   }
 
   const loadBalance = async () => {
+    if (!companyId) return
+    
     setBalanceLoading(true)
+    setError(null)
+    
     try {
-      // TODO: Integrar com API real de saldo
-      // GET /companies/{id}/bns-account/balance
-      setBalance(0)
-    } catch (error) {
-      console.error('Erro ao carregar saldo:', error)
+      const accounts = await companiesAPI.getBnsAccount(companyId)
+      if (Array.isArray(accounts) && accounts.length > 0) {
+        const totalBalance = accounts.reduce((sum, acc) => sum + (acc.balance || 0), 0)
+        setBalance(totalBalance)
+      } else {
+        setBalance(0)
+      }
+    } catch (err: any) {
+      console.error('Erro ao carregar saldo:', err)
+      setError(err?.message || 'Erro ao carregar saldo')
     } finally {
       setBalanceLoading(false)
     }
@@ -78,6 +101,34 @@ export default function BankAccountPage() {
   }
 
 
+  if (!companyId) {
+    return (
+      <MainLayout>
+        <div className="space-y-6">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900">Conta / Extrato</h1>
+            <p className="text-gray-600 mt-1">Saldo e histórico de transações</p>
+          </div>
+          <Card className="border-amber-200 bg-amber-50">
+            <CardContent className="p-6">
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 bg-amber-100 rounded-lg flex items-center justify-center">
+                  <AlertCircle className="w-6 h-6 text-amber-600" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-amber-900">Conta não disponível</h3>
+                  <p className="text-sm text-amber-700 mt-1">
+                    Seu usuário não está vinculado a uma empresa. Entre em contato com o suporte.
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </MainLayout>
+    )
+  }
+
   return (
     <MainLayout>
       <div className="space-y-6">
@@ -86,6 +137,17 @@ export default function BankAccountPage() {
           <h1 className="text-3xl font-bold text-gray-900">Conta / Extrato</h1>
           <p className="text-gray-600 mt-1">Saldo e histórico de transações</p>
         </div>
+
+        {error && (
+          <Card className="border-red-200 bg-red-50">
+            <CardContent className="p-4">
+              <div className="flex items-center gap-3">
+                <AlertCircle className="w-5 h-5 text-red-600" />
+                <p className="text-sm text-red-700">{error}</p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Saldo */}
         <div className="max-w-md">
