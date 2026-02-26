@@ -2,11 +2,14 @@
 
 import { useState, useEffect } from 'react'
 import MainLayout from '@/components/layout/main-layout'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { RefreshCw, Wallet, ArrowDownCircle, ArrowUpCircle, AlertCircle, Building2 } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import { RefreshCw, Wallet, ArrowDownCircle, ArrowUpCircle, Building2, Copy, Check, Key } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth-store'
 import { companiesAPI } from '@/lib/api'
+import { BnsAccount, BnsPixKey } from '@/types'
+import { toast } from 'sonner'
 
 interface Transaction {
   id: string
@@ -21,11 +24,12 @@ interface Transaction {
 
 export default function BankAccountPage() {
   const { user } = useAuthStore()
-  const [balance, setBalance] = useState<number | null>(null)
+  const [accounts, setAccounts] = useState<BnsAccount[]>([])
+  const [pixKeys, setPixKeys] = useState<BnsPixKey[]>([])
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [loading, setLoading] = useState(true)
   const [balanceLoading, setBalanceLoading] = useState(false)
-  const [accountNotFound, setAccountNotFound] = useState(false)
+  const [copiedKey, setCopiedKey] = useState<string | null>(null)
 
   const companyId = (user as any)?.company_id
 
@@ -42,21 +46,18 @@ export default function BankAccountPage() {
     
     setLoading(true)
     setBalanceLoading(true)
-    setAccountNotFound(false)
     
     try {
-      const accounts = await companiesAPI.getBnsAccount(companyId)
-      if (Array.isArray(accounts) && accounts.length > 0) {
-        const totalBalance = accounts.reduce((sum, acc) => sum + (acc.balance || 0), 0)
-        setBalance(totalBalance)
-      } else {
-        setAccountNotFound(true)
-        setBalance(null)
-      }
+      const [accountsRes, pixKeysRes] = await Promise.all([
+        companiesAPI.getBnsAccount(companyId).catch(() => []),
+        companiesAPI.getBnsPixKeys(companyId).catch(() => [])
+      ])
+      setAccounts(Array.isArray(accountsRes) ? accountsRes : [])
+      setPixKeys(Array.isArray(pixKeysRes) ? pixKeysRes : [])
       setTransactions([])
     } catch {
-      setAccountNotFound(true)
-      setBalance(null)
+      setAccounts([])
+      setPixKeys([])
     } finally {
       setLoading(false)
       setBalanceLoading(false)
@@ -69,20 +70,23 @@ export default function BankAccountPage() {
     setBalanceLoading(true)
     
     try {
-      const accounts = await companiesAPI.getBnsAccount(companyId)
-      if (Array.isArray(accounts) && accounts.length > 0) {
-        const totalBalance = accounts.reduce((sum, acc) => sum + (acc.balance || 0), 0)
-        setBalance(totalBalance)
-        setAccountNotFound(false)
-      } else {
-        setAccountNotFound(true)
-        setBalance(null)
-      }
+      const accountsRes = await companiesAPI.getBnsAccount(companyId)
+      setAccounts(Array.isArray(accountsRes) ? accountsRes : [])
     } catch {
-      setAccountNotFound(true)
-      setBalance(null)
+      // Silently fail - keep current state
     } finally {
       setBalanceLoading(false)
+    }
+  }
+
+  const copyToClipboard = async (key: string) => {
+    try {
+      await navigator.clipboard.writeText(key)
+      setCopiedKey(key)
+      toast.success('Chave PIX copiada!')
+      setTimeout(() => setCopiedKey(null), 2000)
+    } catch {
+      toast.error('Erro ao copiar chave')
     }
   }
 
@@ -103,95 +107,20 @@ export default function BankAccountPage() {
     return `${day}-${month}-${year} ${hours}:${minutes}`
   }
 
-
-  const renderBalanceCard = () => {
-    if (loading) {
-      return (
-        <Card className="bg-gradient-to-br from-slate-400 via-slate-500 to-slate-600 text-white shadow-xl border-0 overflow-hidden relative">
-          <CardContent className="p-5 relative z-10">
-            <div className="flex items-center justify-center py-8">
-              <div className="w-8 h-8 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-            </div>
-          </CardContent>
-        </Card>
-      )
+  const formatKeyType = (keyType: string) => {
+    const types: Record<string, string> = {
+      'CPF': 'CPF',
+      'CNPJ': 'CNPJ',
+      'EMAIL': 'E-mail',
+      'PHONE': 'Telefone',
+      'EVP': 'Aleatória'
     }
-
-    if (!companyId || accountNotFound) {
-      return (
-        <Card className="bg-gradient-to-br from-slate-400 via-slate-500 to-slate-600 text-white shadow-xl border-0 overflow-hidden relative">
-          <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -mr-32 -mt-32"></div>
-          <CardContent className="p-5 relative z-10">
-            <div className="flex items-start gap-3 mb-4">
-              <div className="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center backdrop-blur-sm">
-                <Building2 className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="text-slate-100 text-xs font-medium">Conta BNS</p>
-                <p className="text-slate-200 text-[10px]">Não configurada</p>
-              </div>
-            </div>
-            <div className="mt-4">
-              <p className="text-lg font-medium text-white/90">
-                Conta não cadastrada
-              </p>
-              <p className="text-slate-200 text-xs mt-2">
-                Entre em contato com um administrador para configurar sua conta.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-      )
-    }
-
-    return (
-      <Card className="bg-gradient-to-br from-emerald-500 via-green-500 to-teal-600 text-white shadow-xl border-0 overflow-hidden relative">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -mr-32 -mt-32"></div>
-        <div className="absolute bottom-0 left-0 w-48 h-48 bg-white/5 rounded-full -ml-24 -mb-24"></div>
-        
-        <CardContent className="p-5 relative z-10">
-          <div className="flex items-start justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <div className="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center backdrop-blur-sm">
-                <Wallet className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="text-emerald-100 text-xs font-medium">Saldo Disponível</p>
-                <p className="text-emerald-50 text-[10px]">Conta corrente</p>
-              </div>
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={loadBalance}
-              disabled={balanceLoading}
-              className="text-white hover:bg-white/20 hover:text-white border-white/20 h-8 w-8 p-0"
-            >
-              <RefreshCw className={`w-4 h-4 ${balanceLoading ? 'animate-spin' : ''}`} />
-            </Button>
-          </div>
-          
-          <div className="mt-4">
-            {balanceLoading ? (
-              <div className="flex items-center gap-2">
-                <div className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                <span className="text-emerald-100 text-xs">Carregando...</span>
-              </div>
-            ) : (
-              <div>
-                <p className="text-3xl font-bold tracking-tight">
-                  {formatMoney(balance || 0)}
-                </p>
-                <p className="text-emerald-100 text-[10px] mt-1">
-                  Atualizado: {new Date().toLocaleTimeString('pt-BR')}
-                </p>
-              </div>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-    )
+    return types[keyType] || keyType
   }
+
+  const totalBalance = accounts.reduce((sum, acc) => sum + (acc.balance || 0), 0)
+  const mainAccount = accounts[0]
+  const hasAccount = accounts.length > 0
 
   return (
     <MainLayout>
@@ -202,10 +131,172 @@ export default function BankAccountPage() {
           <p className="text-gray-600 mt-1">Saldo e histórico de transações</p>
         </div>
 
-        {/* Saldo */}
-        <div className="max-w-md">
-          {renderBalanceCard()}
+        {/* Cards Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Card de Saldo */}
+          <Card className="bg-gradient-to-br from-emerald-500 via-green-500 to-teal-600 text-white shadow-xl border-0 overflow-hidden relative">
+            <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -mr-32 -mt-32"></div>
+            <div className="absolute bottom-0 left-0 w-48 h-48 bg-white/5 rounded-full -ml-24 -mb-24"></div>
+            
+            <CardContent className="p-5 relative z-10">
+              <div className="flex items-start justify-between mb-3">
+                <div className="flex items-center gap-2">
+                  <div className="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center backdrop-blur-sm">
+                    <Wallet className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="text-emerald-100 text-xs font-medium">Saldo Disponível</p>
+                    <p className="text-emerald-50 text-[10px]">Conta BNS</p>
+                  </div>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={loadBalance}
+                  disabled={balanceLoading || loading}
+                  className="text-white hover:bg-white/20 hover:text-white border-white/20 h-8 w-8 p-0"
+                >
+                  <RefreshCw className={`w-4 h-4 ${balanceLoading ? 'animate-spin' : ''}`} />
+                </Button>
+              </div>
+              
+              <div className="mt-4">
+                {loading || balanceLoading ? (
+                  <div className="flex items-center gap-2">
+                    <div className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                    <span className="text-emerald-100 text-xs">Carregando...</span>
+                  </div>
+                ) : (
+                  <div>
+                    <p className="text-3xl font-bold tracking-tight">
+                      {formatMoney(totalBalance)}
+                    </p>
+                    <p className="text-emerald-100 text-[10px] mt-1">
+                      Atualizado: {new Date().toLocaleTimeString('pt-BR')}
+                    </p>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Card de Dados Bancários */}
+          {loading ? (
+            <Card className="border shadow-sm">
+              <CardContent className="p-5">
+                <div className="flex items-center justify-center py-8">
+                  <div className="w-8 h-8 border-2 border-slate-300 border-t-slate-600 rounded-full animate-spin"></div>
+                </div>
+              </CardContent>
+            </Card>
+          ) : hasAccount ? (
+            <Card className="border shadow-sm">
+              <CardContent className="p-5">
+                <div className="flex items-center gap-2 mb-4">
+                  <div className="w-10 h-10 bg-slate-100 rounded-lg flex items-center justify-center">
+                    <Building2 className="w-5 h-5 text-slate-600" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-slate-900">Dados Bancários</p>
+                    <p className="text-xs text-slate-500">Conta BNS</p>
+                  </div>
+                </div>
+                
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center py-2 border-b border-slate-100">
+                    <span className="text-sm text-slate-500">Agência</span>
+                    <span className="text-sm font-medium text-slate-900">{mainAccount.agency}</span>
+                  </div>
+                  <div className="flex justify-between items-center py-2 border-b border-slate-100">
+                    <span className="text-sm text-slate-500">Conta</span>
+                    <span className="text-sm font-medium text-slate-900">{mainAccount.accountNumber}</span>
+                  </div>
+                  <div className="flex justify-between items-center py-2">
+                    <span className="text-sm text-slate-500">Status</span>
+                    <Badge variant={mainAccount.status === 'ACTIVE' ? 'default' : 'secondary'} className="text-xs">
+                      {mainAccount.status === 'ACTIVE' ? 'Ativa' : mainAccount.status}
+                    </Badge>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ) : (
+            <Card className="border shadow-sm bg-slate-50">
+              <CardContent className="p-5">
+                <div className="flex items-center gap-2 mb-4">
+                  <div className="w-10 h-10 bg-slate-200 rounded-lg flex items-center justify-center">
+                    <Building2 className="w-5 h-5 text-slate-400" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-slate-700">Dados Bancários</p>
+                    <p className="text-xs text-slate-400">Não configurada</p>
+                  </div>
+                </div>
+                
+                <div className="text-center py-4">
+                  <p className="text-sm text-slate-600 font-medium">Conta não cadastrada</p>
+                  <p className="text-xs text-slate-400 mt-1">
+                    Entre em contato com um administrador para configurar sua conta.
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </div>
+
+        {/* Chaves PIX */}
+        {!loading && pixKeys.length > 0 && (
+          <Card>
+            <CardContent className="p-5">
+              <div className="flex items-center gap-2 mb-4">
+                <div className="w-10 h-10 bg-emerald-100 rounded-lg flex items-center justify-center">
+                  <Key className="w-5 h-5 text-emerald-600" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-slate-900">Chaves PIX</p>
+                  <p className="text-xs text-slate-500">Para receber depósitos</p>
+                </div>
+              </div>
+              
+              <div className="space-y-3">
+                {pixKeys.map((pixKey) => (
+                  <div
+                    key={pixKey.key}
+                    className="flex items-center justify-between p-3 bg-slate-50 rounded-lg border"
+                  >
+                    <div className="flex items-center gap-3 flex-1 min-w-0">
+                      <div>
+                        <p className="font-mono text-sm font-medium text-slate-900 break-all">
+                          {pixKey.key}
+                        </p>
+                        <div className="flex items-center gap-2 mt-1">
+                          <Badge variant="secondary" className="text-xs">
+                            {formatKeyType(pixKey.keyType)}
+                          </Badge>
+                          <span className={`text-xs ${pixKey.status === 'ACTIVE' ? 'text-emerald-600' : 'text-slate-500'}`}>
+                            {pixKey.status === 'ACTIVE' ? 'Ativa' : pixKey.status}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => copyToClipboard(pixKey.key)}
+                      className="shrink-0 ml-3"
+                    >
+                      {copiedKey === pixKey.key ? (
+                        <Check className="w-4 h-4 text-emerald-600" />
+                      ) : (
+                        <Copy className="w-4 h-4" />
+                      )}
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Extrato */}
         <div className="bg-white rounded-lg shadow-sm">
@@ -274,4 +365,3 @@ export default function BankAccountPage() {
     </MainLayout>
   )
 }
-
