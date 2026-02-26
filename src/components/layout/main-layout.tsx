@@ -149,7 +149,7 @@ export function MinimalLayout({
             <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
               <div className="w-4 h-4 bg-white rounded-sm" />
             </div>
-            <span className="font-semibold text-lg">AxxisPay</span>
+            <span className="font-semibold text-lg">BNS</span>
           </div>
           
           {/* User info */}

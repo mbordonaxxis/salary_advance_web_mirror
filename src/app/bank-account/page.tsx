@@ -34,101 +34,11 @@ export default function BankAccountPage() {
     setBalanceLoading(true)
     
     try {
-      // Simular chamada à API
-      await new Promise(resolve => setTimeout(resolve, 1000))
-      
-      // Mock de saldo baseado no role
-      const mockBalance = user?.role === 'COMPANY' ? 125000.50 
-                         : user?.role === 'FUNDING' ? 2500000.75
-                         : 850000.25
-      
-      setBalance(mockBalance)
-      
-      // Mock de transações
-      const mockTransactions: Transaction[] = [
-        {
-          id: '1',
-          date: new Date().toISOString(),
-          description: 'Crédito - Tarifa recebida',
-          type: 'credit',
-          amount: 1250.00,
-          balance: mockBalance,
-          status: 'completed',
-          category: 'Receita'
-        },
-        {
-          id: '2',
-          date: new Date(Date.now() - 86400000).toISOString(),
-          description: 'Débito - Pagamento de adiantamento',
-          type: 'debit',
-          amount: 5000.00,
-          balance: mockBalance - 1250.00,
-          status: 'completed',
-          category: 'Pagamento'
-        },
-        {
-          id: '3',
-          date: new Date(Date.now() - 2 * 86400000).toISOString(),
-          description: 'Crédito - Tarifa recebida',
-          type: 'credit',
-          amount: 850.50,
-          balance: mockBalance - 1250.00 + 5000.00,
-          status: 'completed',
-          category: 'Receita'
-        },
-        {
-          id: '4',
-          date: new Date(Date.now() - 3 * 86400000).toISOString(),
-          description: 'Débito - Taxa de serviço',
-          type: 'debit',
-          amount: 150.00,
-          balance: mockBalance - 1250.00 + 5000.00 - 850.50,
-          status: 'completed',
-          category: 'Taxa'
-        },
-        {
-          id: '5',
-          date: new Date(Date.now() - 4 * 86400000).toISOString(),
-          description: 'Crédito - Reembolso',
-          type: 'credit',
-          amount: 2000.00,
-          balance: mockBalance - 1250.00 + 5000.00 - 850.50 + 150.00,
-          status: 'completed',
-          category: 'Reembolso'
-        },
-        {
-          id: '6',
-          date: new Date(Date.now() - 5 * 86400000).toISOString(),
-          description: 'Débito - Pagamento de adiantamento',
-          type: 'debit',
-          amount: 3000.00,
-          balance: mockBalance - 1250.00 + 5000.00 - 850.50 + 150.00 - 2000.00,
-          status: 'pending',
-          category: 'Pagamento'
-        },
-        {
-          id: '7',
-          date: new Date(Date.now() - 6 * 86400000).toISOString(),
-          description: 'Crédito - Tarifa recebida',
-          type: 'credit',
-          amount: 450.75,
-          balance: mockBalance - 1250.00 + 5000.00 - 850.50 + 150.00 - 2000.00 + 3000.00,
-          status: 'completed',
-          category: 'Receita'
-        },
-        {
-          id: '8',
-          date: new Date(Date.now() - 7 * 86400000).toISOString(),
-          description: 'Débito - Taxa de serviço',
-          type: 'debit',
-          amount: 75.25,
-          balance: mockBalance - 1250.00 + 5000.00 - 850.50 + 150.00 - 2000.00 + 3000.00 - 450.75,
-          status: 'completed',
-          category: 'Taxa'
-        }
-      ]
-      
-      setTransactions(mockTransactions)
+      // TODO: Integrar com API real de saldo e transações
+      // GET /companies/{id}/bns-account/balance
+      // GET /companies/{id}/bns-account/transactions
+      setBalance(0)
+      setTransactions([])
     } catch (error) {
       console.error('Erro ao carregar dados:', error)
     } finally {
@@ -140,14 +50,9 @@ export default function BankAccountPage() {
   const loadBalance = async () => {
     setBalanceLoading(true)
     try {
-      // Simular chamada à API
-      await new Promise(resolve => setTimeout(resolve, 800))
-      
-      const mockBalance = user?.role === 'COMPANY' ? 125000.50 
-                         : user?.role === 'FUNDING' ? 2500000.75
-                         : 850000.25
-      
-      setBalance(mockBalance)
+      // TODO: Integrar com API real de saldo
+      // GET /companies/{id}/bns-account/balance
+      setBalance(0)
     } catch (error) {
       console.error('Erro ao carregar saldo:', error)
     } finally {

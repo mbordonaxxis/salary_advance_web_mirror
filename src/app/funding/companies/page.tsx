@@ -99,27 +99,7 @@ export default function FundingCompaniesPage() {
     } catch (e) {
       console.error('Erro ao carregar empresas financiadas:', e)
       toast.error('Erro ao carregar empresas')
-      
-      // Fallback para dados mockados em caso de erro
-      const mockCompanies: CompanyData[] = [
-        {
-          id: '1',
-          name: 'INNOVA Atualizada',
-          cnpj: '12.345.678/0001-90',
-          status: 'active',
-          total_advances: 45,
-          total_amount: 125000,
-          average_amount: 2777.78,
-          approval_rate: 95.6,
-          last_advance_date: '2025-01-15',
-          active_employees: 120,
-          risk_score: 15,
-          monthly_volume: 125000,
-          total_fees_generated: 18750,
-          roi: 15.0
-        }
-      ]
-      setCompanies(mockCompanies)
+      setCompanies([])
     } finally {
       setLoading(false)
     }

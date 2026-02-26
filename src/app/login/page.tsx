@@ -17,7 +17,7 @@ interface LoginFormData {
 }
 
 export default function LoginPage() {
-  const companyName = "AxxisPay"
+  const companyName = "BNS"
   const companyLogo = "💰"
   const { login } = useAuthStore()
   const router = useRouter()

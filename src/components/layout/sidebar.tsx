@@ -228,7 +228,7 @@ export default function Sidebar() {
   // Helper functions for display
   const getDisplayName = () => {
     if (user.role === 'ADMIN') {
-      return 'AxxisPay'
+      return 'BNS'
     } else if (user.role === 'COMPANY' && companyData) {
       const name = companyData.trade_name || companyData.name || 'Empresa'
       return truncateText(name, 11)
@@ -236,7 +236,7 @@ export default function Sidebar() {
       const name = fundingData.name || 'Funding'
       return truncateText(name, 11)
     }
-    return 'AxxisPay'
+    return 'BNS'
   }
 
   const truncateText = (text: string, maxLength: number) => {
@@ -259,13 +259,13 @@ export default function Sidebar() {
 
   const getFullName = () => {
     if (user.role === 'ADMIN') {
-      return 'AxxisPay Financial System'
+      return 'BNS Financial System'
     } else if (user.role === 'COMPANY' && companyData) {
       return companyData.trade_name || companyData.name || 'Empresa'
     } else if (user.role === 'FUNDING' && fundingData) {
       return fundingData.name || 'Funding'
     }
-    return 'AxxisPay'
+    return 'BNS'
   }
 
   const getInitials = () => {

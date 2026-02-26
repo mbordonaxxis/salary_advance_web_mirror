@@ -3,7 +3,7 @@
 
 ### 🎯 **VISÃO GERAL DO PROJETO**
 
-Desenvolver um portal web administrativo para o **Sistema de Adiantamento Salarial da AxxisPay**, que permite às empresas oferecerem adiantamentos de salário aos funcionários de forma segura e automatizada.
+Desenvolver um portal web administrativo para o **Sistema de Adiantamento Salarial da BNS**, que permite às empresas oferecerem adiantamentos de salário aos funcionários de forma segura e automatizada.
 
 **Tecnologias Backend:**
 - API REST em Go (Clean Architecture)
@@ -13,7 +13,7 @@ Desenvolver um portal web administrativo para o **Sistema de Adiantamento Salari
 - Kafka para processamento assíncrono
 
 **Usuários do Portal:**
-- **ADMIN (AxxisPay)**: Gestão de companies e fundings (sem acesso aos dados internos das empresas)
+- **ADMIN (BNS)**: Gestão de companies e fundings (sem acesso aos dados internos das empresas)
 - **COMPANY**: Gestão de funcionários, upload CNAB e adiantamentos da própria empresa
 - **FUNDING**: Visualização de investimentos e performance
 
@@ -55,7 +55,7 @@ src/
 
 #### **Roles e Permissões:**
 
-1. **ADMIN (AxxisPay)**
+1. **ADMIN (BNS)**
    - **NÃO tem acesso total ao sistema**
    - **NÃO precisa enviar X-Tenant-ID** nas requisições
    - **Responsabilidades limitadas a:**
@@ -133,7 +133,7 @@ const LoginLayout = {
   brandingSide: {
     className: 'hidden lg:flex lg:w-1/2 bg-gradient-to-br from-blue-600 via-blue-700 to-purple-800',
     content: {
-      logo: 'AxxisPay logo em branco',
+      logo: 'BNS logo em branco',
       title: 'Sistema de Adiantamento Salarial',
       subtitle: 'Gestão inteligente de benefícios financeiros',
       features: [
@@ -281,7 +281,7 @@ const SystemLayout = {
     width: 'w-64 collapsed:w-16',
     className: 'fixed left-0 top-16 bottom-0 bg-gray-900 text-white',
     content: {
-      logo: 'AxxisPay branding',
+      logo: 'BNS branding',
       navigation: 'Menu contextual por role',
       user: 'Avatar + info do usuário',
       collapse: 'Botão de colapsar'
@@ -1033,7 +1033,7 @@ const FileUploadStates = {
 const DesignTokens = {
   // Paleta principal
   colors: {
-    // Primary - Azul AxxisPay
+    // Primary - Azul BNS
     primary: {
       50: '#eff6ff',
       100: '#dbeafe',
@@ -2375,7 +2375,7 @@ const environments = {
 
 Um portal administrativo completo, moderno e seguro que permita:
 
-**Para Admins (AxxisPay):**
+**Para Admins (BNS):**
 - Dashboard global com métricas consolidadas
 - Gestão completa de companies e fundings
 - Relatórios avançados com filtros dinâmicos
