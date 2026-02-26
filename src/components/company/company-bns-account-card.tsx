@@ -63,7 +63,7 @@ export default function CompanyBnsAccountCard({ companyId, bnsCompanyId }: Compa
     }).format(value)
   }
 
-  const formatKeyType = (type: string) => {
+  const formatKeyType = (keyType: string) => {
     const types: Record<string, string> = {
       'CPF': 'CPF',
       'CNPJ': 'CNPJ',
@@ -71,7 +71,7 @@ export default function CompanyBnsAccountCard({ companyId, bnsCompanyId }: Compa
       'PHONE': 'Telefone',
       'EVP': 'Aleatória'
     }
-    return types[type] || type
+    return types[keyType] || keyType
   }
 
   const totalBalance = accounts.reduce((sum, acc) => sum + (acc.balance || 0), 0)
@@ -171,7 +171,7 @@ export default function CompanyBnsAccountCard({ companyId, bnsCompanyId }: Compa
                     </p>
                     <div className="flex items-center gap-2 mt-1">
                       <Badge variant="secondary" className="text-xs">
-                        {formatKeyType(pixKey.key_type)}
+                        {formatKeyType(pixKey.keyType)}
                       </Badge>
                       <span className={`text-xs ${pixKey.status === 'ACTIVE' ? 'text-emerald-600' : 'text-slate-500'}`}>
                         {pixKey.status === 'ACTIVE' ? 'Ativa' : pixKey.status}

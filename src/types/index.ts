@@ -805,18 +805,18 @@ export interface UpdateProviderRequest {
 
 export interface BnsAccount {
   id: number
-  account_number: string
+  accountNumber: string
   agency: string
   balance: number
   status: string
   purpose: string
-  created_at: string
+  createdAt: string
 }
 
 export interface BnsPixKey {
-  id: number
   key: string
-  key_type: 'CPF' | 'CNPJ' | 'EMAIL' | 'PHONE' | 'EVP'
+  keyType: 'CPF' | 'CNPJ' | 'EMAIL' | 'PHONE' | 'EVP'
   status: string
-  created_at: string
+  accountId: number
+  createdAt: string
 } 
