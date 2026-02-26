@@ -27,7 +27,7 @@
 
 1. **Acesse:** http://localhost:3000/login
 2. **Use as credenciais:**
-   - **Admin:** admin@axxispay.com / admin123
+   - **Admin:** admin@bns.com / admin123
    - **Empresa:** maria@empresa.com / company123
    - **Funding:** carlos@funding.com / funding123
 

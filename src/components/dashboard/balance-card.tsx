@@ -33,8 +33,7 @@ export default function BalanceCard({ initialBalance, onRefresh }: BalanceCardPr
         const newBalance = await onRefresh()
         setBalance(newBalance)
       } else {
-        // Valor mockado padrão
-        setBalance(125000.50)
+        setBalance(0)
       }
     } catch (error) {
       console.error('Erro ao carregar saldo:', error)

@@ -409,9 +409,8 @@ export default function DashboardPage() {
               {/* 💰 Saldo em Conta - Destaque */}
               <BalanceCard 
                 onRefresh={async () => {
-                  // Simular chamada à API
-                  await new Promise(resolve => setTimeout(resolve, 800))
-                  return 2500000.75
+                  // TODO: Integrar com API real de saldo
+                  return 0
                 }}
               />
 
@@ -677,9 +676,8 @@ export default function DashboardPage() {
             {/* 💰 Saldo em Conta - Destaque */}
             <BalanceCard 
               onRefresh={async () => {
-                // Simular chamada à API
-                await new Promise(resolve => setTimeout(resolve, 800))
-                return 125000.50
+                // TODO: Integrar com API real de saldo
+                return 0
               }}
             />
 
@@ -1216,9 +1214,8 @@ export default function DashboardPage() {
               {/* 💰 Saldo em Conta - Destaque */}
               <BalanceCard 
                 onRefresh={async () => {
-                  // Simular chamada à API
-                  await new Promise(resolve => setTimeout(resolve, 800))
-                  return 850000.25
+                  // TODO: Integrar com API real de saldo
+                  return 0
                 }}
               />
 

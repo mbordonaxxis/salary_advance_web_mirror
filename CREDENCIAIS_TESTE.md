@@ -5,7 +5,7 @@ Este projeto agora está configurado para funcionar **100% com dados mocados**, 
 ## 📋 Usuários de Teste
 
 ### 👑 Administrador (ADMIN)
-- **Email:** admin@axxispay.com  
+- **Email:** admin@bns.com  
 - **Senha:** admin123
 - **Perfil:** Acesso completo ao sistema, visualiza todas as empresas, fundings e adiantamentos
 - **Nome:** João Silva
