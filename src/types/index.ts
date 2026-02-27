@@ -112,6 +112,7 @@ export interface Employee {
   birth_date?: string;
   position?: string;
   department?: string;
+  mother_name?: string;
   pix_key?: string;
   bank_account?: string;
   bank_agency?: string;
@@ -618,6 +619,7 @@ export interface EmployeeResponseDTO {
   position: string
   employment_status: string
   monthly_salary: number
+  mother_name?: string
   bank_account: string
   bank_agency: string
   bank_code: string
@@ -662,6 +664,7 @@ export interface EmployeeCreateDTO {
   position: string
   employment_status: string
   monthly_salary: number
+  mother_name?: string
   bank_account: string
   bank_agency: string
   bank_code: string
@@ -680,6 +683,7 @@ export interface EmployeeUpdateDTO {
   position?: string
   employment_status?: string
   monthly_salary?: number
+  mother_name?: string
   bank_account?: string
   bank_agency?: string
   bank_code?: string
