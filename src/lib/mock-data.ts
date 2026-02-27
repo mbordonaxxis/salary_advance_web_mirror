@@ -5,7 +5,7 @@ export const mockUsers: Record<string, User> = {
   admin: {
     id: '1',
     name: 'João Silva',
-    email: 'admin@axxispay.com',
+    email: 'admin@bns.com',
     role: 'ADMIN',
     avatar: undefined,
     created_at: '2024-01-01T00:00:00Z',
@@ -1076,7 +1076,7 @@ export const mockLogin = async (email: string, password: string): Promise<User> 
   await new Promise(resolve => setTimeout(resolve, 1000))
   
   // Simple mock authentication
-  if (email === 'admin@axxispay.com' && password === 'admin123') {
+  if (email === 'admin@bns.com' && password === 'admin123') {
     return mockUsers.admin
   }
   

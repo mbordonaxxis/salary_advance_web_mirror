@@ -9,7 +9,7 @@ Este projeto está configurado para funcionar completamente com **dados mocados*
 ## 🔐 Credenciais de Teste
 
 ### 👑 Administrador
-- **Email:** admin@axxispay.com  
+- **Email:** admin@bns.com  
 - **Senha:** admin123
 - **Perfil:** Acesso completo ao sistema
 

@@ -48,7 +48,7 @@
 :root {
   --radius: 0.5rem;
   
-  /* AxxisPay Brand Colors */
+  /* BNS Brand Colors */
   --background: 248 250 252; /* slate-50 */
   --foreground: 15 23 42; /* slate-900 */
   --card: 255 255 255; /* white */
@@ -56,7 +56,7 @@
   --popover: 255 255 255; /* white */
   --popover-foreground: 17 24 39; /* gray-900 */
   
-  /* Primary - AxxisPay Blue */
+  /* Primary - BNS Blue */
   --primary: 37 99 235; /* blue-600 */
   --primary-foreground: 255 255 255; /* white */
   

@@ -112,6 +112,7 @@ export interface Employee {
   birth_date?: string;
   position?: string;
   department?: string;
+  mother_name?: string;
   pix_key?: string;
   bank_account?: string;
   bank_agency?: string;
@@ -618,6 +619,7 @@ export interface EmployeeResponseDTO {
   position: string
   employment_status: string
   monthly_salary: number
+  mother_name?: string
   bank_account: string
   bank_agency: string
   bank_code: string
@@ -662,6 +664,7 @@ export interface EmployeeCreateDTO {
   position: string
   employment_status: string
   monthly_salary: number
+  mother_name?: string
   bank_account: string
   bank_agency: string
   bank_code: string
@@ -680,6 +683,7 @@ export interface EmployeeUpdateDTO {
   position?: string
   employment_status?: string
   monthly_salary?: number
+  mother_name?: string
   bank_account?: string
   bank_agency?: string
   bank_code?: string
@@ -801,4 +805,22 @@ export interface UpdateProviderRequest {
   responsible_email?: string
   responsible_phone?: string
   status?: 'active' | 'inactive'
+}
+
+export interface BnsAccount {
+  id: number
+  accountNumber: string
+  agency: string
+  balance: number
+  status: string
+  purpose: string
+  createdAt: string
+}
+
+export interface BnsPixKey {
+  key: string
+  keyType: 'CPF' | 'CNPJ' | 'EMAIL' | 'PHONE' | 'EVP'
+  status: string
+  accountId: number
+  createdAt: string
 } 

@@ -20,6 +20,7 @@ interface EmployeeFormProps {
 export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: EmployeeFormProps) {
   const [formData, setFormData] = useState({
     name: employee?.name || '',
+    mother_name: employee?.mother_name || '',
     email: employee?.email || '',
     cpf: employee?.cpf ? employee.cpf.replace(/\D/g, '').replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : '',
     phone: employee?.phone || '',
@@ -81,6 +82,10 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
       newErrors.name = 'Nome é obrigatório'
     }
 
+    if (!formData.mother_name.trim()) {
+      newErrors.mother_name = 'Nome da mãe é obrigatório'
+    }
+
     if (!formData.email.trim()) {
       newErrors.email = 'Email é obrigatório'
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
@@ -93,7 +98,9 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
       newErrors.cpf = 'CPF deve estar no formato 000.000.000-00'
     }
 
-    if (formData.phone && formData.phone.trim() && !/^\(\d{2}\) \d{4,5}-\d{4}$/.test(formData.phone)) {
+    if (!formData.phone || !formData.phone.trim()) {
+      newErrors.phone = 'Telefone é obrigatório'
+    } else if (!/^\(\d{2}\) \d{4,5}-\d{4}$/.test(formData.phone)) {
       newErrors.phone = 'Telefone deve estar no formato (00) 00000-0000'
     }
 
@@ -143,6 +150,7 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
       // Mapear os dados para o formato esperado pela API
       const apiData: any = {
         name: formData.name,
+        mother_name: formData.mother_name,
         email: formData.email,
         phone: emptyToUndefined(formData.phone),
         position: formData.position,
@@ -241,6 +249,22 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
                   </div>
 
                   <div className="space-y-2">
+                    <Label htmlFor="mother_name" className="text-sm font-medium text-gray-700">
+                      Nome da Mãe *
+                    </Label>
+                    <Input
+                      id="mother_name"
+                      value={formData.mother_name}
+                      onChange={(e) => handleInputChange('mother_name', e.target.value)}
+                      className="bg-white/60 border-white/20 backdrop-blur-sm focus:bg-white/80 transition-all duration-200 placeholder:text-gray-400"
+                      placeholder="Digite o nome da mãe"
+                    />
+                    {errors.mother_name && <p className="text-red-500 text-xs mt-1">{errors.mother_name}</p>}
+                  </div>
+                </div>
+
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
                     <Label htmlFor="cpf" className="text-sm font-medium text-gray-700">
                       CPF *
                     </Label>
@@ -254,9 +278,7 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
                     />
                     {errors.cpf && <p className="text-red-500 text-xs mt-1">{errors.cpf}</p>}
                   </div>
-                </div>
 
-                <div className="grid md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="email" className="text-sm font-medium text-gray-700">
                       Email *
@@ -274,10 +296,12 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
                     </div>
                     {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email}</p>}
                   </div>
+                </div>
 
+                <div className="grid md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="phone" className="text-sm font-medium text-gray-700">
-                      Telefone
+                      Telefone *
                     </Label>
                     <div className="relative">
                       <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 w-4 h-4" />
@@ -292,7 +316,6 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
                     </div>
                     {errors.phone && <p className="text-red-500 text-xs mt-1">{errors.phone}</p>}
                   </div>
-                </div>
 
                 <div className="grid md:grid-cols-2 gap-4">
                   <div className="space-y-2">
