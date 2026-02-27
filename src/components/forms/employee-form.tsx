@@ -316,6 +316,7 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
                     </div>
                     {errors.phone && <p className="text-red-500 text-xs mt-1">{errors.phone}</p>}
                   </div>
+                </div>
 
                 <div className="grid md:grid-cols-2 gap-4">
                   <div className="space-y-2">
