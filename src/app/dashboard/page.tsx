@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { useAuthStore } from '@/stores/auth-store'
-import { fundingDashboardAPI, dashboardCompanyAPI, dashboardAdminAPI, providersAPI, tokenManager } from '@/lib/api'
+import { fundingDashboardAPI, dashboardCompanyAPI, dashboardAdminAPI, providersAPI, companiesAPI, tokenManager } from '@/lib/api'
 import { formatCNPJ, formatPhone } from '@/lib/utils'
 import MainLayout from '@/components/layout/main-layout'
 import { 
@@ -409,7 +409,14 @@ export default function DashboardPage() {
               {/* 💰 Saldo em Conta - Destaque */}
               <BalanceCard 
                 onRefresh={async () => {
-                  // TODO: Integrar com API real de saldo
+                  const cid = (user as any)?.company_id || (user as any)?.funding_id
+                  if (!cid) return 0
+                  try {
+                    const accounts = await companiesAPI.getBnsAccount(cid)
+                    if (Array.isArray(accounts) && accounts.length > 0) {
+                      return accounts.reduce((sum: number, acc: any) => sum + (acc.balance || 0), 0)
+                    }
+                  } catch {}
                   return 0
                 }}
               />
@@ -676,7 +683,14 @@ export default function DashboardPage() {
             {/* 💰 Saldo em Conta - Destaque */}
             <BalanceCard 
               onRefresh={async () => {
-                // TODO: Integrar com API real de saldo
+                const cid = (user as any)?.company_id
+                if (!cid) return 0
+                try {
+                  const accounts = await companiesAPI.getBnsAccount(cid)
+                  if (Array.isArray(accounts) && accounts.length > 0) {
+                    return accounts.reduce((sum: number, acc: any) => sum + (acc.balance || 0), 0)
+                  }
+                } catch {}
                 return 0
               }}
             />
@@ -1214,7 +1228,14 @@ export default function DashboardPage() {
               {/* 💰 Saldo em Conta - Destaque */}
               <BalanceCard 
                 onRefresh={async () => {
-                  // TODO: Integrar com API real de saldo
+                  const cid = (user as any)?.company_id
+                  if (!cid) return 0
+                  try {
+                    const accounts = await companiesAPI.getBnsAccount(cid)
+                    if (Array.isArray(accounts) && accounts.length > 0) {
+                      return accounts.reduce((sum: number, acc: any) => sum + (acc.balance || 0), 0)
+                    }
+                  } catch {}
                   return 0
                 }}
               />
