@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { RefreshCw, Wallet, ArrowDownCircle, ArrowUpCircle, Building2, Copy, Check, Key } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth-store'
-import { companiesAPI } from '@/lib/api'
+import { companiesAPI, advancesAPI } from '@/lib/api'
 import { BnsAccount, BnsPixKey } from '@/types'
 import { toast } from 'sonner'
 
@@ -17,9 +17,9 @@ interface Transaction {
   description: string
   type: 'credit' | 'debit'
   amount: number
-  balance: number
   status: 'completed' | 'pending' | 'failed'
   category?: string
+  employeeName?: string
 }
 
 export default function BankAccountPage() {
@@ -48,13 +48,16 @@ export default function BankAccountPage() {
     setBalanceLoading(true)
     
     try {
-      const [accountsRes, pixKeysRes] = await Promise.all([
+      const [accountsRes, pixKeysRes, advancesRes] = await Promise.all([
         companiesAPI.getBnsAccount(companyId).catch(() => []),
-        companiesAPI.getBnsPixKeys(companyId).catch(() => [])
+        companiesAPI.getBnsPixKeys(companyId).catch(() => []),
+        advancesAPI.list({ page: 1, page_size: 50 }).catch(() => ({ items: [] }))
       ])
       setAccounts(Array.isArray(accountsRes) ? accountsRes : [])
       setPixKeys(Array.isArray(pixKeysRes) ? pixKeysRes : [])
-      setTransactions([])
+
+      const rawAdvances = (advancesRes as any)?.items || (Array.isArray(advancesRes) ? advancesRes : [])
+      setTransactions(mapAdvancesToTransactions(rawAdvances))
     } catch {
       setAccounts([])
       setPixKeys([])
@@ -116,6 +119,79 @@ export default function BankAccountPage() {
       'EVP': 'Aleatória'
     }
     return types[keyType] || keyType
+  }
+
+  const mapAdvancesToTransactions = (advances: any[]): Transaction[] => {
+    if (!Array.isArray(advances)) return []
+
+    const txs: Transaction[] = []
+
+    for (const adv of advances) {
+      const name = adv.employee_name || 'Funcionário'
+      const amount = adv.total_amount || adv.amount || 0
+
+      if (adv.status === 'liquidado' && adv.settled_at) {
+        txs.push({
+          id: adv.id + '-settled',
+          date: adv.settled_at,
+          description: `Liquidação - ${name}`,
+          type: 'credit',
+          amount,
+          status: 'completed',
+          category: 'Liquidação',
+          employeeName: name,
+        })
+      }
+
+      if (adv.status === 'pago' && adv.paid_at) {
+        txs.push({
+          id: adv.id + '-paid',
+          date: adv.paid_at,
+          description: `Adiantamento pago - ${name}`,
+          type: 'debit',
+          amount,
+          status: 'completed',
+          category: 'Adiantamento',
+          employeeName: name,
+        })
+      } else if (adv.status === 'solicitado') {
+        txs.push({
+          id: adv.id + '-requested',
+          date: adv.requested_at || adv.created_at,
+          description: `Adiantamento solicitado - ${name}`,
+          type: 'debit',
+          amount,
+          status: 'pending',
+          category: 'Adiantamento',
+          employeeName: name,
+        })
+      } else if (adv.status === 'processando') {
+        txs.push({
+          id: adv.id + '-processing',
+          date: adv.requested_at || adv.created_at,
+          description: `Adiantamento em processamento - ${name}`,
+          type: 'debit',
+          amount,
+          status: 'pending',
+          category: 'Adiantamento',
+          employeeName: name,
+        })
+      } else if (adv.status === 'falha') {
+        txs.push({
+          id: adv.id + '-failed',
+          date: adv.requested_at || adv.created_at,
+          description: `Adiantamento falhou - ${name}`,
+          type: 'debit',
+          amount,
+          status: 'failed',
+          category: 'Adiantamento',
+          employeeName: name,
+        })
+      }
+    }
+
+    txs.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    return txs
   }
 
   const totalBalance = accounts.reduce((sum, acc) => sum + (acc.balance || 0), 0)
@@ -326,9 +402,13 @@ export default function BankAccountPage() {
                   >
                     <div className="flex items-center gap-4 flex-1">
                       <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${
-                        transaction.type === 'credit' 
-                          ? 'bg-green-100 text-green-600' 
-                          : 'bg-red-100 text-red-600'
+                        transaction.status === 'failed'
+                          ? 'bg-gray-100 text-gray-400'
+                          : transaction.type === 'credit' 
+                            ? 'bg-green-100 text-green-600' 
+                            : transaction.status === 'pending'
+                              ? 'bg-amber-100 text-amber-600'
+                              : 'bg-red-100 text-red-600'
                       }`}>
                         {transaction.type === 'credit' ? (
                           <ArrowDownCircle className="w-5 h-5" />
@@ -340,20 +420,34 @@ export default function BankAccountPage() {
                         <p className="font-medium text-gray-900 truncate mb-1">
                           {transaction.description}
                         </p>
-                        <p className="text-sm text-gray-500">
-                          {formatDate(transaction.date)}
-                        </p>
+                        <div className="flex items-center gap-2">
+                          <p className="text-sm text-gray-500">
+                            {formatDate(transaction.date)}
+                          </p>
+                          {transaction.status === 'pending' && (
+                            <Badge variant="secondary" className="text-[10px] px-1.5 py-0">Pendente</Badge>
+                          )}
+                          {transaction.status === 'failed' && (
+                            <Badge variant="destructive" className="text-[10px] px-1.5 py-0">Falhou</Badge>
+                          )}
+                        </div>
                       </div>
                     </div>
                     <div className="text-right ml-4 flex-shrink-0">
                       <p className={`font-semibold text-lg ${
-                        transaction.type === 'credit' ? 'text-green-600' : 'text-red-600'
+                        transaction.status === 'failed'
+                          ? 'text-gray-400 line-through'
+                          : transaction.type === 'credit' 
+                            ? 'text-green-600' 
+                            : transaction.status === 'pending'
+                              ? 'text-amber-600'
+                              : 'text-red-600'
                       }`}>
                         {transaction.type === 'credit' ? '+' : '-'}{formatMoney(Math.abs(transaction.amount))}
                       </p>
-                      <p className="text-sm text-gray-500 mt-1">
-                        Saldo: {formatMoney(transaction.balance)}
-                      </p>
+                      {transaction.category && (
+                        <p className="text-xs text-gray-400 mt-1">{transaction.category}</p>
+                      )}
                     </div>
                   </div>
                 ))}
