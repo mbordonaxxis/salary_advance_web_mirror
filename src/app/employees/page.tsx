@@ -9,7 +9,7 @@ import { CardContent, CardDescription, CardHeader, CardTitle } from '@/component
 import ConfirmationModal from '@/components/ui/confirmation-modal'
 import StatsCards from '@/components/ui/stats-cards'
 import { useAuthStore } from '@/stores/auth-store'
-import { employeesAPI, companiesAPI } from '@/lib/api'
+import { employeesAPI, companiesAPI, dashboardCompanyAPI } from '@/lib/api'
 import { EmployeeResponseDTO, Company } from '@/types'
 import { Plus, Eye, Edit2, Trash2, Users, DollarSign, Mail, Phone, Calendar, RotateCw, RefreshCw, UserX } from 'lucide-react'
 import { tokenManager } from '@/lib/api'
@@ -99,33 +99,11 @@ export default function EmployeesPage() {
 
   const loadStats = async () => {
     try {
-      // Buscar primeira página para obter total geral
-      const firstResp: any = await employeesAPI.list(companyId, { page: 1, page_size: 100 })
-      const firstItems = toArray(firstResp)
-      const grandTotal = Number(firstResp?.total || firstItems.length || 0)
-      setStatsTotalEmployees(grandTotal)
-
-      // Agregar ativos e folha percorrendo páginas, se necessário
-      let activeCount = 0
-      let payrollSum = 0
-      const pageSizeAgg = 500
-      const totalPagesAgg = Math.max(1, Math.ceil(grandTotal / pageSizeAgg))
-
-      for (let p = 1; p <= totalPagesAgg; p++) {
-        const resp: any = await employeesAPI.list(companyId, { page: p, page_size: pageSizeAgg })
-        const items = toArray(resp)
-        for (const emp of items) {
-          const status = (emp as any).employment_status ?? 'active'
-          if (status === 'active') {
-            activeCount += 1
-            payrollSum += Number((emp as any).monthly_salary) || 0
-          }
-        }
-      }
-      setStatsActiveEmployees(activeCount)
-      setStatsTotalPayrollAmount(payrollSum)
+      const stats: any = await dashboardCompanyAPI.getKpiStats(companyId)
+      setStatsActiveEmployees(stats.active_employees ?? 0)
+      setStatsTotalPayrollAmount(stats.payroll_amount ?? 0)
+      setStatsTotalEmployees((stats.active_employees ?? 0))
     } catch {
-      // Em caso de erro, evitar quebrar a tela e manter zeros
       setStatsTotalEmployees(0)
       setStatsActiveEmployees(0)
       setStatsTotalPayrollAmount(0)
@@ -142,11 +120,6 @@ export default function EmployeesPage() {
     return matchesSearch && matchesStatus
   })
 
-  // Totais gerais (independentes de filtros)
-  const allActiveEmployees = employees.filter(emp => ((emp as any).employment_status ?? 'active') === 'active')
-  const allTotalEmployees = employees.length
-  const allTotalPayrollAmount = allActiveEmployees.reduce((total, emp) => total + (Number((emp as any).monthly_salary) || 0), 0)
-   
   const safeFormatDate = (value?: string) => {
     if (!value) return '-'
     const d = new Date(value)
@@ -287,9 +260,9 @@ export default function EmployeesPage() {
   }
 
   const dashboardStats = [
-    { title: 'Total de Funcionários', value: (statsTotalEmployees || allTotalEmployees).toString(), change: { value: '+5%', type: 'up' as const }, icon: <Users className="w-6 h-6 text-white" />, bgColor: 'from-blue-500 to-indigo-600' },
-    { title: 'Funcionários Ativos', value: (statsActiveEmployees || allActiveEmployees.length).toString(), change: { value: '+8%', type: 'up' as const }, icon: <Users className="w-6 h-6 text-white" />, bgColor: 'from-green-500 to-emerald-600' },
-    { title: 'Folha de Pagamento', value: formatCurrency(statsTotalPayrollAmount || allTotalPayrollAmount), icon: <DollarSign className="w-6 h-6 text-white" />, bgColor: 'from-emerald-500 to-green-600' },
+    { title: 'Total de Funcionários', value: statsTotalEmployees.toString(), icon: <Users className="w-6 h-6 text-white" />, bgColor: 'from-blue-500 to-indigo-600' },
+    { title: 'Funcionários Ativos', value: statsActiveEmployees.toString(), icon: <Users className="w-6 h-6 text-white" />, bgColor: 'from-green-500 to-emerald-600' },
+    { title: 'Folha de Pagamento', value: formatCurrency(statsTotalPayrollAmount), icon: <DollarSign className="w-6 h-6 text-white" />, bgColor: 'from-emerald-500 to-green-600' },
   ]
 
   return (

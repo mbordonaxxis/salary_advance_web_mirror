@@ -443,6 +443,16 @@ export const dashboardCompanyAPI = {
     const companyId = (user && user.company_id) ? user.company_id : (user && user.tenant_id) ? user.tenant_id : TENANT_ID
     return http.get(`/companies/${companyId}/dashboard`)
   },
+  async getKpiStats(companyId: string) {
+    return http.get<{
+      active_employees: number
+      payroll_amount: number
+      advances_month: number
+      amount_month: number
+      total_fees: number
+      pending_approvals: number
+    }>(`/companies/${companyId}/dashboard/stats`)
+  },
   async getMonthly(params?: { months?: number }) {
     const user = tokenManager.getUser() as any
     const companyId = user?.company_id || user?.tenant_id || TENANT_ID
