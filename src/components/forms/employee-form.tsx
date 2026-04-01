@@ -104,8 +104,8 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
       newErrors.phone = 'Telefone deve estar no formato (00) 00000-0000'
     }
 
-    if (formData.monthly_salary === undefined || formData.monthly_salary === null || formData.monthly_salary < 0) {
-      newErrors.monthly_salary = 'Salário deve ser maior ou igual a zero'
+    if (formData.monthly_salary === undefined || formData.monthly_salary === null || formData.monthly_salary <= 0) {
+      newErrors.monthly_salary = 'Salário deve ser maior que zero'
     }
 
     if (!formData.position.trim()) {
