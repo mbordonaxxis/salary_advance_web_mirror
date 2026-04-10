@@ -59,7 +59,8 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
     pix_key: employee?.pix_key || '',
     bank_account: employee?.bank_account || '',
     bank_agency: employee?.bank_agency || '',
-    bank_code: employee?.bank_code || ''
+    bank_code: employee?.bank_code || '',
+    registration_number: (employee as any)?.registration_number || ''
   })
 
   const [salaryInput, setSalaryInput] = useState('')
@@ -104,12 +105,16 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
       newErrors.phone = 'Telefone deve estar no formato (00) 00000-0000'
     }
 
-    if (formData.monthly_salary === undefined || formData.monthly_salary === null || formData.monthly_salary < 0) {
-      newErrors.monthly_salary = 'Salário deve ser maior ou igual a zero'
+    if (formData.monthly_salary === undefined || formData.monthly_salary === null || formData.monthly_salary <= 0) {
+      newErrors.monthly_salary = 'Salário deve ser maior que zero'
     }
 
     if (!formData.position.trim()) {
       newErrors.position = 'Cargo é obrigatório'
+    }
+
+    if (!employee && !formData.registration_number.trim()) {
+      newErrors.registration_number = 'Matrícula é obrigatória'
     }
 
     // birth_date pode ser opcional; se vier, validar formato yyyy-MM-dd
@@ -165,9 +170,10 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
       
       // Campos apenas para criação
       if (!employee) {
-        apiData.cpf = formData.cpf.replace(/\D/g, '') // Remover formatação do CPF
+        apiData.cpf = formData.cpf.replace(/\D/g, '')
         apiData.birth_date = formData.birth_date || new Date().toISOString().split('T')[0]
         apiData.hire_date = formData.hire_date || new Date().toISOString().split('T')[0]
+        apiData.registration_number = formData.registration_number
       } else {
         // Para update, mapear employment_status para active
         apiData.active = formData.employment_status === 'active'
@@ -389,6 +395,22 @@ export function EmployeeForm({ employee, onSave, onCancel, isLoading = false }: 
                     {errors.department && <p className="text-red-500 text-xs mt-1">{errors.department}</p>}
                   </div>
                 </div>
+
+                {!employee && (
+                  <div className="space-y-2">
+                    <Label htmlFor="registration_number" className="text-sm font-medium text-gray-700">
+                      Matrícula (ID Interno) *
+                    </Label>
+                    <Input
+                      id="registration_number"
+                      value={formData.registration_number}
+                      onChange={(e) => handleInputChange('registration_number', e.target.value)}
+                      className="bg-white/60 border-white/20 backdrop-blur-sm focus:bg-white/80 transition-all duration-200 placeholder:text-gray-400"
+                      placeholder="Ex: 12345"
+                    />
+                    {errors.registration_number && <p className="text-red-500 text-xs mt-1">{errors.registration_number}</p>}
+                  </div>
+                )}
 
                 <div className="grid md:grid-cols-2 gap-4">
                   <div className="space-y-2">
