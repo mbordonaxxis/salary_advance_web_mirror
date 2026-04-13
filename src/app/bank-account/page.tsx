@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { RefreshCw, Wallet, ArrowDownCircle, ArrowUpCircle, Building2, Copy, Check, Key } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth-store'
-import { companiesAPI, advancesAPI } from '@/lib/api'
+import { companiesAPI, fundingsAPI, advancesAPI } from '@/lib/api'
 import { BnsAccount, BnsPixKey } from '@/types'
 import { toast } from 'sonner'
 
@@ -31,26 +31,34 @@ export default function BankAccountPage() {
   const [balanceLoading, setBalanceLoading] = useState(false)
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
 
-  const companyId = (user as any)?.company_id
+  const role = user?.role
+  const entityId = role === 'FUNDING'
+    ? (user as any)?.funding_id || (user as any)?.tenant_id
+    : (user as any)?.company_id
 
   useEffect(() => {
-    if (companyId) {
+    if (entityId) {
       loadData()
     } else {
       setLoading(false)
     }
-  }, [companyId])
+  }, [entityId])
 
   const loadData = async () => {
-    if (!companyId) return
-    
+    if (!entityId) return
+
     setLoading(true)
     setBalanceLoading(true)
-    
+
     try {
+      const isFunding = role === 'FUNDING'
       const [accountsRes, pixKeysRes, advancesRes] = await Promise.all([
-        companiesAPI.getBnsAccount(companyId).catch(() => []),
-        companiesAPI.getBnsPixKeys(companyId).catch(() => []),
+        isFunding
+          ? fundingsAPI.getBnsAccount(entityId).catch(() => [])
+          : companiesAPI.getBnsAccount(entityId).catch(() => []),
+        isFunding
+          ? fundingsAPI.getBnsPixKeys(entityId).catch(() => [])
+          : companiesAPI.getBnsPixKeys(entityId).catch(() => []),
         advancesAPI.list({ page: 1, page_size: 50 }).catch(() => ({ items: [] }))
       ])
       setAccounts(Array.isArray(accountsRes) ? accountsRes : [])
@@ -68,12 +76,14 @@ export default function BankAccountPage() {
   }
 
   const loadBalance = async () => {
-    if (!companyId) return
-    
+    if (!entityId) return
+
     setBalanceLoading(true)
-    
+
     try {
-      const accountsRes = await companiesAPI.getBnsAccount(companyId)
+      const accountsRes = role === 'FUNDING'
+        ? await fundingsAPI.getBnsAccount(entityId)
+        : await companiesAPI.getBnsAccount(entityId)
       setAccounts(Array.isArray(accountsRes) ? accountsRes : [])
     } catch {
       // Silently fail - keep current state

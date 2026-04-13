@@ -803,7 +803,7 @@ export default function DashboardPage() {
                   <div className="space-y-2">
                     <div className="flex items-center gap-3">
                       <div className="w-2 h-8 bg-gradient-to-b from-red-500 to-pink-600 rounded-full"></div>
-                      <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Dashboard Axxis</h1>
+                      <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Dashboard</h1>
                     </div>
                     <p className="text-gray-600 text-lg leading-relaxed max-w-2xl">
                       Visão geral do sistema como administradora - receita, performance e saúde do ecossistema

@@ -350,6 +350,12 @@ export const fundingsAPI = {
   createBnsAccount(fundingId: string) {
     return http.post<{ message: string }>(`/fundings/${fundingId}/create-bns-account`, {})
   },
+  getBnsAccount(fundingId: string) {
+    return http.get<BnsAccount[]>(`/fundings/${fundingId}/bns-account`)
+  },
+  getBnsPixKeys(fundingId: string) {
+    return http.get<BnsPixKey[]>(`/fundings/${fundingId}/bns-pix-keys`)
+  },
 }
 
 export const providersAPI = {
