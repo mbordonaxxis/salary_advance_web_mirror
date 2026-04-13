@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { useAuthStore } from '@/stores/auth-store'
-import { mockEmployees, mockSalaryAdvances } from '@/lib/mock-data'
+import { employeesAPI, advancesAPI } from '@/lib/client'
 import { Employee, SalaryAdvance, AdvanceStatus } from '@/types'
 import { 
   ArrowLeft, 
@@ -39,30 +39,32 @@ export default function AdvanceDetailsPage() {
   const loadAdvanceDetails = async () => {
     try {
       setLoading(true)
-      // Simular delay da API
-      await new Promise(resolve => setTimeout(resolve, 800))
-      
-      const foundEmployee = mockEmployees.find(emp => emp.id === params.id)
-      const foundAdvance = mockSalaryAdvances.find(adv => adv.id === params.advanceId)
-      
-      // Verificar se o usuário tem permissão
-      if (foundEmployee && user?.role === 'COMPANY' && user?.company_id) {
-        if (foundEmployee.company_id !== user.company_id) {
-          router.push('/employees')
-          return
-        }
+      const companyId = user?.company_id || user?.tenant_id
+      if (!companyId || !params.id || !params.advanceId) {
+        setEmployee(null)
+        setAdvance(null)
+        return
       }
-      
-      // Normalizar status do adiantamento
-      const normalizedAdvance = foundAdvance ? {
-        ...foundAdvance,
-        status: normalizeStatus(foundAdvance.status)
-      } : null
-      
-      setEmployee(foundEmployee || null)
-      setAdvance(normalizedAdvance)
+
+      const empData: any = await employeesAPI.get(companyId, params.id as string)
+      if (empData) {
+        setEmployee(empData as Employee)
+      } else {
+        setEmployee(null)
+      }
+
+      const advData: any = await advancesAPI.get(params.advanceId as string)
+      if (advData) {
+        setAdvance({
+          ...advData,
+          status: normalizeStatus(advData.status),
+        })
+      } else {
+        setAdvance(null)
+      }
     } catch (error) {
-      console.error('Erro ao carregar dados:', error)
+      setEmployee(null)
+      setAdvance(null)
     } finally {
       setLoading(false)
     }

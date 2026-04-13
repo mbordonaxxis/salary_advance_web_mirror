@@ -137,7 +137,6 @@ export default function FundingForm({ funding, onSave, onCancel, loading }: Fund
   // Load funding data if editing
   useEffect(() => {
     if (funding) {
-      console.log('Loading funding data:', funding)
       setFormData({
         name: funding.name || '',
         trade_name: funding.trade_name || '',

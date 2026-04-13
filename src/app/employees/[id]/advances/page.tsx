@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { useAuthStore } from '@/stores/auth-store'
-import { mockEmployees, mockSalaryAdvances } from '@/lib/mock-data'
+import { employeesAPI, advancesAPI } from '@/lib/client'
 import { Employee, SalaryAdvance, AdvanceStatus } from '@/types'
 import { 
   ArrowLeft, 
@@ -40,33 +40,33 @@ export default function EmployeeAdvancesPage() {
   const loadEmployeeAndAdvances = async () => {
     try {
       setLoading(true)
-      // Simular delay da API
-      await new Promise(resolve => setTimeout(resolve, 800))
-      
-      const foundEmployee = mockEmployees.find(emp => emp.id === params.id)
-      
-      // Verificar se o usuário tem permissão para ver este funcionário
-      if (foundEmployee && user?.role === 'COMPANY' && user?.company_id) {
-        if (foundEmployee.company_id !== user.company_id) {
-          router.push('/employees')
-          return
-        }
+      const companyId = user?.company_id || user?.tenant_id
+      if (!companyId || !params.id) {
+        setEmployee(null)
+        return
       }
-      
-      setEmployee(foundEmployee || null)
-      
-      if (foundEmployee) {
-        // Filtrar adiantamentos do funcionário e normalizar status
-        const employeeAdvances = mockSalaryAdvances
-          .filter(advance => advance.employee_id === foundEmployee.id)
-          .map(advance => ({
-            ...advance,
-            status: normalizeStatus(advance.status)
-          }))
-        setAdvances(employeeAdvances)
+
+      const empData: any = await employeesAPI.get(companyId, params.id as string)
+      if (!empData) {
+        setEmployee(null)
+        return
       }
+
+      setEmployee(empData as Employee)
+
+      // Buscar adiantamentos da empresa e filtrar pelo funcionário
+      const resp: any = await advancesAPI.list({ employee_id: params.id })
+      const rawItems = Array.isArray(resp) ? resp : (resp?.items ?? resp?.data ?? [])
+      const employeeAdvances = (rawItems as any[])
+        .filter((a: any) => a.employee_id === params.id)
+        .map((a: any) => ({
+          ...a,
+          status: normalizeStatus(a.status),
+        }))
+      setAdvances(employeeAdvances)
     } catch (error) {
-      console.error('Erro ao carregar dados:', error)
+      setEmployee(null)
+      setAdvances([])
     } finally {
       setLoading(false)
     }

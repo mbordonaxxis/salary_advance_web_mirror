@@ -124,7 +124,6 @@ export default function ProviderForm({ provider, onSave, onCancel, loading }: Pr
   // Load provider data if editing
   useEffect(() => {
     if (provider) {
-      console.log('Loading provider data:', provider)
       setFormData({
         name: provider.name || '',
         code: provider.code || '',

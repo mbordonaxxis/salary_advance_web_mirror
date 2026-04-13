@@ -14,9 +14,9 @@ import {
   Filter, 
   RotateCw, 
   TrendingUp, 
-  TrendingDown, 
-  DollarSign, 
-  Users, 
+  TrendingDown,
+  DollarSign,
+  Users,
   BarChart3,
   Calendar,
   AlertTriangle,
@@ -34,10 +34,8 @@ interface CompanyData {
   total_advances: number
   total_amount: number
   average_amount: number
-  approval_rate: number
   last_advance_date: string
   active_employees: number
-  risk_score: number
   monthly_volume: number
   total_fees_generated: number
   roi: number
@@ -78,17 +76,15 @@ export default function FundingCompaniesPage() {
         const roi = totalAmount > 0 ? (totalReturn / totalAmount) * 100 : 0
         
         return {
-        id: company.company_id,
-        name: company.name,
-        cnpj: 'N/A', // Não disponível no endpoint atual
-        status: 'active', // Assumindo ativa
+          id: company.company_id,
+          name: company.name,
+          cnpj: company.cnpj || 'N/A',
+          status: company.status || 'active',
           total_advances: company.advances || 0,
           total_amount: totalAmount,
           average_amount: company.avg_ticket || 0,
-        approval_rate: 85, // Valor estimado
           last_advance_date: company.last_advance_date ? new Date(company.last_advance_date).toISOString().split('T')[0] : '',
           active_employees: company.active_employees || 0,
-        risk_score: Math.random() * 30 + 10, // Score aleatório entre 10-40
           monthly_volume: totalAmount,
           total_fees_generated: totalReturn,
           roi: roi
@@ -97,7 +93,6 @@ export default function FundingCompaniesPage() {
       
       setCompanies(transformedCompanies)
     } catch (e) {
-      console.error('Erro ao carregar empresas financiadas:', e)
       toast.error('Erro ao carregar empresas')
       setCompanies([])
     } finally {
@@ -134,12 +129,6 @@ export default function FundingCompaniesPage() {
     )
   }
 
-  const getRiskBadge = (score: number) => {
-    if (score <= 15) return <Badge className="bg-green-100 text-green-800">Baixo Risco</Badge>
-    if (score <= 30) return <Badge className="bg-yellow-100 text-yellow-800">Médio Risco</Badge>
-    return <Badge className="bg-red-100 text-red-800">Alto Risco</Badge>
-  }
-
   const filteredCompanies = companies.filter(company => {
     const matchesSearch = company.name.toLowerCase().includes(search.toLowerCase()) ||
                          company.cnpj.includes(search)
@@ -153,10 +142,6 @@ export default function FundingCompaniesPage() {
         return b.monthly_volume - a.monthly_volume
       case 'employees':
         return b.active_employees - a.active_employees
-      case 'risk':
-        return a.risk_score - b.risk_score
-      case 'approval':
-        return b.approval_rate - a.approval_rate
       default:
         return 0
     }
@@ -164,7 +149,6 @@ export default function FundingCompaniesPage() {
 
   const totalVolume = companies.reduce((sum, c) => sum + c.monthly_volume, 0)
   const totalFees = companies.reduce((sum, c) => sum + c.total_fees_generated, 0)
-  const avgRiskScore = companies.length > 0 ? companies.reduce((sum, c) => sum + c.risk_score, 0) / companies.length : 0
   const totalEmployees = companies.reduce((sum, c) => sum + c.active_employees, 0)
 
   return (
@@ -221,9 +205,7 @@ export default function FundingCompaniesPage() {
                   </div>
                 </div>
                 <div className="mt-4 flex items-center text-sm">
-                  <TrendingUp className="w-4 h-4 text-green-500 mr-1" />
-                  <span className="text-green-600 font-medium">+8.5%</span>
-                  <span className="text-gray-600 ml-1">vs mês anterior</span>
+                  <span className="text-gray-600">{companies.length} empresa(s)</span>
                 </div>
               </CardContent>
             </Card>
@@ -270,16 +252,18 @@ export default function FundingCompaniesPage() {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium text-gray-600">Risco Médio</p>
-                    <p className="text-2xl font-bold text-gray-900">{avgRiskScore.toFixed(1)}%</p>
+                    <p className="text-sm font-medium text-gray-600">Total de Adiantamentos</p>
+                    <p className="text-2xl font-bold text-gray-900">{companies.reduce((sum, c) => sum + c.total_advances, 0)}</p>
                   </div>
-                  <div className="w-12 h-12 bg-gradient-to-br from-orange-500 to-red-600 rounded-xl flex items-center justify-center">
-                    <AlertTriangle className="w-6 h-6 text-white" />
+                  <div className="w-12 h-12 bg-gradient-to-br from-orange-500 to-amber-600 rounded-xl flex items-center justify-center">
+                    <TrendingUp className="w-6 h-6 text-white" />
                   </div>
                 </div>
                 <div className="mt-4 flex items-center text-sm">
-                  <span className="text-gray-600">Portfólio: </span>
-                  <span className="text-green-600 font-medium ml-1">Saudável</span>
+                  <span className="text-gray-600">Ticket médio: </span>
+                  <span className="text-gray-900 font-medium ml-1">
+                    {formatCurrency(companies.reduce((sum, c) => sum + c.average_amount, 0) / (companies.length || 1))}
+                  </span>
                 </div>
               </CardContent>
             </Card>

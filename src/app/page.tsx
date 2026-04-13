@@ -10,38 +10,27 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    console.log('🏠 Home page mounted')
-    
     const initAuth = async () => {
       try {
-        console.log('🔄 Starting auth check...')
         await checkAuth()
-        
-        // Wait a bit for state to update
+
         setTimeout(() => {
-          console.log('📊 Auth state:', { isAuthenticated, loading })
           if (isAuthenticated) {
-            console.log('➡️ Redirecting to dashboard')
             router.replace('/dashboard')
           } else {
-            console.log('➡️ Redirecting to login')
             router.replace('/login')
           }
         }, 200)
       } catch (error) {
-        console.error('❌ Auth check error:', error)
         setError('Erro ao verificar autenticação')
-        // Em caso de erro, redirecionar para login após um delay
         setTimeout(() => {
           router.replace('/login')
         }, 2000)
       }
     }
-    
+
     initAuth()
   }, [checkAuth, router])
-
-  console.log('🎨 Rendering home page:', { isAuthenticated, loading })
 
   if (error) {
     return (

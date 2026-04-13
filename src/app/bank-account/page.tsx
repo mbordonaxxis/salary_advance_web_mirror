@@ -374,8 +374,8 @@ export default function BankAccountPage() {
           </Card>
         )}
 
-        {/* Extrato */}
-        <div className="bg-white rounded-lg shadow-sm">
+        {/* Extrato - oculto para perfil de empresa */}
+        {user?.role !== 'COMPANY' && <div className="bg-white rounded-lg shadow-sm">
           <div className="px-6 py-4 border-b border-gray-200">
             <h2 className="text-lg font-semibold text-gray-900">Extrato de Transações</h2>
           </div>
@@ -454,7 +454,7 @@ export default function BankAccountPage() {
               </div>
             )}
           </div>
-        </div>
+        </div>}
       </div>
     </MainLayout>
   )

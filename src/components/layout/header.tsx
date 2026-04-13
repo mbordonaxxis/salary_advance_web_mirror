@@ -26,7 +26,7 @@ export default function Header({ showSearch = true }: HeaderProps) {
   const pathname = usePathname()
   const router = useRouter()
   const [searchQuery, setSearchQuery] = useState('')
-  const [notifications] = useState(3) // Mock notification count
+  const [notifications] = useState(0)
 
   // Generate breadcrumbs from pathname
   const generateBreadcrumbs = (): BreadcrumbItem[] => {
@@ -64,7 +64,7 @@ export default function Header({ showSearch = true }: HeaderProps) {
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault()
-    console.log('Search:', searchQuery)
+    // TODO: implement search
   }
 
   if (!user) return null

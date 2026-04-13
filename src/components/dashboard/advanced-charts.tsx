@@ -417,20 +417,7 @@ interface FundingComparisonChartProps {
 }
 
 export const FundingComparisonChart: React.FC<{ data: any[] }> = ({ data }) => {
-  console.log('FundingComparisonChart data:', data);
-  
-  // Dados de teste hardcoded
-  const testData = [
-    { name: 'Funding A', value: 48 },
-    { name: 'Funding B', value: 42 },
-    { name: 'Funding C', value: 39 },
-    { name: 'Funding D', value: 31 },
-    { name: 'Funding E', value: 28 },
-    { name: 'Funding F', value: 22 }
-  ];
-  
-  // Usar dados de teste se os dados não chegaram
-  const chartData = data && data.length > 0 ? data : testData;
+  const chartData = data && data.length > 0 ? data : [];
   
   return (
     <Card className="bg-white border border-gray-100 shadow-sm">
@@ -448,9 +435,14 @@ export const FundingComparisonChart: React.FC<{ data: any[] }> = ({ data }) => {
         </div>
       </CardHeader>
       <CardContent className="px-4 pb-4 pt-0">
+        {chartData.length === 0 ? (
+          <div className="flex items-center justify-center h-[280px] text-gray-400 text-sm">
+            Sem dados disponíveis
+          </div>
+        ) : (
         <ResponsiveContainer width="100%" height={280}>
-          <BarChart 
-            data={chartData} 
+          <BarChart
+            data={chartData}
             margin={{ top: 5, right: 10, left: 10, bottom: 5 }}
           >
             <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
@@ -487,6 +479,7 @@ export const FundingComparisonChart: React.FC<{ data: any[] }> = ({ data }) => {
             />
           </BarChart>
         </ResponsiveContainer>
+        )}
       </CardContent>
     </Card>
   )

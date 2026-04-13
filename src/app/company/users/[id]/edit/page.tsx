@@ -49,14 +49,13 @@ export default function EditCompanyUserPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
-  // Mock data - substituir por chamada real da API
   useEffect(() => {
     const loadUser = async () => {
       try {
         setLoading(true)
         
-        const userData = await http.get(`/companies/${user?.company_id}/users/${userId}`)
-        
+        const userData: any = await http.get(`/companies/${user?.company_id}/users/${userId}`)
+
         setFormData({
           name: userData.name,
           email: userData.email,
