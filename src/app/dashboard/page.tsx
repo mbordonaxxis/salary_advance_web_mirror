@@ -916,10 +916,10 @@ export default function DashboardPage() {
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-pink-100 text-sm font-medium">Fundings Ativos</p>
+                        <p className="text-pink-100 text-sm font-medium">Funcionários Ativos</p>
                         <p className="text-2xl font-bold">{dashboardData.stats?.employees || 0}</p>
                         <p className="text-pink-100 text-xs mt-1">
-                          Investidores ativos
+                          Funcionários das empresas
                         </p>
                       </div>
                       <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
