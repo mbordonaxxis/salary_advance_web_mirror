@@ -199,10 +199,27 @@ export default function CNABUploadPage() {
   const handleGenerateReceipts = async (fileId: string, filename: string) => {
     const fmtCurrency = (n: number) =>
       Number(n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+    // Exibe o wall-clock do timestamp como veio do backend (sem conversão de
+    // fuso) e trunca para o minuto. Evita o desencontro com o BNS, que envia o
+    // horário local do servidor marcado como UTC.
     const fmtDate = (iso: string) => {
       const d = new Date(iso)
       if (isNaN(d.getTime())) return iso
-      return d.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })
+      const dd = String(d.getUTCDate()).padStart(2, '0')
+      const mm = String(d.getUTCMonth() + 1).padStart(2, '0')
+      const yyyy = d.getUTCFullYear()
+      const hh = String(d.getUTCHours()).padStart(2, '0')
+      const mi = String(d.getUTCMinutes()).padStart(2, '0')
+      return `${dd}/${mm}/${yyyy} ${hh}:${mi}`
+    }
+    const fmtNowMinute = () => {
+      const d = new Date()
+      const dd = String(d.getDate()).padStart(2, '0')
+      const mm = String(d.getMonth() + 1).padStart(2, '0')
+      const yyyy = d.getFullYear()
+      const hh = String(d.getHours()).padStart(2, '0')
+      const mi = String(d.getMinutes()).padStart(2, '0')
+      return `${dd}/${mm}/${yyyy} ${hh}:${mi}`
     }
 
     const renderRow = (pdf: jsPDF, label: string, value: string, y: number, leftX: number, rightX: number) => {
@@ -281,7 +298,7 @@ export default function CNABUploadPage() {
         )
 
         const footerY = pageH - margin
-        const ts = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })
+        const ts = fmtNowMinute()
         pdf.setFontSize(8)
         pdf.text(`Documento gerado em ${ts}`, pageW / 2, footerY - 4, { align: 'center' })
         pdf.text('BNS - Banco Digital', pageW / 2, footerY, { align: 'center' })
