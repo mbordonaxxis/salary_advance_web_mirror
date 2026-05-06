@@ -55,7 +55,6 @@ export default function FundingCompanyDetailsPage() {
         toast.error('Empresa não encontrada')
       }
     } catch (error) {
-      console.error('Erro ao carregar detalhes da empresa:', error)
       toast.error('Erro ao carregar detalhes da empresa')
     } finally {
       setLoading(false)

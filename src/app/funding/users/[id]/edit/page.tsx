@@ -60,7 +60,6 @@ function EditFundingUserPageClient({ params }: { params: Promise<{ id: string }>
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
-  // Mock data - substituir por chamada real da API
   useEffect(() => {
     const loadUser = async () => {
       try {

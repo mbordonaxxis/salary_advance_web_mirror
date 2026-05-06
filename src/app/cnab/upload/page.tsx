@@ -63,10 +63,6 @@ export default function CNABUploadPage() {
       const response: any = await cnabAPI.list({ page, page_size: pageSize, status: statusFilter, search: searchTerm })
       const raw = Array.isArray(response?.items) ? response.items : (Array.isArray(response) ? response : (response?.data || []))
       
-      // Debug: log dos dados recebidos
-      console.log('CNAB Files Response:', response)
-      console.log('Raw items:', raw)
-      
       const mapStatus = (s: string): string => {
         const v = (s || '').toLowerCase()
         if (v === 'completed') return 'processed'

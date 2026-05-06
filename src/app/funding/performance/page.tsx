@@ -66,7 +66,7 @@ export default function FundingPerformancePage() {
       setInvestmentHistory(historyResponse.data)
       setMonthlyPerformance(monthlyResponse.data)
     } catch (error) {
-      console.error('Erro ao carregar dados de performance:', error)
+      // Error loading performance data
     } finally {
       setLoading(false)
     }

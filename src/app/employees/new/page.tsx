@@ -26,10 +26,8 @@ export default function NewEmployeePage() {
         company_id: companyId,
         tenant_id: companyId,
       })
-      console.log('Funcionário criado:', newEmployee)
       router.push('/employees')
     } catch (error) {
-      console.error('Erro ao salvar funcionário:', error)
       alert('Erro ao salvar funcionário. Tente novamente.')
     } finally {
       setIsLoading(false)

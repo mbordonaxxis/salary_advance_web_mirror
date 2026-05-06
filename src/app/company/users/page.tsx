@@ -67,12 +67,12 @@ export default function CompanyUsersPage() {
         }
         
         // Carregar usuários com filtros
-        const data = await http.get(`/companies/${authUser?.company_id}/users`, params)
+        const data: any = await http.get(`/companies/${authUser?.company_id}/users`, params)
         setUsers(data.users || [])
         setTotal(data.total || 0)
-        
+
         // Para estatísticas, carregar todos os usuários (sem filtros)
-        const statsData = await http.get(`/companies/${authUser?.company_id}/users`, { limit: 1000 })
+        const statsData: any = await http.get(`/companies/${authUser?.company_id}/users`, { limit: 1000 })
         setAllUsers(statsData.users || [])
         
       } catch (error) {

@@ -151,8 +151,6 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
   // Load company data if editing
   useEffect(() => {
     if (company) {
-      console.log('Loading company data:', company)
-      console.log('Company state:', company.state)
       const newFormData = {
         name: company.name || '',
         company_code: company.company_code || '',
@@ -180,7 +178,6 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
         legal_nature: company.legal_nature || undefined,
         business_activity: company.business_activity || undefined
       }
-      console.log('New FormData state:', newFormData.state)
       setFormData(newFormData)
       // Inicializar estados de string para os campos de percentual
       setAdvancePercentageStr(newFormData.advance_percentage?.toString() ?? '')
@@ -247,9 +244,6 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
     setIsSubmitting(true)
     
     try {
-      console.log('Form data being sent:', formData)
-      
-      // Clean up the data before sending
       const cleanData: any = {
         name: formData.name,
         company_code: formData.company_code,
@@ -281,14 +275,10 @@ export default function CompanyForm({ company, onSave, onCancel, loading }: Comp
 
       // Provider fields are managed in the provider screen, not here
       
-      console.log('Clean data being sent:', cleanData)
       let savedCompany: Company
 
       if (company) {
-        // Edit existing company
-        console.log('Updating company with ID:', company.id)
         savedCompany = await companiesAPI.update(company.id, cleanData)
-        console.log('Updated company response:', savedCompany)
       } else {
         // Create new company
         savedCompany = await companiesAPI.create(cleanData)

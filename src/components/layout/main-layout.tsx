@@ -27,16 +27,8 @@ export default function MainLayout({
   const router = useRouter();
 
   useEffect(() => {
-    console.log('🔍 MainLayout - Auth state:', { isAuthenticated, user: !!user, loading });
-    
-    // Only check auth if we're not already authenticated and not loading
     if (!isAuthenticated && !loading) {
-      console.log('🔍 MainLayout - Checking auth...');
-      checkAuth().then(() => {
-        console.log('🔍 MainLayout - Auth check completed');
-      }).catch((error) => {
-        console.error('🔍 MainLayout - Auth check failed:', error);
-        // Only redirect to login if we're not already there
+      checkAuth().catch(() => {
         if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
           router.push('/login');
         }

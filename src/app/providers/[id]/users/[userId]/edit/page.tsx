@@ -57,7 +57,7 @@ export default function EditProviderUserPage() {
           return
         }
         
-        const userData = await providerUsersAPI.get(providerId, userId)
+        const userData: any = await providerUsersAPI.get(providerId, userId)
         
         setFormData({
           name: userData.name,

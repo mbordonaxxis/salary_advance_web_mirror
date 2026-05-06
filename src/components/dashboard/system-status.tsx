@@ -36,7 +36,7 @@ export default function SystemStatus() {
     const load = async () => {
       try {
         if (user?.role === 'ADMIN') {
-          const resp = await dashboardAdminAPI.getSystemStatus()
+          const resp: any = await dashboardAdminAPI.getSystemStatus()
           const now = new Date()
           const items: SystemStatus[] = [
             { service: 'BFF', status: mapUpDown(resp?.bff), lastCheck: now.toLocaleTimeString('pt-BR') },

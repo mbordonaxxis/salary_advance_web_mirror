@@ -352,7 +352,10 @@ export const fundingsAPI = {
   },
   getBnsAccount(fundingId: string) {
     return http.get<BnsAccount[]>(`/fundings/${fundingId}/bns-account`)
-  }
+  },
+  getBnsPixKeys(fundingId: string) {
+    return http.get<BnsPixKey[]>(`/fundings/${fundingId}/bns-pix-keys`)
+  },
 }
 
 export const providersAPI = {
@@ -507,6 +510,38 @@ export const fundingDashboardAPI = {
   async getCompanies(): Promise<any> {
     return http.get('/funding/dashboard/companies')
   }
+}
+
+// Funding Service (wraps real endpoints for funding pages)
+export const fundingService = {
+  async getPerformance() {
+    const stats: any = await http.get('/funding/dashboard/stats')
+    return {
+      data: {
+        totalInvested: stats?.total_invested ?? stats?.totalInvested ?? 0,
+        totalReturned: stats?.total_returned ?? stats?.totalReturned ?? 0,
+        roi: stats?.roi ?? 0,
+        monthlyReturn: stats?.monthly_return ?? stats?.monthlyReturn ?? 0,
+        projectedAnnualReturn: (stats?.monthly_return ?? stats?.monthlyReturn ?? 0) * 12,
+        defaultRate: stats?.default_rate ?? stats?.defaultRate ?? 0,
+        activeAdvances: stats?.active_advances ?? stats?.activeAdvances ?? 0,
+        completedAdvances: stats?.completed_advances ?? stats?.completedAdvances ?? 0,
+      }
+    }
+  },
+  async getCompanies(params?: any) {
+    const data: any = await http.get('/funding/dashboard/companies', params)
+    const items = Array.isArray(data) ? data : (data?.items ?? data?.data ?? [])
+    return { data: items, total: items.length, page: params?.page || 1, pageSize: params?.pageSize || items.length }
+  },
+  async getMonthlyPerformance() {
+    const data: any = await http.get('/funding/dashboard/monthly')
+    const items = Array.isArray(data) ? data : (data?.items ?? data?.data ?? [])
+    return { data: items }
+  },
+  async getInvestmentHistory() {
+    return { data: [] }
+  },
 }
 
 export const authAPI = {
