@@ -659,6 +659,12 @@ export const cnabAPI = {
     const companyId = (user && user.company_id) ? user.company_id : (user && user.tenant_id) ? user.tenant_id : TENANT_ID
     return http.get(`/companies/${companyId}/cnab/files/${id}/download`)
   },
+  // Lista os comprovantes (salary_payments com status 'done') do arquivo CNAB.
+  // Endpoint admin do salary_advance_api; o JWT da company tem acesso por
+  // conta do default-allow do RoleBasedAuthorization.
+  getReceipts(fileId: string) {
+    return http.get(`/admin/cnab-files/${fileId}/get-receipt`)
+  },
 }
 
 // Error handler for React Query

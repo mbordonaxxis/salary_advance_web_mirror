@@ -9,21 +9,23 @@ import { Badge } from '@/components/ui/badge'
 import { useAuthStore } from '@/stores/auth-store'
 import { cnabAPI } from '@/lib/client'
 import { CNABFile } from '@/types'
-import { 
-  Upload, 
-  FileText, 
-  CheckCircle, 
-  XCircle, 
-  Clock, 
-  Download, 
+import {
+  Upload,
+  FileText,
+  CheckCircle,
+  XCircle,
+  Clock,
+  Download,
   RotateCw,
   AlertCircle,
   Eye,
   Calendar,
   Filter,
-  Search
+  Search,
+  Receipt
 } from 'lucide-react'
 import { toast } from 'react-hot-toast'
+import jsPDF from 'jspdf'
 
 interface UploadState {
   isDragOver: boolean
@@ -191,6 +193,108 @@ export default function CNABUploadPage() {
       toast.success('Download iniciado')
     } catch (error: any) {
       toast.error(error.message || 'Erro ao fazer download')
+    }
+  }
+
+  const handleGenerateReceipts = async (fileId: string, filename: string) => {
+    const fmtCurrency = (n: number) =>
+      Number(n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+    const fmtDate = (iso: string) => {
+      const d = new Date(iso)
+      if (isNaN(d.getTime())) return iso
+      return d.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })
+    }
+
+    const renderRow = (pdf: jsPDF, label: string, value: string, y: number, leftX: number, rightX: number) => {
+      pdf.setFont('helvetica', 'normal')
+      pdf.text(label, leftX, y)
+      pdf.text(String(value ?? ''), rightX, y, { align: 'right' })
+      return y + 6
+    }
+
+    try {
+      toast.loading('Gerando comprovantes...', { id: 'gen-receipts' })
+      const resp: any = await cnabAPI.getReceipts(fileId)
+      const list: any[] = Array.isArray(resp) ? resp : (Array.isArray(resp?.data) ? resp.data : [])
+
+      if (list.length === 0) {
+        toast.dismiss('gen-receipts')
+        toast.error('Nenhum comprovante disponível para este arquivo')
+        return
+      }
+
+      const pdf = new jsPDF({ unit: 'mm', format: 'a4' })
+      const pageW = pdf.internal.pageSize.getWidth()
+      const pageH = pdf.internal.pageSize.getHeight()
+      const margin = 20
+      const rightX = pageW - margin
+
+      list.forEach((r: any, idx: number) => {
+        if (idx > 0) pdf.addPage()
+        let y = margin + 6
+
+        pdf.setFont('helvetica', 'bold')
+        pdf.setFontSize(16)
+        pdf.text('COMPROVANTE DE PAGAMENTO DE SALÁRIO', pageW / 2, y, { align: 'center' })
+        y += 8
+        pdf.setFontSize(13)
+        pdf.text('BNS - BANCO DIGITAL', pageW / 2, y, { align: 'center' })
+        y += 10
+        pdf.setLineWidth(0.3)
+        pdf.line(margin, y, rightX, y)
+        y += 10
+
+        pdf.setFont('helvetica', 'bold'); pdf.setFontSize(12)
+        pdf.text('DADOS DA TRANSAÇÃO', margin, y)
+        y += 7
+        pdf.setFontSize(11)
+        y = renderRow(pdf, 'ID da Transação:', r.id, y, margin, rightX)
+        y = renderRow(pdf, 'Data:', fmtDate(r.completed_at), y, margin, rightX)
+        y = renderRow(pdf, 'Valor Pago:', fmtCurrency(r.gross_amount), y, margin, rightX)
+        y = renderRow(pdf, 'Valor Líquido:', fmtCurrency(r.net_amount), y, margin, rightX)
+        y = renderRow(pdf, 'Tarifas Descontadas:', fmtCurrency(r.total_deducted), y, margin, rightX)
+        y += 4
+
+        pdf.setFont('helvetica', 'bold'); pdf.setFontSize(12)
+        pdf.text('DADOS DO DESTINATÁRIO', margin, y)
+        y += 7
+        pdf.setFontSize(11)
+        y = renderRow(pdf, 'Nome:', r.recipient_name, y, margin, rightX)
+        y = renderRow(pdf, 'CPF:', r.recipient_cpf, y, margin, rightX)
+        y += 4
+
+        pdf.setFont('helvetica', 'bold'); pdf.setFontSize(12)
+        pdf.text('DADOS DO PAGADOR', margin, y)
+        y += 7
+        pdf.setFontSize(11)
+        y = renderRow(pdf, 'Empresa:', r.payer_name, y, margin, rightX)
+        y = renderRow(pdf, 'CNPJ:', r.payer_cnpj, y, margin, rightX)
+
+        const noteY = pageH - margin - 26
+        pdf.setLineWidth(0.2)
+        pdf.rect(margin, noteY, pageW - 2 * margin, 12)
+        pdf.setFontSize(9)
+        pdf.text(
+          'Este documento foi gerado eletronicamente e possui validade legal.',
+          pageW / 2, noteY + 7,
+          { align: 'center' }
+        )
+
+        const footerY = pageH - margin
+        const ts = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })
+        pdf.setFontSize(8)
+        pdf.text(`Documento gerado em ${ts}`, pageW / 2, footerY - 4, { align: 'center' })
+        pdf.text('BNS - Banco Digital', pageW / 2, footerY, { align: 'center' })
+      })
+
+      const safeName = (filename || '').replace(/\.[^.]+$/, '').replace(/[^\w\-]+/g, '_')
+      pdf.save(`comprovantes_${safeName || fileId}.pdf`)
+
+      toast.dismiss('gen-receipts')
+      toast.success(`${list.length} comprovante${list.length > 1 ? 's' : ''} gerado${list.length > 1 ? 's' : ''}`)
+    } catch (error: any) {
+      toast.dismiss('gen-receipts')
+      toast.error(error?.message || 'Erro ao gerar comprovantes')
     }
   }
 
@@ -598,8 +702,8 @@ export default function CNABUploadPage() {
                                 >
                                   <Eye className="w-4 h-4" />
                                 </Button>
-                                
-                                
+
+
                                 <Button
                                   variant="ghost"
                                   size="sm"
@@ -608,6 +712,18 @@ export default function CNABUploadPage() {
                                 >
                                   <Download className="w-4 h-4" />
                                 </Button>
+
+                                {file.status === 'processed' && (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => handleGenerateReceipts(file.id, file.filename)}
+                                    className="text-amber-600 hover:text-amber-800 hover:bg-amber-50"
+                                    title="Gerar comprovantes"
+                                  >
+                                    <Receipt className="w-4 h-4" />
+                                  </Button>
+                                )}
                               </div>
                             </td>
                           </tr>
