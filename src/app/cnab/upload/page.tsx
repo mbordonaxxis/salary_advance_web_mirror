@@ -268,8 +268,6 @@ export default function CNABUploadPage() {
         y = renderRow(pdf, 'ID da Transação:', r.id, y, margin, rightX)
         y = renderRow(pdf, 'Data:', fmtDate(r.completed_at), y, margin, rightX)
         y = renderRow(pdf, 'Valor Pago:', fmtCurrency(r.gross_amount), y, margin, rightX)
-        y = renderRow(pdf, 'Valor Líquido:', fmtCurrency(r.net_amount), y, margin, rightX)
-        y = renderRow(pdf, 'Tarifas Descontadas:', fmtCurrency(r.total_deducted), y, margin, rightX)
         y += 4
 
         pdf.setFont('helvetica', 'bold'); pdf.setFontSize(12)
