@@ -24,8 +24,9 @@ import {
 } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth-store'
 import { useSidebar } from '@/stores/ui-store'
-import { UserRole, Company, Funding } from '@/types'
+import { UserRole, Company, Funding, PartnerMe } from '@/types'
 import { companiesAPI, fundingsAPI } from '@/lib/client'
+import { partnerAPI } from '@/lib/api'
 
 interface MenuItem {
   id: string
@@ -128,6 +129,20 @@ const menuItems: MenuItem[] = [
     href: '/provider/users',
     roles: ['PROVIDER']
   },
+  {
+    id: 'partner-statement',
+    label: 'Extrato',
+    icon: FileText,
+    href: '/partner/statement',
+    roles: ['CORPORATE_PARTNER']
+  },
+  {
+    id: 'partner-company',
+    label: 'Empresa',
+    icon: Building2,
+    href: '/partner/company',
+    roles: ['CORPORATE_PARTNER']
+  },
   // Temporarily hidden
   /*
   {
@@ -182,13 +197,14 @@ export default function Sidebar() {
   const [isProfileOpen, setIsProfileOpen] = useState(false)
   const [companyData, setCompanyData] = useState<Company | null>(null)
   const [fundingData, setFundingData] = useState<Funding | null>(null)
+  const [partnerData, setPartnerData] = useState<PartnerMe | null>(null)
   const [loading, setLoading] = useState(false)
 
   // Fetch company or funding data based on user role
   useEffect(() => {
     const fetchUserData = async () => {
       if (!user) return
-      
+
       setLoading(true)
       try {
         if (user.role === 'COMPANY' && user.company_id) {
@@ -197,6 +213,9 @@ export default function Sidebar() {
         } else if (user.role === 'FUNDING' && user.funding_id) {
           const funding = await fundingsAPI.get(user.funding_id)
           setFundingData(funding)
+        } else if (user.role === 'CORPORATE_PARTNER') {
+          const partner = await partnerAPI.me()
+          setPartnerData(partner)
         }
       } catch (error) {
         console.error('Erro ao buscar dados do usuário:', error)
@@ -235,6 +254,9 @@ export default function Sidebar() {
     } else if (user.role === 'FUNDING' && fundingData) {
       const name = fundingData.name || 'Funding'
       return truncateText(name, 11)
+    } else if (user.role === 'CORPORATE_PARTNER' && partnerData) {
+      const name = partnerData.trade_name || partnerData.name || 'Parceiro'
+      return truncateText(name, 11)
     }
     return 'BNS'
   }
@@ -253,6 +275,8 @@ export default function Sidebar() {
       return 'Funding Partner'
     } else if (user.role === 'PROVIDER') {
       return 'Partner'
+    } else if (user.role === 'CORPORATE_PARTNER') {
+      return 'Parceiro Corporativo'
     }
     return 'Financial System'
   }
@@ -264,6 +288,8 @@ export default function Sidebar() {
       return companyData.trade_name || companyData.name || 'Empresa'
     } else if (user.role === 'FUNDING' && fundingData) {
       return fundingData.name || 'Funding'
+    } else if (user.role === 'CORPORATE_PARTNER' && partnerData) {
+      return partnerData.trade_name || partnerData.name || 'Parceiro'
     }
     return 'BNS'
   }
@@ -277,6 +303,9 @@ export default function Sidebar() {
     } else if (user.role === 'FUNDING' && fundingData) {
       const name = fundingData.name || ''
       return getFundingInitials(name)
+    } else if (user.role === 'CORPORATE_PARTNER' && partnerData) {
+      const name = partnerData.trade_name || partnerData.name || ''
+      return getCompanyInitials(name)
     }
     return 'A'
   }
@@ -407,10 +436,11 @@ export default function Sidebar() {
                     {user.name}
                   </p>
                   <p className="text-xs text-slate-400 truncate">
-                    {user.role === 'ADMIN' ? 'Administrador' : 
-                     user.role === 'COMPANY' ? 'Empresa' : 
+                    {user.role === 'ADMIN' ? 'Administrador' :
+                     user.role === 'COMPANY' ? 'Empresa' :
                      user.role === 'FUNDING' ? 'Funding Partner' :
-                     user.role === 'PROVIDER' ? 'Partner' : 'Usuário'}
+                     user.role === 'PROVIDER' ? 'Partner' :
+                     user.role === 'CORPORATE_PARTNER' ? 'Parceiro Corporativo' : 'Usuário'}
                   </p>
                 </div>
               )}

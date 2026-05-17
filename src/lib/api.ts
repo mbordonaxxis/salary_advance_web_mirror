@@ -1,4 +1,4 @@
-import { APIResponse, PaginatedResponse, APIError, User, UserRole, ListCompanyResponse, CompanyResponseDTO, CompanyCreateDTO, CompanyUpdateDTO, ListFundingResponse, FundingResponseDTO, CreateFundingRequest, UpdateFundingRequest, ListEmployeeResponse, EmployeeResponseDTO, EmployeeCreateDTO, EmployeeUpdateDTO, Company, Funding, Provider, ProviderResponseDTO, ListProviderResponse, CreateProviderRequest, UpdateProviderRequest, BnsAccount, BnsPixKey } from '@/types'
+import { APIResponse, PaginatedResponse, APIError, User, UserRole, ListCompanyResponse, CompanyResponseDTO, CompanyCreateDTO, CompanyUpdateDTO, ListFundingResponse, FundingResponseDTO, CreateFundingRequest, UpdateFundingRequest, ListEmployeeResponse, EmployeeResponseDTO, EmployeeCreateDTO, EmployeeUpdateDTO, Company, Funding, Provider, ProviderResponseDTO, ListProviderResponse, CreateProviderRequest, UpdateProviderRequest, BnsAccount, BnsPixKey, PartnerMe, PartnerCompanySummary, PartnerSplitTransaction, PartnerStatementResponse, PartnerStatementSummary, AdvanceStatus } from '@/types'
 import { getFromStorage, removeFromStorage, setToStorage } from './utils'
 import { API_BASE_URL, TENANT_ID } from './config'
 
@@ -724,4 +724,191 @@ export const providerUsersAPI = {
   delete(providerId: string, userId: string) {
     return http.delete(`/providers/${providerId}/users/${userId}`)
   },
-} 
+}
+
+// =============================================================================
+// Corporate Partner API
+// =============================================================================
+// Endpoints reais: GET /corporate-partners/me, /me/companies, /me/advances.
+// USE_PARTNER_MOCK fica disponível como switch caso precise voltar pra fixture
+// durante demos sem backend; o padrão é consumir o backend real.
+const USE_PARTNER_MOCK = false
+
+const PARTNER_MOCK_ID = '00000000-0000-0000-0000-0000partnerid'
+const PARTNER_MOCK_COMPANY_A = 'mock-company-aa-aa-aaaaaaaaaaaa'
+const PARTNER_MOCK_COMPANY_B = 'mock-company-bb-bb-bbbbbbbbbbbb'
+
+const mockPartnerMe: PartnerMe = {
+  id: PARTNER_MOCK_ID,
+  name: 'Sindicato dos Trabalhadores Demo',
+  trade_name: 'STD Demo',
+  cnpj: '12.345.678/0001-90',
+  bns_id: 90210,
+  is_active: true,
+  account_number: '12345-6',
+  account_agency: '0001',
+  bank_code: '341',
+  created_at: '2025-09-01T10:00:00.000Z',
+  updated_at: '2025-12-15T18:30:00.000Z',
+}
+
+const mockPartnerCompanies: PartnerCompanySummary[] = [
+  {
+    company_id: PARTNER_MOCK_COMPANY_A,
+    company_name: 'INNOVA Tecnologia LTDA',
+    company_trade_name: 'INNOVA',
+    company_cnpj: '11.111.111/0001-11',
+    split_config_id: 'split-cfg-aaaa',
+    partner_percentage: 25.0,
+    validity_start: '2025-10-01T00:00:00.000Z',
+    is_current: true,
+  },
+  {
+    company_id: PARTNER_MOCK_COMPANY_B,
+    company_name: 'Acme Indústria S.A.',
+    company_trade_name: 'Acme',
+    company_cnpj: '22.222.222/0001-22',
+    split_config_id: 'split-cfg-bbbb',
+    partner_percentage: 15.0,
+    validity_start: '2025-11-15T00:00:00.000Z',
+    is_current: true,
+  },
+]
+
+function buildMockTransactions(): PartnerSplitTransaction[] {
+  const now = Date.now()
+  const day = 86_400_000
+  const employees = [
+    { id: 'emp-001', name: 'Ana Souza', cpf: '111.222.333-44' },
+    { id: 'emp-002', name: 'Bruno Lima', cpf: '222.333.444-55' },
+    { id: 'emp-003', name: 'Carla Mendes', cpf: '333.444.555-66' },
+    { id: 'emp-004', name: 'Diego Rocha', cpf: '444.555.666-77' },
+    { id: 'emp-005', name: 'Eduarda Silva', cpf: '555.666.777-88' },
+    { id: 'emp-006', name: 'Felipe Castro', cpf: '666.777.888-99' },
+  ]
+  const statuses: AdvanceStatus[] = ['liquidado', 'pago', 'pago', 'liquidado', 'processando']
+  const items: PartnerSplitTransaction[] = []
+  for (let i = 0; i < 24; i++) {
+    const company = i % 3 === 0 ? mockPartnerCompanies[1] : mockPartnerCompanies[0]
+    const employee = employees[i % employees.length]
+    const advanceAmount = 500 + ((i * 137) % 2000)
+    const feeAmountCorporation = Math.round(advanceAmount * 0.08 * 100) / 100
+    const partnerAmount = Math.round(feeAmountCorporation * (company.partner_percentage / 100) * 100) / 100
+    const requestedAt = new Date(now - (i + 1) * day * 1.7)
+    const paidAt = new Date(requestedAt.getTime() + 3600_000)
+    const settledAt = i < 5 ? null : new Date(paidAt.getTime() + day * 25)
+    const status = statuses[i % statuses.length]
+    items.push({
+      advance_id: `adv-${1000 + i}`,
+      advance_number: 1000 + i,
+      company_id: company.company_id,
+      company_name: company.company_trade_name || company.company_name,
+      employee_id: employee.id,
+      employee_name: employee.name,
+      employee_cpf: employee.cpf,
+      advance_amount: advanceAmount,
+      fee_amount_corporation: feeAmountCorporation,
+      partner_percentage: company.partner_percentage,
+      partner_amount: partnerAmount,
+      status,
+      requested_at: requestedAt.toISOString(),
+      paid_at: paidAt.toISOString(),
+      settled_at: settledAt ? settledAt.toISOString() : undefined,
+      split_config_id: company.split_config_id,
+    })
+  }
+  return items
+}
+
+const mockPartnerTransactions: PartnerSplitTransaction[] = buildMockTransactions()
+
+function filterAndPaginateMock(
+  params?: { page?: number; page_size?: number; company_id?: string; from?: string; to?: string; status?: string }
+): PartnerStatementResponse {
+  const page = Math.max(1, params?.page || 1)
+  const pageSize = Math.max(1, params?.page_size || 20)
+  const from = params?.from ? new Date(params.from).getTime() : null
+  const to = params?.to ? new Date(params.to).getTime() : null
+
+  const filtered = mockPartnerTransactions.filter((t) => {
+    if (params?.company_id && t.company_id !== params.company_id) return false
+    if (params?.status && t.status !== params.status) return false
+    const ref = new Date(t.requested_at).getTime()
+    if (from !== null && ref < from) return false
+    if (to !== null && ref > to) return false
+    return true
+  })
+
+  const total = filtered.length
+  const totalPartnerAmount = filtered.reduce((acc, t) => acc + t.partner_amount, 0)
+  const summary: PartnerStatementSummary = {
+    total_partner_amount: Math.round(totalPartnerAmount * 100) / 100,
+    total_advances: total,
+    average_partner_amount: total > 0 ? Math.round((totalPartnerAmount / total) * 100) / 100 : 0,
+    period_from: params?.from,
+    period_to: params?.to,
+  }
+  const start = (page - 1) * pageSize
+  const items = filtered.slice(start, start + pageSize)
+  return {
+    items,
+    summary,
+    page,
+    page_size: pageSize,
+    total,
+    total_pages: Math.max(1, Math.ceil(total / pageSize)),
+  }
+}
+
+export const partnerAPI = {
+  async me(): Promise<PartnerMe> {
+    if (USE_PARTNER_MOCK) return Promise.resolve(mockPartnerMe)
+    return http.get<PartnerMe>('/corporate-partners/me')
+  },
+  async companies(): Promise<PartnerCompanySummary[]> {
+    if (USE_PARTNER_MOCK) return Promise.resolve(mockPartnerCompanies)
+    return http.get<PartnerCompanySummary[]>('/corporate-partners/me/companies')
+  },
+  async advances(params?: {
+    page?: number
+    page_size?: number
+    company_id?: string
+    from?: string
+    to?: string
+    status?: string
+  }): Promise<PartnerStatementResponse> {
+    if (USE_PARTNER_MOCK) return Promise.resolve(filterAndPaginateMock(params))
+    return http.get<PartnerStatementResponse>('/corporate-partners/me/advances', params as any)
+  },
+}
+
+// Login mock para o role CORPORATE_PARTNER enquanto o backend não suporta o
+// fluxo de login dessa role. Constrói um JWT sintético (não assinado de verdade)
+// com os claims que `buildUserFromToken` espera.
+export function mockPartnerLogin(): { token: string; user: User } {
+  const now = Math.floor(Date.now() / 1000)
+  const payload = {
+    sub: 'partner-user-demo',
+    id: 'partner-user-demo',
+    name: 'Usuário Demo do Parceiro',
+    email: 'partner@demo.com',
+    role: 'corporate_partner',
+    corporate_partner_id: PARTNER_MOCK_ID,
+    iat: now,
+    exp: now + 60 * 60 * 24 * 7,
+  }
+  const b64 = (obj: any) =>
+    btoa(JSON.stringify(obj)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+  const token = `${b64({ alg: 'none', typ: 'JWT' })}.${b64(payload)}.mock`
+  const user: User = {
+    id: payload.sub,
+    name: payload.name,
+    email: payload.email,
+    role: 'CORPORATE_PARTNER',
+    corporate_partner_id: PARTNER_MOCK_ID,
+    tenant_id: PARTNER_MOCK_ID,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  }
+  return { token, user }
+}

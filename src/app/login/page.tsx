@@ -34,10 +34,15 @@ export default function LoginPage() {
   const onLogin = async (data: LoginFormData) => {
     setIsLoading(true)
     setError(null)
-    
+
     try {
       await login(data.email, data.password)
-      router.push('/dashboard')
+      const role = (useAuthStore.getState().user?.role || '').toString().toUpperCase()
+      if (role === 'CORPORATE_PARTNER') {
+        router.push('/partner/statement')
+      } else {
+        router.push('/dashboard')
+      }
     } catch (error: any) {
       setError(error.message || 'Erro ao fazer login')
     } finally {

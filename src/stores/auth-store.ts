@@ -91,10 +91,11 @@ function buildUserFromToken(token: string): any | null {
       name: claims.name || '',
       email: claims.email || '',
       role,
-      tenant_id: claims.tenant_id || claims.company_id || claims.funding_id || claims.provider_id || '',
+      tenant_id: claims.tenant_id || claims.company_id || claims.funding_id || claims.provider_id || claims.corporate_partner_id || '',
       company_id: claims.company_id || '',
       funding_id: claims.funding_id || '',
       provider_id: claims.provider_id || '',
+      corporate_partner_id: claims.corporate_partner_id || '',
     }
 
 
