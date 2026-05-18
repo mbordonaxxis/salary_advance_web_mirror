@@ -46,6 +46,7 @@ const STATUS_LABEL: Record<AdvanceStatus, string> = {
   solicitado: 'Solicitado',
   processando: 'Processando',
   pago: 'Pago',
+  parcialmente_liquidado: 'Parcialmente liquidado',
   liquidado: 'Liquidado',
   falha: 'Falha',
 }
@@ -54,6 +55,7 @@ const STATUS_STYLE: Record<AdvanceStatus, string> = {
   solicitado: 'bg-gray-100 text-gray-700 border-gray-200',
   processando: 'bg-amber-100 text-amber-700 border-amber-200',
   pago: 'bg-blue-100 text-blue-700 border-blue-200',
+  parcialmente_liquidado: 'bg-orange-100 text-orange-700 border-orange-200',
   liquidado: 'bg-emerald-100 text-emerald-700 border-emerald-200',
   falha: 'bg-red-100 text-red-700 border-red-200',
 }
@@ -125,8 +127,15 @@ export default function PartnerStatementPage() {
   const cards = useMemo(
     () => [
       {
-        label: 'Total recebido no período',
+        label: 'Total previsto no período',
         value: formatCurrency(summary?.total_partner_amount || 0),
+        icon: TrendingUp,
+        accent: 'text-gray-600',
+        bg: 'bg-gray-50',
+      },
+      {
+        label: 'Total recebido no período',
+        value: formatCurrency(summary?.total_partner_amount_paid || 0),
         icon: TrendingUp,
         accent: 'text-emerald-600',
         bg: 'bg-emerald-50',
@@ -139,8 +148,15 @@ export default function PartnerStatementPage() {
         bg: 'bg-blue-50',
       },
       {
-        label: 'Ticket médio (sua parcela)',
+        label: 'Ticket médio previsto',
         value: formatCurrency(summary?.average_partner_amount || 0),
+        icon: Receipt,
+        accent: 'text-gray-600',
+        bg: 'bg-gray-50',
+      },
+      {
+        label: 'Ticket médio recebido',
+        value: formatCurrency(summary?.average_partner_amount_paid || 0),
         icon: Receipt,
         accent: 'text-purple-600',
         bg: 'bg-purple-50',
@@ -170,7 +186,7 @@ export default function PartnerStatementPage() {
         </div>
 
         {/* Summary cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
           {cards.map((c) => (
             <Card key={c.label} className="border-gray-200">
               <CardContent className="flex items-center gap-4 py-2">
@@ -237,6 +253,7 @@ export default function PartnerStatementPage() {
                     <SelectItem value="solicitado">Solicitado</SelectItem>
                     <SelectItem value="processando">Processando</SelectItem>
                     <SelectItem value="pago">Pago</SelectItem>
+                    <SelectItem value="parcialmente_liquidado">Parcialmente liquidado</SelectItem>
                     <SelectItem value="liquidado">Liquidado</SelectItem>
                     <SelectItem value="falha">Falha</SelectItem>
                   </SelectContent>
@@ -294,21 +311,22 @@ export default function PartnerStatementPage() {
                   <TableHead>Funcionário</TableHead>
                   <TableHead className="text-right">Tarifa total</TableHead>
                   <TableHead className="text-right">Sua %</TableHead>
-                  <TableHead className="text-right">Sua parcela</TableHead>
+                  <TableHead className="text-right">Previsto</TableHead>
+                  <TableHead className="text-right">Recebido</TableHead>
                   <TableHead>Status</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {loading && items.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center py-10 text-gray-500">
+                    <TableCell colSpan={9} className="text-center py-10 text-gray-500">
                       <RefreshCw className="w-5 h-5 animate-spin inline-block mr-2" />
                       Carregando…
                     </TableCell>
                   </TableRow>
                 ) : items.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center py-10 text-gray-500">
+                    <TableCell colSpan={9} className="text-center py-10 text-gray-500">
                       Nenhuma transação encontrada para os filtros atuais.
                     </TableCell>
                   </TableRow>
@@ -341,8 +359,11 @@ export default function PartnerStatementPage() {
                       <TableCell className="text-right text-gray-700">
                         {t.partner_percentage.toFixed(2).replace('.', ',')}%
                       </TableCell>
-                      <TableCell className="text-right font-semibold text-emerald-700">
+                      <TableCell className="text-right text-gray-700">
                         {formatCurrency(t.partner_amount)}
+                      </TableCell>
+                      <TableCell className="text-right font-semibold text-emerald-700">
+                        {formatCurrency(t.partner_amount_paid)}
                       </TableCell>
                       <TableCell>
                         <Badge className={`${STATUS_STYLE[t.status]} font-medium`}>

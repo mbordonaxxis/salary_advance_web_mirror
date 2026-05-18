@@ -54,7 +54,8 @@ export interface PartnerSplitTransaction {
   advance_amount: number;
   fee_amount_corporation: number;
   partner_percentage: number;
-  partner_amount: number;
+  partner_amount: number;       // esperado: fee_amount_corporation * percentage / 100
+  partner_amount_paid: number;  // efetivamente repassado (de paid_fee_amount_partners)
   status: AdvanceStatus;
   requested_at: string;
   paid_at?: string;
@@ -64,8 +65,10 @@ export interface PartnerSplitTransaction {
 
 export interface PartnerStatementSummary {
   total_partner_amount: number;
+  total_partner_amount_paid: number;
   total_advances: number;
   average_partner_amount: number;
+  average_partner_amount_paid: number;
   period_from?: string;
   period_to?: string;
 }
@@ -189,7 +192,13 @@ export interface Employee {
 }
 
 // Salary Advance Types
-export type AdvanceStatus = 'solicitado' | 'processando' | 'pago' | 'falha' | 'liquidado';
+export type AdvanceStatus =
+  | 'solicitado'
+  | 'processando'
+  | 'pago'
+  | 'parcialmente_liquidado'
+  | 'falha'
+  | 'liquidado';
 
 export interface SalaryAdvance {
   id: string;
