@@ -250,12 +250,9 @@ export default function PartnerStatementPage() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">Todos os status</SelectItem>
-                    <SelectItem value="solicitado">Solicitado</SelectItem>
-                    <SelectItem value="processando">Processando</SelectItem>
                     <SelectItem value="pago">Pago</SelectItem>
                     <SelectItem value="parcialmente_liquidado">Parcialmente liquidado</SelectItem>
                     <SelectItem value="liquidado">Liquidado</SelectItem>
-                    <SelectItem value="falha">Falha</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
