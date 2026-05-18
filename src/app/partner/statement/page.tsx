@@ -30,6 +30,7 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
+  Download,
 } from 'lucide-react'
 import { partnerAPI } from '@/lib/api'
 import {
@@ -67,6 +68,7 @@ export default function PartnerStatementPage() {
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
+  const [exporting, setExporting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const [filterCompany, setFilterCompany] = useState<string>('all')
@@ -105,6 +107,91 @@ export default function PartnerStatementPage() {
       setTotal(0)
     } finally {
       setLoading(false)
+    }
+  }
+
+  const handleExport = async () => {
+    if (exporting || loading) return
+    setExporting(true)
+    setError(null)
+    try {
+      // Busca todas as páginas com os filtros atuais (page_size máximo permitido pela API = 100).
+      const exportPageSize = 100
+      const allItems: PartnerSplitTransaction[] = []
+      let pageToFetch = 1
+      while (true) {
+        const resp = await partnerAPI.advances({
+          page: pageToFetch,
+          page_size: exportPageSize,
+          company_id: filterCompany !== 'all' ? filterCompany : undefined,
+          status: filterStatus !== 'all' ? filterStatus : undefined,
+          from: filterFrom || undefined,
+          to: filterTo || undefined,
+        })
+        allItems.push(...(resp.items || []))
+        const respTotal = resp.total || 0
+        if (allItems.length >= respTotal || (resp.items || []).length < exportPageSize) break
+        pageToFetch += 1
+      }
+
+      if (allItems.length === 0) {
+        setError('Nenhuma transação para exportar com os filtros atuais.')
+        return
+      }
+
+      // Monta CSV. Separador ';' (pt-BR) e BOM para o Excel abrir em UTF-8.
+      const header = [
+        'Data de pagamento',
+        'Data de liquidação',
+        'Adto #',
+        'Empresa',
+        'Funcionário',
+        'CPF',
+        'Tarifa total',
+        'Sua %',
+        'Previsto',
+        'Recebido',
+        'Status',
+      ]
+      const formatNumber = (n: number) =>
+        (Math.round(n * 100) / 100).toFixed(2).replace('.', ',')
+      const rows = allItems.map((t) => [
+        t.paid_at ? formatDate(t.paid_at, 'short') : '',
+        t.settled_at ? formatDate(t.settled_at, 'short') : '',
+        String(t.advance_number),
+        t.company_name,
+        t.employee_name,
+        t.employee_cpf,
+        formatNumber(t.fee_amount_corporation),
+        formatNumber(t.partner_percentage),
+        formatNumber(t.partner_amount),
+        formatNumber(t.partner_amount_paid),
+        STATUS_LABEL[t.status],
+      ])
+
+      const escapeCSV = (v: string) => {
+        if (/[;"\n\r]/.test(v)) return `"${v.replace(/"/g, '""')}"`
+        return v
+      }
+      const csv =
+        '﻿' +
+        [header, ...rows]
+          .map((row) => row.map((cell) => escapeCSV(String(cell ?? ''))).join(';'))
+          .join('\r\n')
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `extrato-partner-${new Date().toISOString().slice(0, 10)}.csv`
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      URL.revokeObjectURL(url)
+    } catch (e: any) {
+      setError(e?.message || 'Falha ao exportar planilha')
+    } finally {
+      setExporting(false)
     }
   }
 
@@ -175,14 +262,24 @@ export default function PartnerStatementPage() {
               Transações em que você recebeu uma parcela da tarifa de adiantamento.
             </p>
           </div>
-          <button
-            onClick={loadStatement}
-            className="inline-flex items-center gap-2 px-3 py-2 text-sm rounded-lg border border-gray-200 hover:bg-gray-50"
-            disabled={loading}
-          >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-            Atualizar
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleExport}
+              className="inline-flex items-center gap-2 px-3 py-2 text-sm rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={loading || exporting || items.length === 0}
+            >
+              <Download className={`w-4 h-4 ${exporting ? 'animate-pulse' : ''}`} />
+              {exporting ? 'Exportando…' : 'Exportar'}
+            </button>
+            <button
+              onClick={loadStatement}
+              className="inline-flex items-center gap-2 px-3 py-2 text-sm rounded-lg border border-gray-200 hover:bg-gray-50"
+              disabled={loading}
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              Atualizar
+            </button>
+          </div>
         </div>
 
         {/* Summary cards */}
