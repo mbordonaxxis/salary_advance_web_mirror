@@ -17,27 +17,23 @@ function decodeJWT(token: string): any | null {
       return null
     }
 
-    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/')
+    // Normaliza Base64URL -> Base64 e re-adiciona padding
+    let base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/')
+    const padding = base64.length % 4
+    if (padding) base64 += '='.repeat(4 - padding)
 
     if (!base64 || base64.length === 0) {
       return null
     }
 
+    // Buffer.from já retorna UTF-8 corretamente; não precisamos do truque do decodeURIComponent.
     const decoded = Buffer.from(base64, 'base64').toString('utf-8')
     if (!decoded) {
       return null
     }
 
-    const jsonPayload = decodeURIComponent(
-      decoded.split('').map(c => {
-        const hex = c.charCodeAt(0).toString(16)
-        return '%' + ('00' + hex).slice(-2)
-      }).join('')
-    )
-
-    return JSON.parse(jsonPayload)
-  } catch (error) {
-    console.error('Middleware JWT decode error:', error)
+    return JSON.parse(decoded)
+  } catch {
     return null
   }
 }
@@ -68,17 +64,31 @@ export function middleware(request: NextRequest) {
   if (!claims) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
-    return NextResponse.redirect(url)
+    const resp = NextResponse.redirect(url)
+    // Limpa o cookie inválido pra não ficar reciclando o mesmo loop em cada navegação.
+    resp.cookies.delete('auth_token')
+    resp.cookies.delete('refresh_token')
+    return resp
   }
 
   const role = (claims?.role || '').toString().toUpperCase()
-  
+
   // Bloquear EMPLOYEE no portal web
   if (role === 'EMPLOYEE') {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
     url.searchParams.set('error', 'not_allowed')
     return NextResponse.redirect(url)
+  }
+
+  // Corporate Partner só acessa páginas /partner/*; demais rotas redirecionam para /partner/statement
+  if (role === 'CORPORATE_PARTNER') {
+    const allowed = pathname.startsWith('/partner/') || pathname === '/partner'
+    if (!allowed) {
+      const url = request.nextUrl.clone()
+      url.pathname = '/partner/statement'
+      return NextResponse.redirect(url)
+    }
   }
 
   return NextResponse.next()

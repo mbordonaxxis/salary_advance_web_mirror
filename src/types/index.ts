@@ -7,13 +7,77 @@ export interface User {
   company_id?: string;
   funding_id?: string;
   provider_id?: string;
+  corporate_partner_id?: string;
   tenant_id?: string;
   avatar?: string;
   created_at: string;
   updated_at: string;
 }
 
-export type UserRole = 'ADMIN' | 'COMPANY' | 'FUNDING' | 'PROVIDER';
+export type UserRole = 'ADMIN' | 'COMPANY' | 'FUNDING' | 'PROVIDER' | 'CORPORATE_PARTNER';
+
+// Corporate Partner Types
+export interface PartnerMe {
+  id: string;
+  name: string;
+  trade_name?: string;
+  cnpj: string;
+  bns_id?: number;
+  is_active: boolean;
+  account_number?: string;
+  account_agency?: string;
+  bank_code?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PartnerCompanySummary {
+  company_id: string;
+  company_name: string;
+  company_trade_name?: string;
+  company_cnpj: string;
+  split_config_id: string;
+  partner_percentage: number;
+  validity_start: string;
+  validity_end?: string;
+  is_current: boolean;
+}
+
+export interface PartnerSplitTransaction {
+  advance_id: string;
+  advance_number: number;
+  company_id: string;
+  company_name: string;
+  employee_id: string;
+  employee_name: string;
+  employee_cpf: string;
+  advance_amount: number;
+  fee_amount_corporation: number;
+  partner_percentage: number;
+  partner_amount: number;
+  status: AdvanceStatus;
+  requested_at: string;
+  paid_at?: string;
+  settled_at?: string;
+  split_config_id: string;
+}
+
+export interface PartnerStatementSummary {
+  total_partner_amount: number;
+  total_advances: number;
+  average_partner_amount: number;
+  period_from?: string;
+  period_to?: string;
+}
+
+export interface PartnerStatementResponse {
+  items: PartnerSplitTransaction[];
+  summary: PartnerStatementSummary;
+  page: number;
+  page_size: number;
+  total: number;
+  total_pages: number;
+}
 
 export interface LoginCredentials {
   email: string;
