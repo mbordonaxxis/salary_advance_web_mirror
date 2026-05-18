@@ -816,6 +816,7 @@ function buildMockTransactions(): PartnerSplitTransaction[] {
       fee_amount_corporation: feeAmountCorporation,
       partner_percentage: company.partner_percentage,
       partner_amount: partnerAmount,
+      partner_amount_paid: status === 'liquidado' ? partnerAmount : 0,
       status,
       requested_at: requestedAt.toISOString(),
       paid_at: paidAt.toISOString(),
@@ -847,10 +848,13 @@ function filterAndPaginateMock(
 
   const total = filtered.length
   const totalPartnerAmount = filtered.reduce((acc, t) => acc + t.partner_amount, 0)
+  const totalPartnerAmountPaid = filtered.reduce((acc, t) => acc + t.partner_amount_paid, 0)
   const summary: PartnerStatementSummary = {
     total_partner_amount: Math.round(totalPartnerAmount * 100) / 100,
+    total_partner_amount_paid: Math.round(totalPartnerAmountPaid * 100) / 100,
     total_advances: total,
     average_partner_amount: total > 0 ? Math.round((totalPartnerAmount / total) * 100) / 100 : 0,
+    average_partner_amount_paid: total > 0 ? Math.round((totalPartnerAmountPaid / total) * 100) / 100 : 0,
     period_from: params?.from,
     period_to: params?.to,
   }
